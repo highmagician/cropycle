@@ -3,70 +3,228 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Cropycle — Roguelike Farming Card Game</title>
+  <title>Cropycle — Miniature Diorama Farming Card Game</title>
   <link rel="manifest" href="./manifest.webmanifest" />
-  <meta name="theme-color" content="#2f7d4c" />
+  <meta name="theme-color" content="#4a2e19" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Cropycle" />
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     :root {
-      --background: #f8f5ef;
-      --card: #ffffff;
-      --foreground: #1f241e;
-      --muted-foreground: #626b5e;
-      --border: #e5dfd3;
-      --primary: #2f7d4c;
-      --primary-foreground: #ffffff;
+      --wood-dark: #4a2d18;
+      --wood-mid: #6b4226;
+      --wood-light: #8d5b36;
+      --wood-rim: #b98552;
+      --wood-gold: #f5c969;
+      --parchment: #fbf4e4;
+      --parchment-deep: #efe2c4;
+      --ink: #382213;
+      --ink-muted: #72543d;
     }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --background: #141915;
-        --card: #1d241f;
-        --foreground: #f2efe9;
-        --muted-foreground: #a3afa0;
-        --border: #2e3831;
-        --primary: #3fa364;
-        --primary-foreground: #0c1710;
-      }
-    }
+
+    * { box-sizing: border-box; }
+
     body {
+      margin: 0;
+      padding: 0;
       font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Thai", "Sarabun", sans-serif;
+      background: radial-gradient(circle at top, #3b2617 0%, #1d120a 100%);
+      color: var(--ink);
+      -webkit-tap-highlight-color: transparent;
+      min-height: 100dvh;
+    }
+
+    /* Mobile Portrait Diorama Stage */
+    .diorama-stage {
+      max-width: 448px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      background-image: url('./assets/diorama-bg.jpg');
+      background-size: cover;
+      background-position: top center;
+      background-repeat: no-repeat;
+      box-shadow: 0 0 60px rgba(0, 0, 0, 0.75);
       padding-top: env(safe-area-inset-top);
       padding-bottom: env(safe-area-inset-bottom);
-      padding-left: env(safe-area-inset-left);
-      padding-right: env(safe-area-inset-right);
-      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
     }
+
+    /* Subtle seasonal atmospheric overlay */
+    .season-tint-spring { background: linear-gradient(180deg, rgba(255, 228, 236, 0.08) 0%, rgba(0,0,0,0) 40%, rgba(45, 26, 12, 0.22) 100%); }
+    .season-tint-summer { background: linear-gradient(180deg, rgba(255, 210, 110, 0.14) 0%, rgba(0,0,0,0) 40%, rgba(55, 30, 10, 0.24) 100%); }
+    .season-tint-autumn { background: linear-gradient(180deg, rgba(220, 120, 50, 0.18) 0%, rgba(0,0,0,0) 45%, rgba(55, 24, 10, 0.30) 100%); }
+    .season-tint-winter { background: linear-gradient(180deg, rgba(165, 215, 255, 0.22) 0%, rgba(180, 220, 255, 0.08) 45%, rgba(20, 35, 55, 0.30) 100%); }
+
+    /* Carved Wooden Pills & Panels */
+    .wood-pill {
+      background: linear-gradient(180deg, #6e4527 0%, #4e2f19 100%);
+      border: 2px solid #9d6c40;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 232, 195, 0.35),
+        inset 0 -2px 0 rgba(30, 15, 5, 0.55),
+        0 3px 6px rgba(20, 10, 3, 0.45);
+      color: #fff6e5;
+      text-shadow: 0 1px 2px rgba(25, 12, 4, 0.8);
+    }
+
+    .wood-panel {
+      background: linear-gradient(180deg, #754a2b 0%, #52321b 100%);
+      border: 2.5px solid #a97648;
+      box-shadow:
+        inset 0 1.5px 0 rgba(255, 235, 200, 0.35),
+        inset 0 -3px 0 rgba(28, 14, 4, 0.6),
+        0 5px 12px rgba(18, 9, 2, 0.55);
+      color: #fff6e5;
+    }
+
+    .wood-panel-gold {
+      border-color: #f4c864;
+      box-shadow:
+        0 0 12px rgba(244, 200, 100, 0.45),
+        inset 0 1.5px 0 rgba(255, 244, 210, 0.5),
+        inset 0 -3px 0 rgba(28, 14, 4, 0.6),
+        0 5px 12px rgba(18, 9, 2, 0.55);
+    }
+
+    .wood-dock {
+      background: linear-gradient(180deg, #6c4325 0%, #482b16 100%);
+      border-top: 3px solid #b58250;
+      box-shadow:
+        inset 0 2px 0 rgba(255, 234, 196, 0.32),
+        0 -6px 20px rgba(20, 10, 3, 0.55);
+      color: #fff6e5;
+    }
+
+    .wood-slot {
+      background: linear-gradient(180deg, #54331c 0%, #3d2312 100%);
+      border: 2px solid #8c5c34;
+      box-shadow:
+        inset 0 2px 5px rgba(15, 7, 2, 0.65),
+        0 2px 4px rgba(15, 7, 2, 0.4);
+    }
+
+    .wood-slot-active {
+      border-color: #f7ce68;
+      background: linear-gradient(180deg, #6d4425 0%, #4b2d17 100%);
+      box-shadow:
+        0 0 12px rgba(247, 206, 104, 0.55),
+        inset 0 1px 0 rgba(255, 242, 205, 0.45);
+    }
+
+    .wood-btn-green {
+      background: linear-gradient(180deg, #4f9e5a 0%, #2f6e3b 100%);
+      border: 2px solid #8fd496;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.35),
+        inset 0 -2px 0 rgba(16, 46, 22, 0.65),
+        0 3px 6px rgba(15, 10, 5, 0.45);
+      color: #ffffff;
+      text-shadow: 0 1px 2px rgba(10, 30, 14, 0.7);
+    }
+
+    .wood-btn-amber {
+      background: linear-gradient(180deg, #e5a840 0%, #b5741d 100%);
+      border: 2px solid #f9da8b;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 250, 225, 0.45),
+        inset 0 -2px 0 rgba(80, 45, 5, 0.55),
+        0 3px 6px rgba(15, 10, 5, 0.45);
+      color: #fffdf5;
+      text-shadow: 0 1px 2px rgba(70, 35, 5, 0.8);
+    }
+
+    .parchment-card {
+      background: linear-gradient(180deg, #fdf7ea 0%, #f1e3c6 100%);
+      border: 2px solid #c6a172;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.8),
+        0 4px 10px rgba(32, 18, 8, 0.35);
+      color: var(--ink);
+    }
+
+    /* Miniature Wooden Planter Box / Workshop Crate */
+    .planter-box {
+      background: linear-gradient(180deg, #8b5b34 0%, #633d1f 100%);
+      border: 2.5px solid #b58250;
+      border-bottom-width: 5px;
+      border-bottom-color: #4a2c15;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 232, 195, 0.38),
+        0 8px 14px rgba(38, 21, 8, 0.48),
+        0 2px 3px rgba(38, 21, 8, 0.35);
+      position: relative;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+    .planter-box:active { transform: translateY(1px) scale(0.99); }
+
+    .planter-soil {
+      background:
+        radial-gradient(circle at 25% 30%, rgba(120, 82, 48, 0.4) 0%, transparent 45%),
+        radial-gradient(circle at 75% 70%, rgba(40, 24, 12, 0.5) 0%, transparent 50%),
+        linear-gradient(180deg, #4b3321 0%, #362315 100%);
+      box-shadow: inset 0 3px 7px rgba(15, 8, 3, 0.78);
+      border: 1.5px solid #3c2617;
+    }
+
+    .planter-workshop {
+      background:
+        repeating-linear-gradient(90deg, rgba(255,230,190,0.06) 0px, rgba(255,230,190,0.06) 8px, transparent 8px, transparent 16px),
+        linear-gradient(180deg, #6d492d 0%, #50331e 100%);
+      box-shadow: inset 0 3px 7px rgba(20, 10, 3, 0.65);
+      border: 1.5px solid #422815;
+    }
+
+    .planter-greenhouse {
+      background: linear-gradient(180deg, rgba(220, 248, 235, 0.85) 0%, rgba(176, 224, 198, 0.75) 100%);
+      box-shadow: inset 0 2px 8px rgba(45, 110, 75, 0.35);
+      border: 1.5px solid #7ab896;
+    }
+
+    /* Wooden Popsicle-Stick Signpost */
+    .wood-tag {
+      background: linear-gradient(180deg, #ebd3a7 0%, #d4b27d 100%);
+      border: 1.5px solid #8f6237;
+      color: #3f2512;
+      box-shadow: 0 2px 4px rgba(30, 15, 4, 0.45);
+      font-weight: 800;
+      transform: rotate(-2.5deg);
+    }
+
+    /* Paper Whisper Speech Bubble */
+    .whisper-bubble {
+      background: rgba(253, 247, 234, 0.94);
+      border: 1.5px solid #c5a479;
+      color: #402614;
+      box-shadow: 0 3px 8px rgba(28, 15, 5, 0.35);
+    }
+
     @keyframes floatPop {
       0% { transform: translateY(0) scale(0.95); opacity: 0; }
-      15% { transform: translateY(-4px) scale(1); opacity: 1; }
-      85% { transform: translateY(-4px) scale(1); opacity: 1; }
+      14% { transform: translateY(-4px) scale(1); opacity: 1; }
+      86% { transform: translateY(-4px) scale(1); opacity: 1; }
       100% { transform: translateY(-12px) scale(0.98); opacity: 0; }
     }
-    @keyframes readyPulse {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45); }
-      50% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+    @keyframes readyBounce {
+      0%, 100% { transform: translateY(0); box-shadow: 0 0 0 0 rgba(245, 201, 105, 0.65); }
+      50% { transform: translateY(-2px); box-shadow: 0 0 0 8px rgba(245, 201, 105, 0); }
     }
     .toast-anim { animation: floatPop 2.8s ease forwards; }
-    .ready-glow { animation: readyPulse 1.8s infinite; }
-    .card-lift { transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease; }
-    .card-lift:hover { transform: translateY(-3px); }
+    .ready-glow { animation: readyBounce 1.7s infinite; }
+
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
-<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0 min-h-screen">
-  <div id="app" class="max-w-6xl mx-auto px-3 sm:px-5 py-3 sm:py-4 space-y-3"></div>
-
-  <!-- Toast Container -->
-  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-xs"></div>
-
-  <!-- Modal Root -->
+<body>
+  <div id="app"></div>
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none w-[90%] max-w-[390px]"></div>
   <div id="modal-root"></div>
 
   <script>
@@ -78,30 +236,29 @@
     // =========================================================================
 
     const SEASONS = [
-      { id: 'spring', name: 'Spring', th: 'ฤดูใบไม้ผลิ', icon: '🌸', accent: 'text-pink-500', bg: 'bg-pink-500/10 border-pink-500/30', desc: 'พืชฤดูใบไม้ผลิโตไวขึ้น 1 สัปดาห์ (Turnip, Strawberry, Wheat)' },
-      { id: 'summer', name: 'Summer', th: 'ฤดูร้อน', icon: '☀️', accent: 'text-amber-500', bg: 'bg-amber-500/10 border-amber-500/30', desc: 'พืชฤดูร้อนโตไวขึ้น 1 สัปดาห์ (Wheat, Strawberry, Cotton)' },
-      { id: 'autumn', name: 'Autumn', th: 'ฤดูใบไม้ร่วง', icon: '🍂', accent: 'text-orange-500', bg: 'bg-orange-500/10 border-orange-500/30', desc: 'พืชฤดูใบไม้ร่วงให้ผลผลิตโบนัส +1 (Pumpkin, Cotton, Wheat)' },
-      { id: 'winter', name: 'Winter', th: 'ฤดูหนาว', icon: '❄️', accent: 'text-sky-500', bg: 'bg-sky-500/10 border-sky-500/30', desc: 'หิมะตก! แปลงปกติปลูกได้เฉพาะ Frostberry (เว้นแต่มี Greenhouse หรืออัปเกรดกระจก)' }
+      { id: 'spring', name: 'Spring', th: 'ฤดูใบไม้ผลิ', icon: '🌸', tint: 'season-tint-spring', desc: 'พืชฤดูใบไม้ผลิโตไวขึ้น 1 สัปดาห์ (Turnip, Strawberry, Wheat)' },
+      { id: 'summer', name: 'Summer', th: 'ฤดูร้อน', icon: '☀️', tint: 'season-tint-summer', desc: 'พืชฤดูร้อนโตไวขึ้น 1 สัปดาห์ (Wheat, Strawberry, Cotton)' },
+      { id: 'autumn', name: 'Autumn', th: 'ฤดูใบไม้ร่วง', icon: '🍂', tint: 'season-tint-autumn', desc: 'พืชฤดูใบไม้ร่วงได้ผลผลิตโบนัส +1 (Pumpkin, Cotton, Wheat)' },
+      { id: 'winter', name: 'Winter', th: 'ฤดูหนาว', icon: '❄️', tint: 'season-tint-winter', desc: 'หิมะตก! แปลงปกติปลูกได้เฉพาะ Frostberry (เว้นแต่มี Greenhouse)' }
     ];
 
     const DEBT_TARGET = 120;
     const MAX_TURNS = 48;
 
-    // 3 Card Categories: 'station', 'tool', 'good'
     const CARDS = {
-      // --- STATIONS (พื้นที่และเครื่องจักร) ---
+      // --- STATIONS ---
       farm_plot: {
         id: 'farm_plot', type: 'station', name: 'Farm Plot', th: 'แปลงปลูก', icon: '🟫',
         buyValue: 6, assetValue: 5, reqTool: 'hoe',
         desc: 'พื้นที่ปลูกพืช ใช้ร่วมกับจอบ (Hoe) เพื่อลงเมล็ดพันธุ์'
       },
       mill: {
-        id: 'mill', type: 'station', name: 'Grain Mill', th: 'เครื่องปั่น-บด', icon: '⚙️',
+        id: 'mill', type: 'station', name: 'Grain Mill', th: 'โรงสี-ปั่น', icon: '⚙️',
         buyValue: 9, assetValue: 8, reqTool: 'milling',
         desc: 'เครื่องแปรรูปผลผลิตเป็นแป้ง แยม และซุปมูลค่าสูง'
       },
       loom: {
-        id: 'loom', type: 'station', name: 'Weaving Loom', th: 'เครื่องทอผ้า', icon: '🧵',
+        id: 'loom', type: 'station', name: 'Weaving Loom', th: 'กี่ทอผ้า', icon: '🧵',
         buyValue: 12, assetValue: 11, reqTool: 'weaving',
         desc: 'เครื่องทอฝ้ายเป็นผ้าทอและผ้าพันคอราคาแพง'
       },
@@ -111,21 +268,21 @@
         desc: 'ปลูกพืชได้ทุกฤดูรวมถึงฤดูหนาว และลดเวลาโต -1 สัปดาห์'
       },
 
-      // --- TOOLS & SKILLS (เครื่องมือและทักษะปลดล็อก) ---
+      // --- TOOLS & SKILLS ---
       hoe: {
         id: 'hoe', type: 'tool', name: 'Iron Hoe', th: 'จอบทำไร่', icon: '⛏️',
         buyValue: 5, assetValue: 4,
         desc: 'ปลดล็อกการใช้งาน แปลงปลูก (Farm Plot) และ เรือนกระจก'
       },
       milling: {
-        id: 'milling', type: 'tool', name: 'Milling Skill', th: 'ทักษะปั่น-แปรรูป', icon: '🥣',
+        id: 'milling', type: 'tool', name: 'Milling Skill', th: 'ทักษะโรงสี', icon: '🥣',
         buyValue: 6, assetValue: 5,
-        desc: 'ปลดล็อกการใช้งาน เครื่องปั่น-บด (Grain Mill)'
+        desc: 'ปลดล็อกการใช้งาน โรงสี-ปั่น (Grain Mill)'
       },
       weaving: {
         id: 'weaving', type: 'tool', name: 'Weaving Skill', th: 'ทักษะเย็บทอ', icon: '🪡',
         buyValue: 8, assetValue: 7,
-        desc: 'ปลดล็อกการใช้งาน เครื่องทอผ้า (Weaving Loom)'
+        desc: 'ปลดล็อกการใช้งาน กี่ทอผ้า (Weaving Loom)'
       },
       soil_lore: {
         id: 'soil_lore', type: 'tool', name: 'Soil Mastery', th: 'ทักษะบำรุงดิน', icon: '📘',
@@ -138,26 +295,26 @@
         desc: 'ปลดล็อกสูตร Winter Scarf (มูลค่า 24!) และ Frost Jam'
       },
 
-      // --- GOODS & MATERIALS: SEEDS (เมล็ดพันธุ์) ---
+      // --- SEEDS ---
       turnip_seed: {
-        id: 'turnip_seed', type: 'good', subtype: 'seed', name: 'Turnip Seed', th: 'เมล็ดหัวไชเท้า', icon: '🌱',
+        id: 'turnip_seed', type: 'good', subtype: 'seed', name: 'Turnip Seed', th: 'เมล็ดไชเท้า', icon: '🌱',
         sellValue: 1, buyValue: 2, seasons: ['spring', 'summer', 'autumn'],
         desc: 'เมล็ดพื้นฐาน ปลูกง่าย โตไว (1 เมล็ด → 2 หัวไชเท้า)'
       },
       wheat_seed: {
         id: 'wheat_seed', type: 'good', subtype: 'seed', name: 'Wheat Seed', th: 'เมล็ดข้าวสาลี', icon: '🌾',
         sellValue: 1, buyValue: 2, seasons: ['spring', 'summer', 'autumn'],
-        desc: 'วัตถุดิบหลักสำหรับเครื่องปั่น-บด (1 เมล็ด → 2 ข้าวสาลี)'
+        desc: 'วัตถุดิบหลักสำหรับโรงสี (1 เมล็ด → 2 ข้าวสาลี)'
       },
       strawberry_seed: {
-        id: 'strawberry_seed', type: 'good', subtype: 'seed', name: 'Berry Seed', th: 'เมล็ดสตรอว์เบอร์รี', icon: '🍓',
+        id: 'strawberry_seed', type: 'good', subtype: 'seed', name: 'Berry Seed', th: 'เมล็ดเบอร์รี', icon: '🍓',
         sellValue: 2, buyValue: 4, seasons: ['spring', 'summer'],
         desc: 'ผลไม้ราคาดี นำไปปั่นทำแยมได้ (1 เมล็ด → 2 สตรอว์เบอร์รี)'
       },
       cotton_seed: {
         id: 'cotton_seed', type: 'good', subtype: 'seed', name: 'Cotton Seed', th: 'เมล็ดฝ้าย', icon: '☁️',
         sellValue: 2, buyValue: 4, seasons: ['summer', 'autumn'],
-        desc: 'วัตถุดิบสำหรับเครื่องทอผ้า (1 เมล็ด → 2 ฝ้าย)'
+        desc: 'วัตถุดิบสำหรับกี่ทอผ้า (1 เมล็ด → 2 ฝ้าย)'
       },
       pumpkin_seed: {
         id: 'pumpkin_seed', type: 'good', subtype: 'seed', name: 'Pumpkin Seed', th: 'เมล็ดฟักทอง', icon: '🎃',
@@ -165,12 +322,12 @@
         desc: 'ราชาแห่งฤดูใบไม้ร่วง มูลค่าสูงมาก (1 เมล็ด → 2 ฟักทอง)'
       },
       frostberry_seed: {
-        id: 'frostberry_seed', type: 'good', subtype: 'seed', name: 'Frostberry Seed', th: 'เมล็ดฟรอสต์เบอร์รี', icon: '🫐',
+        id: 'frostberry_seed', type: 'good', subtype: 'seed', name: 'Frost Seed', th: 'เมล็ดหิมะ', icon: '🫐',
         sellValue: 3, buyValue: 5, seasons: ['winter'], rare: true,
         desc: 'เติบโตได้ดีในหิมะฤดูหนาว! ใช้ทำแยมและย้อมผ้าพันคอ'
       },
 
-      // --- GOODS & MATERIALS: RAW CROPS (ผลผลิตดิบ) ---
+      // --- RAW CROPS ---
       wild_herb: {
         id: 'wild_herb', type: 'good', subtype: 'crop', name: 'Wild Herb', th: 'สมุนไพรป่า', icon: '🌿',
         sellValue: 1, buyValue: 2,
@@ -184,7 +341,7 @@
       wheat: {
         id: 'wheat', type: 'good', subtype: 'crop', name: 'Wheat', th: 'ข้าวสาลี', icon: '🌾',
         sellValue: 2, buyValue: 4,
-        desc: 'นำไปบดใน Grain Mill เพื่อทำแป้ง แยม หรือซุป'
+        desc: 'นำไปบดในโรงสีเพื่อทำแป้ง แยม หรือซุป'
       },
       strawberry: {
         id: 'strawberry', type: 'good', subtype: 'crop', name: 'Strawberry', th: 'สตรอว์เบอร์รี', icon: '🍓',
@@ -194,7 +351,7 @@
       cotton: {
         id: 'cotton', type: 'good', subtype: 'crop', name: 'Cotton', th: 'ปุยฝ้าย', icon: '☁️',
         sellValue: 4, buyValue: 7,
-        desc: 'เส้นใยนุ่ม ใช้ทอเป็นผ้าทอใน Weaving Loom'
+        desc: 'เส้นใยนุ่ม ใช้ทอเป็นผ้าทอในกี่ทอผ้า'
       },
       pumpkin: {
         id: 'pumpkin', type: 'good', subtype: 'crop', name: 'Pumpkin', th: 'ฟักทอง', icon: '🎃',
@@ -207,14 +364,14 @@
         desc: 'ผลเบอร์รีหิมะหายาก กลิ่นหอมเย็นสดชื่น'
       },
 
-      // --- GOODS & MATERIALS: PROCESSED (สินค้าแปรรูป) ---
+      // --- PROCESSED GOODS ---
       flour: {
-        id: 'flour', type: 'good', subtype: 'processed', name: 'Fine Flour', th: 'แป้งสาลีชั้นดี', icon: '🥖',
+        id: 'flour', type: 'good', subtype: 'processed', name: 'Fine Flour', th: 'แป้งสาลี', icon: '🥖',
         sellValue: 7, buyValue: 11,
-        desc: 'แป้งเนื้อละเอียดจาก Grain Mill มูลค่าพุ่งกว่าข้าวสาลีดิบ'
+        desc: 'แป้งเนื้อละเอียดจากโรงสี มูลค่าพุ่งกว่าข้าวสาลีดิบ'
       },
       berry_jam: {
-        id: 'berry_jam', type: 'good', subtype: 'processed', name: 'Berry Jam', th: 'แยมสตรอว์เบอร์รี', icon: '🫙',
+        id: 'berry_jam', type: 'good', subtype: 'processed', name: 'Berry Jam', th: 'แยมเบอร์รี', icon: '🫙',
         sellValue: 11, buyValue: 16,
         desc: 'แยมโฮมเมดสูตรคุณปู่ หอมหวาน ขายได้ราคาดีมาก'
       },
@@ -234,15 +391,13 @@
         desc: 'แยมสีฟ้าใสจากฟรอสต์เบอร์รี ของดีหายากประจำฤดูหนาว'
       },
       winter_scarf: {
-        id: 'winter_scarf', type: 'good', subtype: 'processed', name: 'Winter Scarf', th: 'ผ้าพันคอฤดูหนาว', icon: '🧣',
+        id: 'winter_scarf', type: 'good', subtype: 'processed', name: 'Winter Scarf', th: 'ผ้าพันคอ', icon: '🧣',
         sellValue: 24, buyValue: 32,
         desc: 'สุดยอดงานฝีมือ! ทอจากผ้าทอมือย้อมสีฟรอสต์เบอร์รี'
       }
     };
 
-    // Production Recipes
     const RECIPES = [
-      // Farm Plot & Greenhouse
       { id: 'grow_turnip', stations: ['farm_plot', 'greenhouse'], reqTool: 'hoe', inputs: [{ id: 'turnip_seed', qty: 1 }], output: 'turnip', qty: 2, turns: 2, favSeasons: ['spring'] },
       { id: 'grow_wheat', stations: ['farm_plot', 'greenhouse'], reqTool: 'hoe', inputs: [{ id: 'wheat_seed', qty: 1 }], output: 'wheat', qty: 2, turns: 2, favSeasons: ['spring', 'summer', 'autumn'] },
       { id: 'grow_strawberry', stations: ['farm_plot', 'greenhouse'], reqTool: 'hoe', inputs: [{ id: 'strawberry_seed', qty: 1 }], output: 'strawberry', qty: 2, turns: 3, favSeasons: ['spring', 'summer'] },
@@ -250,18 +405,15 @@
       { id: 'grow_pumpkin', stations: ['farm_plot', 'greenhouse'], reqTool: 'hoe', inputs: [{ id: 'pumpkin_seed', qty: 1 }], output: 'pumpkin', qty: 2, turns: 3, favSeasons: ['autumn'] },
       { id: 'grow_frostberry', stations: ['farm_plot', 'greenhouse'], reqTool: 'hoe', inputs: [{ id: 'frostberry_seed', qty: 1 }], output: 'frostberry', qty: 2, turns: 2, favSeasons: ['winter'], winterHardy: true },
 
-      // Grain Mill
       { id: 'make_flour', stations: ['mill'], reqTool: 'milling', inputs: [{ id: 'wheat', qty: 2 }], output: 'flour', qty: 1, turns: 2 },
       { id: 'make_jam', stations: ['mill'], reqTool: 'milling', inputs: [{ id: 'strawberry', qty: 1 }, { id: 'wheat', qty: 1 }], output: 'berry_jam', qty: 1, turns: 2 },
       { id: 'make_soup', stations: ['mill'], reqTool: 'milling', inputs: [{ id: 'pumpkin', qty: 1 }, { id: 'wheat', qty: 1 }], output: 'pumpkin_soup', qty: 1, turns: 2 },
       { id: 'make_frost_jam', stations: ['mill'], reqTool: 'frost_craft', inputs: [{ id: 'frostberry', qty: 1 }, { id: 'wheat', qty: 1 }], output: 'frost_jam', qty: 1, turns: 2 },
 
-      // Weaving Loom
       { id: 'make_cloth', stations: ['loom'], reqTool: 'weaving', inputs: [{ id: 'cotton', qty: 2 }], output: 'cloth', qty: 1, turns: 2 },
       { id: 'make_scarf', stations: ['loom'], reqTool: 'frost_craft', inputs: [{ id: 'cloth', qty: 1 }, { id: 'frostberry', qty: 1 }], output: 'winter_scarf', qty: 1, turns: 3 }
     ];
 
-    // NPCs (Story of Seasons vibe, Thai dialogue, persistent Hearts)
     const NPCS = {
       kamphon: {
         id: 'kamphon', name: 'เสี่ยกำพล', role: 'เจ้าหนี้ประจำหมู่บ้าน', avatar: '🎩',
@@ -278,7 +430,7 @@
       somsri: {
         id: 'somsri', name: 'ป้าสมศรี', role: 'เจ้าของร้านเมล็ดพันธุ์', avatar: '👩‍🌾',
         favItems: ['turnip', 'strawberry', 'berry_jam'],
-        perkText: '♥2: ปลดล็อกเมล็ด Frostberry ในตลาดทุกฤดู · ♥4: เมล็ดในตลาดลดราคา -1',
+        perkText: '♥2: ปลดล็อกเมล็ด Frostberry ทุกฤดู · ♥4: เมล็ดลดราคา -1',
         dialogues: [
           '“ยินดีต้อนรับกลับหมู่บ้านนะหลาน! ที่นาของคุณปู่อาจจะเก่าหน่อย แต่ดินที่นี่อุดมสมบูรณ์ที่สุดในหุบเขาเลยนะ”',
           '“อุ๊ย! ผักจากแปลงหลานสดกรอบจังเลย ป้าจำกลิ่นดินแบบนี้ได้ดีเลยล่ะ”',
@@ -290,19 +442,19 @@
       tom: {
         id: 'tom', name: 'ช่างต้อม', role: 'ช่างตีเหล็กและเครื่องจักร', avatar: '🔨',
         favItems: ['flour', 'cloth', 'wheat'],
-        perkText: '♥2: เครื่องจักร (Station) ในตลาดลดราคา -2 · ♥4: ปลดล็อกเด็ค Weaver',
+        perkText: '♥2: เครื่องจักรในตลาดลดราคา -2 · ♥4: ปลดล็อกเด็ค Weaver',
         dialogues: [
-          '“โย่ว! หลานคุณปู่ใช่ไหม? ถ้าอยากทำเงินให้ไว อย่าขายแต่ผักดิบ ลองหาซื้อเครื่องปั่นกับเครื่องทอไปแปรรูปดูสิ!”',
+          '“โย่ว! หลานคุณปู่ใช่ไหม? ถ้าอยากทำเงินให้ไว อย่าขายแต่ผักดิบ ลองหาซื้อโรงสีกับกี่ทอผ้าไปแปรรูปดูสิ!”',
           '“โอ้ ของดีเลยนี่! ขอบใจมาก กำลังหิวอยู่พอดี”',
           '“ฝีมือใช้ได้นี่นา! ต่อไปถ้าจะซื้อเครื่องจักรหรือแปลงเพิ่มที่ตลาด เดี๋ยวพี่ลดค่าแรงให้ 2 แต้มเลย!”',
-          '“รู้ไหมว่าเครื่องทอผ้าถ้าจับคู่กับสีย้อมจากฟรอสต์เบอร์รี จะได้ผ้าพันคอที่แพงที่สุดในหมู่บ้านเลยนะ”',
+          '“รู้ไหมว่ากี่ทอผ้าถ้าจับคู่กับสีย้อมจากฟรอสต์เบอร์รี จะได้ผ้าพันคอที่แพงที่สุดในหมู่บ้านเลยนะ”',
           '“ฟาร์มของนายตอนนี้เครื่องจักรแน่นปึ้กเหมือนโรงงานย่อมๆ แล้ว! พี่จัดชุดเครื่องมือเริ่มต้นสายทอผ้าไว้ให้รอบหน้าด้วยนะ”'
         ]
       },
       mint: {
         id: 'mint', name: 'มิ้นท์', role: 'นักพฤกษศาสตร์เพื่อนบ้าน', avatar: '👒',
         favItems: ['berry_jam', 'frostberry', 'frost_jam', 'strawberry'],
-        perkText: '♥2: ได้รับเมล็ดฟรี 1 ซองทุกต้นฤดู · ♥4: สินค้าแปรรูปมีมูลค่าขาย +1',
+        perkText: '♥2: เมล็ดฟรี 1 ซองทุกต้นฤดู · ♥4: สินค้าแปรรูปมูลค่าขาย +1',
         dialogues: [
           '“สวัสดีค่ะ! มิ้นท์อยู่บ้านข้างๆ นี่เอง ดีใจจังที่มีคนมาดูแลฟาร์มคุณปู่อีกครั้ง ถ้าสงสัยเรื่องฤดูกาลถามมิ้นท์ได้เสมอนะคะ”',
           '“ว้าว สีสวยจังเลยค่ะ! มิ้นท์ขอเก็บตัวอย่างไปจดบันทึกวิจัยหน่อยนะคะ”',
@@ -313,7 +465,6 @@
       }
     };
 
-    // Permanent Roguelite Meta-Upgrades (bought between Cycles with Legacy Points)
     const META_UPGRADES = [
       { id: 'extra_plot', name: 'Heirloom Plot', th: 'แปลงมรดก (+1 แปลงปลูกเริ่มต้น)', icon: '🟫', cost: 8, desc: 'เริ่มทุกรอบด้วย Farm Plot เพิ่มอีก 1 แปลง (รวมเป็น 3)' },
       { id: 'extra_hand', name: 'Large Basket', th: 'ตะกร้าใหญ่ (+1 จั่วการ์ด/สัปดาห์)', icon: '🧺', cost: 10, desc: 'จั่วการ์ดขึ้นมือเพิ่มเป็น 6 ใบต่อสัปดาห์' },
@@ -344,14 +495,12 @@
     ];
 
     // =========================================================================
-    // 2. STATE MANAGEMENT & PERSISTENCE
+    // 2. STATE & PERSISTENCE (100% compatible with cropycle_save_v1)
     // =========================================================================
 
     const SAVE_KEY = 'cropycle_save_v1';
 
-    function uid() {
-      return Math.random().toString(36).slice(2, 9);
-    }
+    function uid() { return Math.random().toString(36).slice(2, 9); }
 
     function defaultMeta() {
       return {
@@ -368,13 +517,10 @@
 
     function createRunState(meta) {
       const deckDef = STARTING_DECKS.find(d => d.id === meta.selectedDeck) || STARTING_DECKS[0];
-      const stations = deckDef.stations.map(cardId => ({
-        uid: uid(), cardId, job: null // job: { recipeId, outputId, qty, remaining, total }
-      }));
+      const stations = deckDef.stations.map(cardId => ({ uid: uid(), cardId, job: null }));
       if (meta.unlockedUpgrades.includes('extra_plot')) {
         stations.push({ uid: uid(), cardId: 'farm_plot', job: null });
       }
-
       const drawPile = shuffle(deckDef.deck.map(cardId => ({ uid: uid(), cardId })));
       const run = {
         turn: 1,
@@ -387,11 +533,13 @@
         foragedThisTurn: false,
         giftedThisTurn: false,
         activeTab: 'farm', // 'farm' | 'market' | 'village'
+        dockTab: 'hand',   // 'hand' | 'tools'
         selectedStationUid: null,
+        selectedHandUid: null,
         tradeOfferUids: [],
         tradeCartIndices: [],
         giftCardUid: null,
-        phase: 'playing', // 'playing' | 'settlement' | 'sanctuary'
+        phase: 'playing',
         seenIntro: false,
         lastSeasonNotified: 0
       };
@@ -409,14 +557,12 @@
     let storageAvailable = true;
     let lastSavedAt = null;
     let state = loadState();
+    if (!state.run.dockTab) state.run.dockTab = 'hand';
 
     function formatTime(ts) {
       if (!ts) return 'ยังไม่บันทึก';
-      try {
-        return new Date(ts).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-      } catch (e) {
-        return new Date(ts).toTimeString().slice(0, 8);
-      }
+      try { return new Date(ts).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' }); }
+      catch (e) { return new Date(ts).toTimeString().slice(0, 8); }
     }
 
     function loadState() {
@@ -432,9 +578,7 @@
             return { meta: parsed.meta, run: parsed.run };
           }
         }
-      } catch (e) {
-        storageAvailable = false;
-      }
+      } catch (e) { storageAvailable = false; }
       const meta = defaultMeta();
       const run = createRunState(meta);
       return { meta, run };
@@ -448,40 +592,32 @@
         storageAvailable = !isEphemeralPreview;
         lastSavedAt = now;
         if (showFeedback) {
-          if (isEphemeralPreview) {
-            toast('บันทึกชั่วคราวแล้ว — ในหน้าต่างพรีวิวนี้แนะนำให้ Copy Save Code หรือดาวน์โหลดไฟล์เซฟเก็บไว้นะครับ', 'info');
-          } else {
-            toast(`บันทึกเกมลง localStorage แล้ว (${formatTime(now)})`, 'success');
-          }
+          toast(isEphemeralPreview ? 'บันทึกชั่วคราวแล้ว — แนะนำให้สำรอง Save Code ไว้ด้วยครับ' : `บันทึกเกมลง localStorage แล้ว (${formatTime(now)})`, 'success');
         }
         return true;
       } catch (e) {
         storageAvailable = false;
-        if (showFeedback) toast('ไม่สามารถเข้าถึง localStorage ในหน้าต่างนี้ได้ กรุณาคัดลอก Save Code หรือดาวน์โหลดไฟล์เซฟแทน', 'error');
+        if (showFeedback) toast('ไม่สามารถเข้าถึง localStorage ได้ กรุณาใช้ Save Code แทน', 'error');
         return false;
       }
     }
 
     function exportSaveCode() {
-      const payload = JSON.stringify({ meta: state.meta, run: state.run, savedAt: Date.now() });
-      return btoa(unescape(encodeURIComponent(payload)));
+      return btoa(unescape(encodeURIComponent(JSON.stringify({ meta: state.meta, run: state.run, savedAt: Date.now() }))));
     }
 
     function importSaveCode(code) {
       try {
         const trimmed = (code || '').trim();
         if (!trimmed) return false;
-        const jsonStr = trimmed.startsWith('{')
-          ? trimmed
-          : decodeURIComponent(escape(atob(trimmed)));
+        const jsonStr = trimmed.startsWith('{') ? trimmed : decodeURIComponent(escape(atob(trimmed)));
         const parsed = JSON.parse(jsonStr);
         if (!parsed || !parsed.meta || !parsed.run) return false;
         state = { meta: parsed.meta, run: parsed.run };
+        if (!state.run.dockTab) state.run.dockTab = 'hand';
         saveState();
         return true;
-      } catch (e) {
-        return false;
-      }
+      } catch (e) { return false; }
     }
 
     window.addEventListener('beforeunload', () => saveState());
@@ -496,28 +632,15 @@
     }
 
     // =========================================================================
-    // 3. HELPERS & ECONOMY RULES
+    // 3. HELPERS & ECONOMY
     // =========================================================================
 
-    function getSeasonIndex(turn) {
-      return Math.min(3, Math.floor((turn - 1) / 12));
-    }
-
-    function getSeason(turn) {
-      return SEASONS[getSeasonIndex(turn)];
-    }
-
-    function getWeekInSeason(turn) {
-      return ((turn - 1) % 12) + 1;
-    }
-
-    function getHandSize(meta) {
-      return 5 + (meta.unlockedUpgrades.includes('extra_hand') ? 1 : 0);
-    }
-
-    function getDebtTarget(meta) {
-      return DEBT_TARGET - (meta.npcHearts.kamphon >= 3 ? 10 : 0);
-    }
+    function getSeasonIndex(turn) { return Math.min(3, Math.floor((turn - 1) / 12)); }
+    function getSeason(turn) { return SEASONS[getSeasonIndex(turn)]; }
+    function getWeekInSeason(turn) { return ((turn - 1) % 12) + 1; }
+    function getWeeksUntilNextSeason(turn) { return 12 - getWeekInSeason(turn) + 1; }
+    function getHandSize(meta) { return 5 + (meta.unlockedUpgrades.includes('extra_hand') ? 1 : 0); }
+    function getDebtTarget(meta) { return DEBT_TARGET - (meta.npcHearts.kamphon >= 3 ? 10 : 0); }
 
     function getSellValue(cardId) {
       const c = CARDS[cardId];
@@ -541,23 +664,15 @@
 
     function getTotalAssetValue() {
       const r = state.run;
-      let stationsVal = 0;
-      let producingVal = 0;
+      let stationsVal = 0, producingVal = 0;
       for (const s of r.stations) {
         stationsVal += CARDS[s.cardId]?.assetValue || 0;
-        if (s.job) {
-          producingVal += getSellValue(s.job.outputId) * s.job.qty;
-        }
+        if (s.job) producingVal += getSellValue(s.job.outputId) * s.job.qty;
       }
       let toolsVal = r.tools.reduce((sum, tid) => sum + (CARDS[tid]?.assetValue || 0), 0);
       const allCards = [...r.hand, ...r.drawPile, ...r.discardPile];
       let goodsVal = allCards.reduce((sum, item) => sum + getSellValue(item.cardId), 0);
-      return {
-        stationsVal,
-        toolsVal,
-        goodsVal: goodsVal + producingVal,
-        total: stationsVal + toolsVal + goodsVal + producingVal
-      };
+      return { stationsVal, toolsVal, goodsVal: goodsVal + producingVal, total: stationsVal + toolsVal + goodsVal + producingVal };
     }
 
     function drawCards(run, count) {
@@ -574,8 +689,6 @@
     function generateMarketStock(seasonIdx, meta, ownedTools) {
       const seasonId = SEASONS[seasonIdx].id;
       const stock = [];
-
-      // Seasonal seeds
       const seedsBySeason = {
         spring: ['turnip_seed', 'wheat_seed', 'strawberry_seed'],
         summer: ['wheat_seed', 'strawberry_seed', 'cotton_seed'],
@@ -583,43 +696,23 @@
         winter: ['frostberry_seed', 'turnip_seed', 'wheat_seed']
       };
       const seeds = [...seedsBySeason[seasonId]];
-      if (meta.npcHearts.somsri >= 2 && !seeds.includes('frostberry_seed')) {
-        seeds.push('frostberry_seed');
-      }
-      seeds.forEach(id => stock.push({ id, stockTag: 'Seed' }));
-
-      // Stations
-      stock.push({ id: 'farm_plot', stockTag: 'Station' });
-      stock.push({ id: 'mill', stockTag: 'Station' });
-      stock.push({ id: 'loom', stockTag: 'Station' });
-      stock.push({ id: 'greenhouse', stockTag: 'Station' });
-
-      // Tools & Skills not yet owned
+      if (meta.npcHearts.somsri >= 2 && !seeds.includes('frostberry_seed')) seeds.push('frostberry_seed');
+      seeds.forEach(id => stock.push({ id, stockTag: 'เมล็ด' }));
+      ['farm_plot', 'mill', 'loom', 'greenhouse'].forEach(id => stock.push({ id, stockTag: 'พื้นที่/เครื่อง' }));
       ['milling', 'weaving', 'soil_lore', 'frost_craft'].forEach(tid => {
-        if (!ownedTools.includes(tid)) {
-          stock.push({ id: tid, stockTag: 'Skill/Tool' });
-        }
+        if (!ownedTools.includes(tid)) stock.push({ id: tid, stockTag: 'ทักษะ' });
       });
-
       return stock;
     }
 
-    // =========================================================================
-    // 4. PRODUCTION & RECIPE EVALUATION
-    // =========================================================================
-
-    function countInHand(cardId) {
-      return state.run.hand.filter(c => c.cardId === cardId).length;
-    }
+    function countInHand(cardId) { return state.run.hand.filter(c => c.cardId === cardId).length; }
 
     function evaluateRecipe(station, recipe) {
       const season = getSeason(state.run.turn);
       const hasTool = state.run.tools.includes(recipe.reqTool);
       const isWinterBlocked =
-        season.id === 'winter' &&
-        station.cardId === 'farm_plot' &&
-        !recipe.winterHardy &&
-        !state.meta.unlockedUpgrades.includes('winter_glass');
+        season.id === 'winter' && station.cardId === 'farm_plot' &&
+        !recipe.winterHardy && !state.meta.unlockedUpgrades.includes('winter_glass');
 
       let hasAllInputs = true;
       const inputChecks = recipe.inputs.map(inp => {
@@ -628,93 +721,67 @@
         return { ...inp, have, ok: have >= inp.qty };
       });
 
-      // Compute duration with seasonal & upgrade bonuses
       let turns = recipe.turns;
       let notes = [];
-      if (station.cardId === 'greenhouse') {
-        turns = Math.max(1, turns - 1);
-        notes.push('Greenhouse -1⏳');
-      }
+      if (station.cardId === 'greenhouse') { turns = Math.max(1, turns - 1); notes.push('เรือนกระจก -1⏳'); }
       if ((station.cardId === 'farm_plot' || station.cardId === 'greenhouse') && state.meta.unlockedUpgrades.includes('quick_hoe')) {
-        turns = Math.max(1, turns - 1);
-        notes.push('Golden Hoe -1⏳');
+        turns = Math.max(1, turns - 1); notes.push('จอบทอง -1⏳');
       }
       if (recipe.favSeasons && recipe.favSeasons.includes(season.id) && (season.id === 'spring' || season.id === 'summer')) {
-        turns = Math.max(1, turns - 1);
-        notes.push(`${season.icon} ตรงฤดู -1⏳`);
+        turns = Math.max(1, turns - 1); notes.push(`${season.icon} ตรงฤดู -1⏳`);
       }
 
-      // Compute output qty
       let qty = recipe.qty;
       if (station.cardId === 'farm_plot' || station.cardId === 'greenhouse') {
-        if (state.run.tools.includes('soil_lore')) {
-          qty += 1;
-          notes.push('Soil Mastery +1');
-        }
+        if (state.run.tools.includes('soil_lore')) { qty += 1; notes.push('บำรุงดิน +1'); }
         if (season.id === 'autumn' && recipe.favSeasons && recipe.favSeasons.includes('autumn')) {
-          qty += 1;
-          notes.push('🍂 ฤดูเก็บเกี่ยว +1');
+          qty += 1; notes.push('🍂 ฤดูเก็บเกี่ยว +1');
         }
       }
-
       const canStart = !station.job && hasTool && hasAllInputs && !isWinterBlocked;
       return { canStart, hasTool, hasAllInputs, isWinterBlocked, inputChecks, turns, qty, notes };
     }
+
+    // =========================================================================
+    // 4. GAME ACTIONS
+    // =========================================================================
 
     function startProduction(stationUid, recipeId) {
       const station = state.run.stations.find(s => s.uid === stationUid);
       const recipe = RECIPES.find(r => r.id === recipeId);
       if (!station || !recipe) return;
-
       const check = evaluateRecipe(station, recipe);
       if (!check.canStart) return;
 
-      // Consume input cards from hand (ทิ้งออกจากมือ)
       for (const inp of recipe.inputs) {
         let toRemove = inp.qty;
         state.run.hand = state.run.hand.filter(card => {
-          if (toRemove > 0 && card.cardId === inp.id) {
-            toRemove--;
-            return false;
-          }
+          if (toRemove > 0 && card.cardId === inp.id) { toRemove--; return false; }
           return true;
         });
       }
 
-      // Place Product Card onto Station Card with Timer Token
-      station.job = {
-        recipeId: recipe.id,
-        outputId: recipe.output,
-        qty: check.qty,
-        remaining: check.turns,
-        total: check.turns
-      };
+      station.job = { recipeId: recipe.id, outputId: recipe.output, qty: check.qty, remaining: check.turns, total: check.turns };
       state.run.selectedStationUid = null;
       state.run.tradeOfferUids = [];
+      closeModal();
       saveState();
       const outCard = CARDS[recipe.output];
-      toast(`วาง ${outCard.icon} ${outCard.name} ×${check.qty} บน ${CARDS[station.cardId].name} (⏳ ${check.turns} สัปดาห์)`, 'success');
+      toast(`วาง ${outCard.icon} ${outCard.th} ×${check.qty} บน ${CARDS[station.cardId].th} (⏳ ${check.turns} สัปดาห์)`, 'success');
       render();
     }
 
     function collectStation(stationUid) {
       const station = state.run.stations.find(s => s.uid === stationUid);
       if (!station || !station.job || station.job.remaining > 0) return;
-
       const { outputId, qty } = station.job;
-      for (let i = 0; i < qty; i++) {
-        state.run.hand.push({ uid: uid(), cardId: outputId });
-      }
+      for (let i = 0; i < qty; i++) state.run.hand.push({ uid: uid(), cardId: outputId });
       station.job = null;
       saveState();
       const c = CARDS[outputId];
-      toast(`เก็บเกี่ยวสำเร็จ! รับ ${c.icon} ${c.name} ×${qty} เข้ามือ`, 'success');
+      toast(`เก็บเกี่ยวสำเร็จ! รับ ${c.icon} ${c.th} ×${qty} เข้ามือ`, 'success');
       render();
     }
-
-    // =========================================================================
-    // 5. BARTER TRADING (VALUE-MATCHING)
-    // =========================================================================
 
     function toggleOfferCard(cardUid) {
       const idx = state.run.tradeOfferUids.indexOf(cardUid);
@@ -734,32 +801,19 @@
       const offerCards = state.run.hand.filter(c => state.run.tradeOfferUids.includes(c.uid));
       const cartItems = state.run.tradeCartIndices.map(i => state.run.marketStock[i]).filter(Boolean);
       if (cartItems.length === 0) return;
-
       const sellSum = offerCards.reduce((s, c) => s + getSellValue(c.cardId), 0);
       const buySum = cartItems.reduce((s, item) => s + getBuyValue(item.id), 0);
-      if (sellSum < buySum) {
-        toast('มูลค่าขายในมือยังไม่พอแลกกับรายการที่เลือก!', 'error');
-        return;
-      }
+      if (sellSum < buySum) { toast('มูลค่าขายในมือยังไม่พอแลกกับรายการที่เลือก!', 'error'); return; }
 
-      // Remove offered cards from hand
       state.run.hand = state.run.hand.filter(c => !state.run.tradeOfferUids.includes(c.uid));
-
-      // Grant purchased cards by category
       const boughtNames = [];
       for (const item of cartItems) {
         const def = CARDS[item.id];
-        boughtNames.push(`${def.icon} ${def.name}`);
-        if (def.type === 'station') {
-          state.run.stations.push({ uid: uid(), cardId: def.id, job: null });
-        } else if (def.type === 'tool') {
-          if (!state.run.tools.includes(def.id)) state.run.tools.push(def.id);
-        } else {
-          state.run.hand.push({ uid: uid(), cardId: def.id });
-        }
+        boughtNames.push(`${def.icon} ${def.th}`);
+        if (def.type === 'station') state.run.stations.push({ uid: uid(), cardId: def.id, job: null });
+        else if (def.type === 'tool') { if (!state.run.tools.includes(def.id)) state.run.tools.push(def.id); }
+        else state.run.hand.push({ uid: uid(), cardId: def.id });
       }
-
-      // Remove one-time tools from market stock
       state.run.marketStock = state.run.marketStock.filter(m => !(CARDS[m.id].type === 'tool' && state.run.tools.includes(m.id)));
       state.run.tradeOfferUids = [];
       state.run.tradeCartIndices = [];
@@ -768,35 +822,24 @@
       render();
     }
 
-    // =========================================================================
-    // 6. TURN FLOW, FORAGING, NPC GIFTING & YEAR-END SETTLEMENT
-    // =========================================================================
-
     function forageWildHerb() {
       if (state.run.foragedThisTurn) return;
       state.run.foragedThisTurn = true;
       state.run.hand.push({ uid: uid(), cardId: 'wild_herb' });
       saveState();
-      toast('เก็บ 🌿 Wild Herb (+1 มูลค่า) จากชายป่าเข้ามือแล้ว!', 'info');
+      toast('เก็บ 🌿 สมุนไพรป่า (+1 มูลค่า) เข้ามือแล้ว!', 'info');
       render();
     }
 
     function giftToNpc(npcId) {
-      if (state.run.giftedThisTurn) {
-        toast('สัปดาห์นี้มอบของขวัญให้ชาวบ้านไปแล้ว รอสัปดาห์หน้านะ!', 'info');
-        return;
-      }
-      if (!state.run.giftCardUid) {
-        toast('เลือกการ์ดสินค้าจากมือด้านล่างก่อนมอบของขวัญนะ', 'info');
-        return;
-      }
+      if (state.run.giftedThisTurn) { toast('สัปดาห์นี้มอบของขวัญไปแล้ว รอสัปดาห์หน้านะ!', 'info'); return; }
+      if (!state.run.giftCardUid) { toast('แตะเลือกการ์ดจากมือด้านบนก่อนมอบของขวัญนะ', 'info'); return; }
       const cardObj = state.run.hand.find(c => c.uid === state.run.giftCardUid);
       if (!cardObj) return;
 
       const npc = NPCS[npcId];
       const isFav = npc.favItems.includes(cardObj.cardId);
       const gain = isFav ? 2 : 1;
-
       state.run.hand = state.run.hand.filter(c => c.uid !== cardObj.uid);
       state.run.giftCardUid = null;
       state.run.giftedThisTurn = true;
@@ -805,41 +848,29 @@
       const newH = Math.min(5, oldH + gain);
       state.meta.npcHearts[npcId] = newH;
 
-      // Unlock decks via NPC friendship!
       if (npcId === 'somsri' && newH >= 3 && !state.meta.unlockedDecks.includes('miller')) {
         state.meta.unlockedDecks.push('miller');
-        toast('ปลดล็อก Starting Deck ใหม่: Artisan Miller!', 'success');
+        toast('ปลดล็อกเด็คใหม่: Artisan Miller!', 'success');
       }
       if (npcId === 'tom' && newH >= 4 && !state.meta.unlockedDecks.includes('weaver')) {
         state.meta.unlockedDecks.push('weaver');
-        toast('ปลดล็อก Starting Deck ใหม่: Cozy Tailor!', 'success');
+        toast('ปลดล็อกเด็คใหม่: Cozy Tailor!', 'success');
       }
-
-      // Refresh market if Somsri hit ♥2
       if (npcId === 'somsri' && oldH < 2 && newH >= 2) {
         state.run.marketStock = generateMarketStock(getSeasonIndex(state.run.turn), state.meta, state.run.tools);
       }
 
       saveState();
-      showStoryModal(
-        npc.avatar,
-        `${npc.name} (${isFav ? 'ของโปรด! +' + gain + ' ♥' : '+' + gain + ' ♥'})`,
+      showStoryModal(npc.avatar, `${npc.name} (${isFav ? 'ของโปรด! +' + gain + ' ♥' : '+' + gain + ' ♥'})`,
         npc.dialogues[Math.min(npc.dialogues.length - 1, newH)],
-        `ความสนิทปัจจุบัน: ${'❤️'.repeat(newH)}${'🤍'.repeat(5 - newH)} (คงอยู่ข้ามรอบ!)`
-      );
+        `ความสนิท: ${'❤️'.repeat(newH)}${'🤍'.repeat(5 - newH)} (คงอยู่ข้ามรอบ!)`);
       render();
     }
 
     function endTurn() {
       const r = state.run;
+      if (r.turn >= MAX_TURNS) { triggerYearEndSettlement(); return; }
 
-      // Check if Turn 48 just ended -> Year-End Settlement!
-      if (r.turn >= MAX_TURNS) {
-        triggerYearEndSettlement();
-        return;
-      }
-
-      // Tick down timer tokens on all active stations
       let newlyReady = 0;
       for (const s of r.stations) {
         if (s.job && s.job.remaining > 0) {
@@ -848,61 +879,50 @@
         }
       }
 
-      // Discard remaining hand & draw fresh hand
       r.discardPile.push(...r.hand);
       r.hand = [];
       r.turn += 1;
       r.foragedThisTurn = false;
       r.giftedThisTurn = false;
       r.selectedStationUid = null;
+      r.selectedHandUid = null;
       r.tradeOfferUids = [];
       r.tradeCartIndices = [];
       r.giftCardUid = null;
 
       drawCards(r, getHandSize(state.meta));
 
-      // Anti-softlock safety net: if player has 0 cards everywhere and no active jobs
       const totalCards = r.hand.length + r.drawPile.length + r.discardPile.length;
-      const anyActiveJob = r.stations.some(s => s.job);
-      if (totalCards === 0 && !anyActiveJob) {
+      if (totalCards === 0 && !r.stations.some(s => s.job)) {
         r.hand.push({ uid: uid(), cardId: 'turnip_seed' });
-        toast('ป้าสมศรีแวะเอา 🌱 Turnip Seed มาแบ่งให้ฟรี 1 ซอง!', 'info');
+        toast('ป้าสมศรีแวะเอา 🌱 เมล็ดไชเท้า มาแบ่งให้ฟรี 1 ซอง!', 'info');
       }
 
-      // Check Season Transition!
       const newSeasonIdx = getSeasonIndex(r.turn);
       if (newSeasonIdx !== r.lastSeasonNotified) {
         r.lastSeasonNotified = newSeasonIdx;
         r.marketStock = generateMarketStock(newSeasonIdx, state.meta, r.tools);
         const s = SEASONS[newSeasonIdx];
-
-        // Mint ♥2 perk: free seasonal seed!
         let mintBonus = '';
         if (state.meta.npcHearts.mint >= 2) {
           const freeSeeds = ['turnip_seed', 'cotton_seed', 'pumpkin_seed', 'frostberry_seed'];
           const bonusId = freeSeeds[newSeasonIdx];
           r.hand.push({ uid: uid(), cardId: bonusId });
-          mintBonus = `\n\n👒 มิ้นท์แวะเอา ${CARDS[bonusId].icon} ${CARDS[bonusId].name} มาฝากฟรี 1 ซอง!`;
+          mintBonus = `\n\n👒 มิ้นท์แวะเอา ${CARDS[bonusId].icon} ${CARDS[bonusId].th} มาฝากฟรี 1 ซอง!`;
         }
-
         const assets = getTotalAssetValue();
         const debt = getDebtTarget(state.meta);
         const seasonStories = [
           '',
           `แดดฤดูร้อนมาถึงแล้ว! ช่วงนี้ฝ้ายและสตรอว์เบอร์รีเติบโตดีมาก\nเสี่ยกำพลแวะมาจดบัญชี: “ผ่านมา 1 ฤดูแล้ว ทรัพย์สินเอ็งตอนนี้มี ${assets.total}/${debt} แต้มนะ เร่งมือเข้าล่ะ!”`,
           `ลมเย็นของฤดูใบไม้ร่วงพัดมาแล้ว! พืชฤดูนี้ให้ผลผลิตโบนัส +1 ใบด้วยนะ\nป้าสมศรีบอกว่าฟักทองกำลังออกตลาด ราคาดีสุดๆ เลยล่ะ!`,
-          `หิมะแรกโปรยปรายลงมาแล้ว... เข้าสู่ 12 สัปดาห์สุดท้ายของปี!\nแปลงปกติจะปลูกได้เฉพาะ Frostberry (เว้นแต่มี Greenhouse หรือโดมกันหนาว) เตรียมแปรรูปสินค้าเร่งทำมูลค่าให้ทันสิ้นปีนะ!`
+          `หิมะแรกโปรยปรายลงมาแล้ว... เข้าสู่ 12 สัปดาห์สุดท้ายของปี!\nแปลงปกติจะปลูกได้เฉพาะ Frostberry (เว้นแต่มีเรือนกระจก) เร่งแปรรูปสินค้าให้ทันสิ้นปีนะ!`
         ];
-        showStoryModal(
-          s.icon,
-          `เข้าสู่ ${s.name} (${s.th}) — สัปดาห์ที่ ${r.turn}/48`,
-          seasonStories[newSeasonIdx] + mintBonus,
-          'สินค้าใน Barter Market ถูกรีเฟรชตามฤดูกาลใหม่แล้ว!'
-        );
+        showStoryModal(s.icon, `เข้าสู่ ${s.th} (${s.name}) — สัปดาห์ที่ ${r.turn}/48`,
+          seasonStories[newSeasonIdx] + mintBonus, 'สินค้าในตลาดหมู่บ้านถูกรีเฟรชตามฤดูกาลใหม่แล้ว!');
       } else if (newlyReady > 0) {
-        toast(`มีผลผลิตพร้อมเก็บเกี่ยว ${newlyReady} ช่อง!`, 'success');
+        toast(`มีผลผลิตพร้อมเก็บเกี่ยว ${newlyReady} กระบะ! 🧺`, 'success');
       }
-
       saveState();
       render();
     }
@@ -911,35 +931,22 @@
       const assets = getTotalAssetValue();
       const debt = getDebtTarget(state.meta);
       const paidOff = assets.total >= debt;
-
-      // Legacy Points earned from leftover / debt deduction
-      const legacyEarned = paidOff
-        ? Math.max(15, Math.round((assets.total - debt) * 0.5) + 15)
-        : Math.max(6, Math.round(assets.total * 0.25));
-
+      const legacyEarned = paidOff ? Math.max(15, Math.round((assets.total - debt) * 0.5) + 15) : Math.max(6, Math.round(assets.total * 0.25));
       state.meta.legacyPoints += legacyEarned;
       if (assets.total > state.meta.bestAssetValue) state.meta.bestAssetValue = assets.total;
       if (paidOff) state.meta.victories += 1;
-
       state.run.phase = 'settlement';
       state.run.settlementReport = { assets, debt, paidOff, legacyEarned };
       saveState();
       render();
     }
 
-    function goToSanctuary() {
-      state.run.phase = 'sanctuary';
-      saveState();
-      render();
-    }
+    function goToSanctuary() { state.run.phase = 'sanctuary'; saveState(); render(); }
 
     function buyMetaUpgrade(upgId) {
       const upg = META_UPGRADES.find(u => u.id === upgId);
       if (!upg || state.meta.unlockedUpgrades.includes(upgId)) return;
-      if (state.meta.legacyPoints < upg.cost) {
-        toast('Legacy Points ยังไม่พอ!', 'error');
-        return;
-      }
+      if (state.meta.legacyPoints < upg.cost) { toast('Legacy Points ยังไม่พอ!', 'error'); return; }
       state.meta.legacyPoints -= upg.cost;
       state.meta.unlockedUpgrades.push(upgId);
       saveState();
@@ -950,12 +957,7 @@
     function selectOrUnlockDeck(deckId) {
       const d = STARTING_DECKS.find(x => x.id === deckId);
       if (!d) return;
-      if (state.meta.unlockedDecks.includes(deckId)) {
-        state.meta.selectedDeck = deckId;
-        saveState();
-        render();
-        return;
-      }
+      if (state.meta.unlockedDecks.includes(deckId)) { state.meta.selectedDeck = deckId; saveState(); render(); return; }
       if (d.unlockCost && state.meta.legacyPoints >= d.unlockCost) {
         state.meta.legacyPoints -= d.unlockCost;
         state.meta.unlockedDecks.push(deckId);
@@ -964,7 +966,7 @@
         toast(`ปลดล็อกเด็คเริ่มต้น: ${d.icon} ${d.name}!`, 'success');
         render();
       } else {
-        toast(`ต้องใช้ ${d.unlockCost} Legacy Points หรือสนิทกับ NPC เพื่อปลดล็อก`, 'info');
+        toast(`ต้องใช้ ${d.unlockCost} Legacy หรือสนิทกับ NPC เพื่อปลดล็อก`, 'info');
       }
     }
 
@@ -973,54 +975,50 @@
       state.run = createRunState(state.meta);
       state.run.seenIntro = true;
       saveState();
-      toast(`เริ่มต้น Cycle ที่ ${state.meta.cycle} — ฤดูใบไม้ผลิมาถึงอีกครั้ง! 🌸`, 'success');
+      toast(`เริ่มต้นปีที่ ${state.meta.cycle} — ฤดูใบไม้ผลิมาถึงอีกครั้ง! 🌸`, 'success');
       render();
     }
 
     function resetAllProgress() {
-      if (!confirm('รีเซ็ตเซฟทั้งหมดกลับไป Cycle 1 (รวมความสนิท NPC และอัปเกรดถาวร)?')) return;
+      if (!confirm('รีเซ็ตเซฟทั้งหมดกลับไปปีที่ 1 (รวมความสนิท NPC และอัปเกรดถาวร)?')) return;
       localStorage.removeItem(SAVE_KEY);
       const meta = defaultMeta();
-      const run = createRunState(meta);
-      state = { meta, run };
+      state = { meta, run: createRunState(meta) };
       saveState();
       closeModal();
       render();
     }
 
     // =========================================================================
-    // 7. UI HELPERS (TOAST & MODALS)
+    // 5. MODALS & TOASTS (CARVED WOOD + PARCHMENT STYLE)
     // =========================================================================
 
     function toast(msg, type = 'info') {
       const container = document.getElementById('toast-container');
       const el = document.createElement('div');
-      const color = type === 'success'
-        ? 'border-emerald-500/50 bg-[var(--card)] text-[var(--foreground)]'
-        : type === 'error'
-        ? 'border-rose-500/50 bg-[var(--card)] text-[var(--foreground)]'
-        : 'border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]';
-      el.className = `toast-anim px-3.5 py-2.5 rounded-xl border shadow-lg text-xs font-medium flex items-center gap-2 ${color}`;
+      el.className = 'toast-anim wood-pill px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2';
       el.innerHTML = `<span>${type === 'success' ? '✨' : type === 'error' ? '⚠️' : '💬'}</span><span>${msg}</span>`;
       container.appendChild(el);
       setTimeout(() => el.remove(), 2900);
     }
 
+    function closeModal() { document.getElementById('modal-root').innerHTML = ''; }
+
     function showStoryModal(avatar, title, body, footerNote = '') {
       const root = document.getElementById('modal-root');
       root.innerHTML = `
-        <div class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+        <div class="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4">
+          <div class="wood-panel rounded-3xl max-w-[390px] w-full p-4 space-y-3">
             <div class="flex items-center gap-3">
-              <div class="w-12 h-12 rounded-xl bg-[var(--background)] border border-[var(--border)] flex items-center justify-center text-2xl shrink-0">${avatar}</div>
+              <div class="w-12 h-12 rounded-2xl parchment-card flex items-center justify-center text-2xl shrink-0">${avatar}</div>
               <div>
-                <h3 class="font-bold text-base text-[var(--foreground)]">${title}</h3>
-                <p class="text-xs text-[var(--muted-foreground)]">Cropycle Story Event</p>
+                <h3 class="font-bold text-sm text-[#fff6e5]">${title}</h3>
+                <p class="text-xs text-[#e5caa5]">เรื่องราวแห่งหุบเขา Cropycle</p>
               </div>
             </div>
-            <p class="text-sm leading-relaxed whitespace-pre-line text-[var(--foreground)]">${body}</p>
-            ${footerNote ? `<div class="text-xs px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]">${footerNote}</div>` : ''}
-            <button id="modal-close-btn" class="w-full py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold text-sm hover:opacity-90 transition cursor-pointer">
+            <div class="parchment-card rounded-2xl p-3.5 text-xs sm:text-sm leading-relaxed whitespace-pre-line">${body}</div>
+            ${footerNote ? `<div class="text-xs px-3 py-2 rounded-xl bg-black/25 border border-[#a97648]/50 text-[#f7dca8]">${footerNote}</div>` : ''}
+            <button id="modal-close-btn" class="w-full py-2.5 rounded-xl wood-btn-green font-bold text-sm cursor-pointer">
               เข้าใจแล้ว / ลุยต่อ!
             </button>
           </div>
@@ -1029,125 +1027,175 @@
       document.getElementById('modal-close-btn').onclick = closeModal;
     }
 
-    function showRecipeBookModal() {
-      const root = document.getElementById('modal-root');
-      const rows = RECIPES.map(r => {
-        const out = CARDS[r.output];
-        const tool = CARDS[r.reqTool];
-        const hasTool = state.run.tools.includes(r.reqTool);
-        const inpText = r.inputs.map(i => `${CARDS[i.id].icon} ${CARDS[i.id].name} ×${i.qty}`).join(' + ');
-        const stText = r.stations.map(s => `${CARDS[s].icon} ${CARDS[s].name}`).join(' / ');
+    function showStationRecipeModal(stationUid) {
+      const station = state.run.stations.find(s => s.uid === stationUid);
+      if (!station || station.job) return;
+      const stDef = CARDS[station.cardId];
+      const compatible = RECIPES.filter(rec => rec.stations.includes(station.cardId));
+
+      const itemsHtml = compatible.map(rec => {
+        const ev = evaluateRecipe(station, rec);
+        const out = CARDS[rec.output];
+        const tool = CARDS[rec.reqTool];
         return `
-          <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-            <div class="space-y-0.5">
-              <div class="font-semibold text-[var(--foreground)] flex items-center gap-1.5">
-                <span>${out.icon} ${out.name} (${out.th}) ×${r.qty}</span>
-                <span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-500 font-mono">Sell ${getSellValue(r.output)}</span>
+          <div class="parchment-card rounded-2xl p-3 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="text-2xl">${out.icon}</span>
+                <div>
+                  <div class="font-bold text-xs sm:text-sm">${out.th} (${out.name}) ×${ev.qty}</div>
+                  <div class="text-xs text-[#72543d]">มูลค่าขาย ${getSellValue(rec.output)} แต้ม/ใบ</div>
+                </div>
               </div>
-              <div class="text-[var(--muted-foreground)]">วัตถุดิบ: ${inpText}</div>
-              <div class="text-[var(--muted-foreground)]">ช่องผลิต: ${stText} · ⏳ ${r.turns} สัปดาห์</div>
+              <span class="px-2 py-0.5 rounded-full wood-pill text-xs font-mono">⏳ ${ev.turns}w</span>
             </div>
-            <div class="shrink-0">
-              <span class="px-2 py-1 rounded-lg border text-xs ${hasTool ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-500' : 'border-rose-500/40 bg-rose-500/10 text-rose-500'}">
-                ${hasTool ? '✓' : '🔒'} ${tool.icon} ${tool.name}
+            <div class="flex flex-wrap gap-1">
+              <span class="text-xs px-2 py-0.5 rounded-lg border font-semibold ${ev.hasTool ? 'bg-emerald-700/15 border-emerald-700/40 text-emerald-900' : 'bg-rose-700/15 border-rose-700/40 text-rose-900'}">
+                ${ev.hasTool ? '✓' : '🔒'} ${tool.icon} ${tool.th}
               </span>
+              ${ev.inputChecks.map(ic => `
+                <span class="text-xs px-2 py-0.5 rounded-lg border font-semibold ${ic.ok ? 'bg-emerald-700/15 border-emerald-700/40 text-emerald-900' : 'bg-rose-700/15 border-rose-700/40 text-rose-900'}">
+                  ${CARDS[ic.id].icon} ${CARDS[ic.id].th} (${ic.have}/${ic.qty})
+                </span>
+              `).join('')}
             </div>
+            ${ev.notes.length > 0 ? `<div class="text-xs font-semibold text-emerald-800">✨ ${ev.notes.join(' · ')}</div>` : ''}
+            ${ev.isWinterBlocked ? `<div class="text-xs font-semibold text-sky-800">❄️ ฤดูหนาวปลูกในแปลงปกติไม่ได้</div>` : ''}
+            <button
+              data-modal-recipe="${rec.id}"
+              ${ev.canStart ? '' : 'disabled'}
+              class="w-full py-2 rounded-xl text-xs font-bold ${ev.canStart ? 'wood-btn-green cursor-pointer' : 'bg-[#d8c7ab] text-[#7c664f] border border-[#bca585] cursor-not-allowed'}">
+              ${ev.canStart ? '▶️ วางลงผลิต (ใช้วัตถุดิบจากมือ)' : 'วัตถุดิบหรือทักษะยังไม่ครบ'}
+            </button>
           </div>
         `;
       }).join('');
 
+      const root = document.getElementById('modal-root');
       root.innerHTML = `
-        <div class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl">
-            <div class="p-4 border-b border-[var(--border)] flex items-center justify-between">
-              <div>
-                <h3 class="font-bold text-base">📖 Recipe Book & Game Guide</h3>
-                <p class="text-xs text-[var(--muted-foreground)]">สูตรการปลูกพืชและแปรรูปทั้งหมด + คู่มือการเล่น</p>
+        <div class="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-2 sm:p-4">
+          <div class="wood-panel rounded-3xl max-w-[420px] w-full max-h-[82dvh] flex flex-col">
+            <div class="p-3.5 border-b border-[#a97648]/60 flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="text-2xl">${stDef.icon}</span>
+                <div>
+                  <h3 class="font-bold text-sm">${stDef.th} (${stDef.name})</h3>
+                  <p class="text-xs text-[#e5caa5]">เลือกสูตรเพื่อวางผลผลิตพร้อม Timer Token</p>
+                </div>
               </div>
-              <button id="modal-close-btn" class="px-3 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs font-semibold cursor-pointer">ปิด</button>
+              <button id="modal-close-btn" class="px-3 py-1 rounded-xl wood-pill text-xs font-bold cursor-pointer">ปิด</button>
             </div>
-            <div class="p-4 overflow-y-auto space-y-4">
-              <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs space-y-1.5 leading-relaxed">
-                <div class="font-bold text-sm">🌾 วิธีเล่น Cropycle แบบรวดเร็ว</div>
-                <div>1. <b>ปลูก & แปรรูป:</b> คลิกที่การ์ด <b>Station</b> (แปลงปลูก/เครื่องปั่น/เครื่องทอ) → เลือกสูตร → ใช้การ์ดวัตถุดิบจากมือ → วางการ์ดผลผลิตพร้อม <b>⏳ Timer Token</b> ลงบนเครื่องจักร</div>
-                <div>2. <b>ผ่านสัปดาห์:</b> กด <b>Next Week</b> เพื่อให้ Timer Token ลดลง 1 และจั่วการ์ดชุดใหม่ เมื่อ Token เหลือ 0 กดเก็บผลผลิตเข้ามือ</div>
-                <div>3. <b>ซื้อขายแบบ Barter:</b> ไปที่ <b>Barter Market</b> เลือกการ์ดในมือที่อยากขายให้มี <b>Sell Value ≥ Buy Value</b> ของการ์ดในร้าน แล้วกดแลกกัน!</div>
-                <div>4. <b>หนี้คุณปู่ 48 สัปดาห์:</b> สะสมทรัพย์สินรวม (แปลง + เครื่องจักร + ทักษะ + สินค้าในเด็ค) ให้ถึงเป้าหมายก่อนครบปี หรือรับ <b>Legacy Points</b> ไปอัปเกรดถาวรและเล่นรอบใหม่!</div>
+            <div class="p-3 overflow-y-auto space-y-2.5">${itemsHtml}</div>
+          </div>
+        </div>
+      `;
+      document.getElementById('modal-close-btn').onclick = closeModal;
+      root.querySelectorAll('[data-modal-recipe]').forEach(btn => {
+        btn.onclick = () => startProduction(stationUid, btn.dataset.modalRecipe);
+      });
+    }
+
+    function showRecipeBookModal() {
+      const rows = RECIPES.map(r => {
+        const out = CARDS[r.output];
+        const tool = CARDS[r.reqTool];
+        const hasTool = state.run.tools.includes(r.reqTool);
+        const inpText = r.inputs.map(i => `${CARDS[i.id].icon} ${CARDS[i.id].th} ×${i.qty}`).join(' + ');
+        const stText = r.stations.map(s => `${CARDS[s].icon} ${CARDS[s].th}`).join('/');
+        return `
+          <div class="parchment-card rounded-xl p-2.5 flex items-center justify-between gap-2 text-xs">
+            <div class="space-y-0.5 min-w-0">
+              <div class="font-bold">${out.icon} ${out.th} ×${r.qty} <span class="text-amber-800 font-mono">(Sell ${getSellValue(r.output)})</span></div>
+              <div class="text-[#72543d]">ใช้: ${inpText}</div>
+              <div class="text-[#72543d]">${stText} · ⏳ ${r.turns}w</div>
+            </div>
+            <span class="shrink-0 px-2 py-1 rounded-lg border text-xs font-bold ${hasTool ? 'bg-emerald-700/15 border-emerald-700/40 text-emerald-900' : 'bg-rose-700/15 border-rose-700/40 text-rose-900'}">
+              ${hasTool ? '✓' : '🔒'} ${tool.icon}
+            </span>
+          </div>
+        `;
+      }).join('');
+
+      const root = document.getElementById('modal-root');
+      root.innerHTML = `
+        <div class="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-3">
+          <div class="wood-panel rounded-3xl max-w-[420px] w-full max-h-[84dvh] flex flex-col">
+            <div class="p-3.5 border-b border-[#a97648]/60 flex items-center justify-between">
+              <div>
+                <h3 class="font-bold text-sm">📖 สมุดสูตรและวิธีเล่น</h3>
+                <p class="text-xs text-[#e5caa5]">Recipe Book & Quick Guide</p>
               </div>
-              <div class="space-y-2">${rows}</div>
-              <div class="pt-2 border-t border-[var(--border)] flex justify-end">
-                <button id="reset-save-btn" class="px-3 py-1.5 rounded-lg border border-rose-500/40 text-rose-500 text-xs hover:bg-rose-500/10 cursor-pointer">
-                  🗑️ รีเซ็ตเซฟทั้งหมด
-                </button>
+              <button id="modal-close-btn" class="px-3 py-1 rounded-xl wood-pill text-xs font-bold cursor-pointer">ปิด</button>
+            </div>
+            <div class="p-3 overflow-y-auto space-y-2.5">
+              <div class="parchment-card rounded-xl p-3 text-xs space-y-1 leading-relaxed">
+                <div class="font-bold">🌾 วิธีเล่น Cropycle</div>
+                <div>1. แตะที่ <b>กระบะปลูก / เครื่องจักร</b> บนโต๊ะไม้ → เลือกสูตรเพื่อวางการ์ดผลผลิต + โทเคนนับถอยหลัง ⏳</div>
+                <div>2. กด <b>จบสัปดาห์ (Next Week)</b> เพื่อลดเวลา ⏳ และจั่วการ์ดใหม่ ครบ 0 แตะเก็บเข้ามือ</div>
+                <div>3. ไปที่ <b>ตลาด</b> เพื่อแลกการ์ดแบบ Barter (Sell Value ในมือ ≥ Buy Value ในร้าน)</div>
+                <div>4. ครบ <b>48 สัปดาห์</b> เสี่ยกำพลมาคิดบัญชีหนี้ 120 แต้ม เหลือส่วนต่างเป็น Legacy อัปเกรดถาวร!</div>
               </div>
+              ${rows}
             </div>
           </div>
         </div>
       `;
       document.getElementById('modal-close-btn').onclick = closeModal;
-      document.getElementById('reset-save-btn').onclick = resetAllProgress;
     }
 
     function showSaveModal() {
-      const root = document.getElementById('modal-root');
       const code = exportSaveCode();
-      const statusBadge = storageAvailable
-        ? `<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-500">● localStorage พร้อมใช้งาน (Auto-save)</span>`
-        : `<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-500">● localStorage ถูกจำกัด — ใช้ Save Code ด้านล่าง</span>`;
-
+      const root = document.getElementById('modal-root');
       root.innerHTML = `
-        <div class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-2xl">
-            <div class="p-4 border-b border-[var(--border)] flex items-center justify-between">
+        <div class="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-3">
+          <div class="wood-panel rounded-3xl max-w-[410px] w-full max-h-[85dvh] flex flex-col">
+            <div class="p-3.5 border-b border-[#a97648]/60 flex items-center justify-between">
               <div>
-                <h3 class="font-bold text-base">💾 Save & Backup Manager</h3>
-                <p class="text-xs text-[var(--muted-foreground)]">บันทึกอัตโนมัติในเครื่อง (localStorage) + สำรองด้วย Save Code</p>
+                <h3 class="font-bold text-sm">⚙️ เมนูหลัก & บันทึกเกม</h3>
+                <p class="text-xs text-[#e5caa5]">Auto-save ลง localStorage อัตโนมัติ</p>
               </div>
-              <button id="modal-close-btn" class="px-3 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs font-semibold cursor-pointer">ปิด</button>
+              <button id="modal-close-btn" class="px-3 py-1 rounded-xl wood-pill text-xs font-bold cursor-pointer">ปิด</button>
             </div>
-            <div class="p-4 overflow-y-auto space-y-4 text-xs">
-              <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  ${statusBadge}
-                  <span class="font-mono text-[var(--muted-foreground)]">บันทึกล่าสุด: ${formatTime(lastSavedAt)}</span>
+            <div class="p-3.5 overflow-y-auto space-y-3 text-xs">
+              <div class="parchment-card rounded-2xl p-3 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold ${storageAvailable ? 'text-emerald-800' : 'text-amber-800'}">
+                    ${storageAvailable ? '● localStorage พร้อมใช้งาน' : '● โหมดพรีวิว (แนะนำสำรองไฟล์)'}
+                  </span>
+                  <span class="font-mono text-[#72543d]">${formatTime(lastSavedAt)}</span>
                 </div>
-                <div class="text-[var(--muted-foreground)]">
-                  สถานะปัจจุบัน: <b>Cycle ${state.meta.cycle}</b> · <b>Turn ${state.run.turn}/${MAX_TURNS}</b> · <b>✨ ${state.meta.legacyPoints} Legacy</b>
-                </div>
-                <button id="manual-save-btn" class="w-full py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-bold hover:opacity-90 transition cursor-pointer">
-                  💾 บันทึกทันที (Save to localStorage)
-                </button>
+                <div class="text-[#72543d]">ปีที่ ${state.meta.cycle} · สัปดาห์ ${state.run.turn}/${MAX_TURNS} · ✨ ${state.meta.legacyPoints} Legacy</div>
+                <button id="manual-save-btn" class="w-full py-2 rounded-xl wood-btn-green font-bold cursor-pointer">💾 บันทึกทันที</button>
               </div>
 
-              <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <span class="font-bold">📤 Export / สำรองเซฟ</span>
+              <div class="parchment-card rounded-2xl p-3 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-bold">📤 สำรองเซฟ (Export)</span>
                   <div class="flex gap-1.5">
-                    <button id="download-save-btn" class="px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] font-semibold hover:border-[var(--primary)] cursor-pointer">⬇️ Save .json</button>
-                    <button id="copy-save-btn" class="px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] font-semibold hover:border-[var(--primary)] cursor-pointer">📋 Copy Code</button>
+                    <button id="download-save-btn" class="px-2.5 py-1 rounded-lg wood-pill text-xs cursor-pointer">⬇️ .json</button>
+                    <button id="copy-save-btn" class="px-2.5 py-1 rounded-lg wood-pill text-xs cursor-pointer">📋 Copy</button>
                   </div>
                 </div>
-                <textarea id="export-save-box" readonly rows="3" class="w-full p-2 rounded-lg bg-[var(--card)] border border-[var(--border)] font-mono text-xs text-[var(--muted-foreground)] select-all">${code}</textarea>
+                <textarea id="export-save-box" readonly rows="2" class="w-full p-2 rounded-lg bg-white/75 border border-[#c6a172] font-mono text-xs select-all">${code}</textarea>
               </div>
 
-              <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <span class="font-bold">📥 Import / กู้คืนเซฟ</span>
-                  <label class="px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] font-semibold hover:border-[var(--primary)] cursor-pointer">
-                    📂 โหลดจากไฟล์ .json
+              <div class="parchment-card rounded-2xl p-3 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-bold">📥 กู้คืนเซฟ (Import)</span>
+                  <label class="px-2.5 py-1 rounded-lg wood-pill text-xs cursor-pointer">
+                    📂 ไฟล์ .json
                     <input id="upload-save-input" type="file" accept=".json,application/json,text/plain" class="hidden" />
                   </label>
                 </div>
-                <textarea id="import-save-box" rows="2" placeholder="วาง Save Code ที่คัดลอกไว้ที่นี่..." class="w-full p-2 rounded-lg bg-[var(--card)] border border-[var(--border)] font-mono text-xs text-[var(--foreground)]"></textarea>
-                <button id="import-save-btn" class="w-full py-2 rounded-xl bg-emerald-500 text-white font-bold hover:opacity-90 transition cursor-pointer">
-                  📥 โหลดเซฟจากโค้ดนี้
-                </button>
+                <textarea id="import-save-box" rows="2" placeholder="วาง Save Code ที่นี่..." class="w-full p-2 rounded-lg bg-white/75 border border-[#c6a172] font-mono text-xs"></textarea>
+                <button id="import-save-btn" class="w-full py-2 rounded-xl wood-btn-amber font-bold cursor-pointer">📥 โหลดเซฟจากโค้ดนี้</button>
               </div>
 
-              <div class="pt-2 border-t border-[var(--border)] flex justify-end">
-                <button id="reset-save-btn" class="px-3 py-1.5 rounded-lg border border-rose-500/40 text-rose-500 text-xs hover:bg-rose-500/10 cursor-pointer">
-                  🗑️ ลบเซฟและเริ่มใหม่ทั้งหมด
-                </button>
+              <div class="flex items-center justify-between pt-1">
+                ${(deferredInstallPrompt || (isIosBrowser && !isStandalonePwa)) ? `
+                  <button id="modal-install-btn" class="px-3 py-1.5 rounded-xl wood-btn-green text-xs font-bold cursor-pointer">📲 ติดตั้งแอป</button>
+                ` : '<span></span>'}
+                <button id="reset-save-btn" class="px-3 py-1.5 rounded-xl bg-rose-900/70 border border-rose-400/50 text-rose-100 text-xs font-bold cursor-pointer">🗑️ รีเซ็ตเซฟ</button>
               </div>
             </div>
           </div>
@@ -1155,19 +1203,12 @@
       `;
 
       document.getElementById('modal-close-btn').onclick = closeModal;
-      document.getElementById('manual-save-btn').onclick = () => {
-        saveState(true);
-        render();
-        showSaveModal();
-      };
+      document.getElementById('manual-save-btn').onclick = () => { saveState(true); render(); showSaveModal(); };
       document.getElementById('download-save-btn').onclick = () => {
-        const json = JSON.stringify({ meta: state.meta, run: state.run, savedAt: Date.now() }, null, 2);
-        const blob = new Blob([json], { type: 'application/json' });
+        const blob = new Blob([JSON.stringify({ meta: state.meta, run: state.run, savedAt: Date.now() }, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        a.href = url;
-        a.download = `cropycle-cycle${state.meta.cycle}-turn${state.run.turn}.json`;
-        a.click();
+        a.href = url; a.download = `cropycle-y${state.meta.cycle}-w${state.run.turn}.json`; a.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
         toast('ดาวน์โหลดไฟล์เซฟ .json แล้ว!', 'success');
       };
@@ -1176,54 +1217,51 @@
         if (!file) return;
         const reader = new FileReader();
         reader.onload = () => {
-          if (importSaveCode(String(reader.result || ''))) {
-            closeModal();
-            toast('โหลดเซฟจากไฟล์สำเร็จ!', 'success');
-            render();
-          } else {
-            toast('ไฟล์เซฟไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง', 'error');
-          }
+          if (importSaveCode(String(reader.result || ''))) { closeModal(); toast('โหลดเซฟจากไฟล์สำเร็จ!', 'success'); render(); }
+          else toast('ไฟล์เซฟไม่ถูกต้อง', 'error');
         };
         reader.readAsText(file);
       };
       document.getElementById('copy-save-btn').onclick = async () => {
-        const box = document.getElementById('export-save-box');
-        box.select();
-        try {
-          await navigator.clipboard.writeText(box.value);
-          toast('คัดลอก Save Code เรียบร้อยแล้ว!', 'success');
-        } catch (e) {
-          document.execCommand('copy');
-          toast('คัดลอก Save Code แล้ว!', 'success');
-        }
+        const box = document.getElementById('export-save-box'); box.select();
+        try { await navigator.clipboard.writeText(box.value); } catch (e) { document.execCommand('copy'); }
+        toast('คัดลอก Save Code แล้ว!', 'success');
       };
       document.getElementById('import-save-btn').onclick = () => {
-        const val = document.getElementById('import-save-box').value;
-        if (importSaveCode(val)) {
-          closeModal();
-          toast('โหลดเซฟสำเร็จ! กลับมาเล่นต่อได้เลย', 'success');
-          render();
-        } else {
-          toast('Save Code ไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง', 'error');
-        }
+        if (importSaveCode(document.getElementById('import-save-box').value)) { closeModal(); toast('โหลดเซฟสำเร็จ!', 'success'); render(); }
+        else toast('Save Code ไม่ถูกต้อง', 'error');
       };
+      const installBtn = document.getElementById('modal-install-btn');
+      if (installBtn) installBtn.onclick = () => { closeModal(); triggerInstallPwa(); };
       document.getElementById('reset-save-btn').onclick = resetAllProgress;
     }
 
-    function closeModal() {
-      document.getElementById('modal-root').innerHTML = '';
+    // =========================================================================
+    // 6. DIORAMA MINIATURE UI RENDERING
+    // =========================================================================
+
+    function buildSegmentedBar(pct) {
+      const filled = Math.round(pct / 10);
+      return Array.from({ length: 10 }, (_, i) =>
+        `<span class="inline-block w-1.5 h-2.5 rounded-[1px] ${i < filled ? 'bg-[#f5c969]' : 'bg-black/40'}"></span>`
+      ).join('');
     }
 
-    // =========================================================================
-    // 8. RENDERING
-    // =========================================================================
-
-    function cardBadgeColor(card) {
-      if (card.type === 'station') return 'border-amber-500/40 bg-amber-500/5';
-      if (card.type === 'tool') return 'border-sky-500/40 bg-sky-500/5';
-      if (card.subtype === 'seed') return 'border-emerald-500/40 bg-emerald-500/5';
-      if (card.subtype === 'processed') return 'border-purple-500/40 bg-purple-500/5';
-      return 'border-yellow-500/40 bg-yellow-500/5';
+    function getDynamicWhispers() {
+      const r = state.run;
+      const season = getSeason(r.turn);
+      const readyCount = r.stations.filter(s => s.job && s.job.remaining === 0).length;
+      const w1 = readyCount > 0
+        ? `🧺 มีผลผลิตสุกพร้อมเก็บเกี่ยว ${readyCount} กระบะแล้ว!`
+        : `คำใบ้: ${season.desc}`;
+      const tips = [
+        'ซุบซิบ: ป้าสมศรีชอบสตรอว์เบอร์รีมาก!',
+        'ซุบซิบ: แปรรูปข้าวสาลีในโรงสีได้มูลค่าเพิ่มเกือบเท่าตัว!',
+        'ซุบซิบ: ช่างต้อมลดราคาเครื่องจักรให้ถ้าสนิทกันถึง ♥2',
+        'ซุบซิบ: เสี่ยกำพลแอบชอบซุปฟักทองอุ่นๆ นะ!'
+      ];
+      const w2 = tips[r.turn % tips.length];
+      return [w1, w2];
     }
 
     function renderPlayingView() {
@@ -1231,440 +1269,381 @@
       const m = state.meta;
       const season = getSeason(r.turn);
       const weekInSeason = getWeekInSeason(r.turn);
+      const weeksLeft = getWeeksUntilNextSeason(r.turn);
       const assets = getTotalAssetValue();
       const debt = getDebtTarget(m);
-      const progressPct = Math.min(100, Math.round((assets.total / debt) * 100));
+      const pct = Math.min(100, Math.round((assets.total / debt) * 100));
 
-      // Header HUD
-      const headerHtml = `
-        <header class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2.5">
-              <div class="w-10 h-10 rounded-xl border flex items-center justify-center text-xl ${season.bg}">${season.icon}</div>
-              <div>
-                <div class="flex items-center gap-2">
-                  <h1 class="font-bold text-base sm:text-lg tracking-tight">Cropycle</h1>
-                  <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-[var(--background)] border border-[var(--border)]">Cycle ${m.cycle}</span>
-                  ${m.victories > 0 ? `<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-500">🏆 ${m.victories}</span>` : ''}
-                </div>
-                <div class="text-xs text-[var(--muted-foreground)] flex flex-wrap items-center gap-x-2">
-                  <span class="font-semibold ${season.accent}">${season.name} (${season.th})</span>
-                  <span>· Week ${weekInSeason}/12</span>
-                  <span class="font-mono">(Turn ${r.turn}/${MAX_TURNS})</span>
-                </div>
-              </div>
+      const nextSceneLabel = r.activeTab === 'farm' ? 'ตลาด/หมู่บ้าน' : r.activeTab === 'market' ? 'หมู่บ้าน NPC' : 'กลับฟาร์ม';
+      const nextSceneIcon = r.activeTab === 'farm' ? '🏘️' : r.activeTab === 'market' ? '💬' : '🏡';
+      const nextSceneTarget = r.activeTab === 'farm' ? 'market' : r.activeTab === 'market' ? 'village' : 'farm';
+
+      // TOP HUD (Carved wooden pills on left + Main Menu & Village Scene Card on right)
+      const topHud = `
+        <header class="px-3 pt-3 pb-1 flex items-start justify-between gap-2 relative z-10">
+          <!-- Left: 4 Stacked Wooden Status Pills -->
+          <div class="flex-1 min-w-0 space-y-1.5">
+            <div class="wood-pill rounded-xl px-2.5 py-1 flex items-center gap-1.5 text-xs font-bold">
+              <span class="text-sm">🪙</span>
+              <span class="truncate">ทรัพย์สิน: ${assets.total} / ${debt} แต้ม</span>
             </div>
-
-            <div class="flex flex-wrap items-center gap-2">
-              ${(deferredInstallPrompt || (isIosBrowser && !isStandalonePwa)) ? `
-                <button data-action="install-pwa" class="px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-600 dark:text-emerald-400 text-xs font-bold hover:bg-emerald-500/25 transition cursor-pointer">
-                  📲 Install
-                </button>
-              ` : ''}
-              <button data-action="open-save" title="บันทึกล่าสุด: ${formatTime(lastSavedAt)}" class="px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-semibold hover:border-[var(--primary)] transition cursor-pointer flex items-center gap-1.5">
-                <span>💾</span>
-                <span>${storageAvailable ? (lastSavedAt ? 'Saved ' + formatTime(lastSavedAt).slice(0, 5) : 'Save') : 'Backup'}</span>
-              </button>
-              <button data-action="open-guide" class="px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-semibold hover:border-[var(--primary)] transition cursor-pointer">
-                📖 Recipes
-              </button>
-              <button data-action="end-turn" class="px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs sm:text-sm font-bold shadow hover:opacity-90 transition cursor-pointer">
-                ${r.turn >= MAX_TURNS ? '⚖️ Year-End Settlement' : '⏭️ Next Week'}
-              </button>
+            <div class="wood-pill rounded-xl px-2.5 py-1 flex items-center gap-1.5 text-xs font-semibold">
+              <span class="text-sm">⏳</span>
+              <span class="truncate">ปี ${m.cycle} / ${season.th} / สัปดาห์ ${r.turn}</span>
+            </div>
+            <div class="wood-pill rounded-xl px-2.5 py-1 flex items-center gap-1.5 text-xs font-semibold">
+              <span class="text-sm">⛓️</span>
+              <span>หนี้สิน:</span>
+              <span class="flex items-center gap-[2px]">${buildSegmentedBar(pct)}</span>
+              <span class="font-mono text-[#f7d98b]">${pct}%</span>
+            </div>
+            <div class="wood-pill rounded-xl px-2.5 py-1 flex items-center justify-between gap-1 text-xs font-semibold">
+              <span class="truncate">📅 ${r.turn > 36 ? 'คิดบัญชี:' : 'เปลี่ยนฤดู:'} อีก ${r.turn > 36 ? (MAX_TURNS - r.turn) : weeksLeft} เทิร์น</span>
+              <span class="font-mono text-[#f7d98b] shrink-0">🃏${r.drawPile.length}</span>
             </div>
           </div>
 
-          <!-- Debt Progress & Quick Stats -->
-          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center pt-1 border-t border-[var(--border)]">
-            <div class="sm:col-span-7 space-y-1">
-              <div class="flex items-center justify-between text-xs">
-                <span class="text-[var(--muted-foreground)]">🏦 Farm Asset Value vs Grandpa’s Debt</span>
-                <span class="font-mono font-bold ${assets.total >= debt ? 'text-emerald-500' : 'text-[var(--foreground)]'}">${assets.total} / ${debt} pts (${progressPct}%)</span>
-              </div>
-              <div class="w-full h-2.5 rounded-full bg-[var(--background)] border border-[var(--border)] overflow-hidden">
-                <div class="h-full rounded-full transition-all duration-300 ${assets.total >= debt ? 'bg-emerald-500' : 'bg-[var(--primary)]'}" style="width: ${progressPct}%"></div>
+          <!-- Right: 2 Stacked Wooden Emblem Cards -->
+          <div class="w-[106px] shrink-0 space-y-1.5">
+            <div class="wood-panel rounded-2xl p-1.5 text-center space-y-1">
+              <div class="text-xs font-bold tracking-wide text-[#fff3dc]">เมนูหลัก</div>
+              <div class="flex items-center justify-center gap-1.5">
+                <button data-action="open-save" title="ตั้งค่าและบันทึกเกม" class="w-9 h-8 rounded-xl wood-slot flex items-center justify-center text-base cursor-pointer hover:border-[#f5c969]">⚙️</button>
+                <button data-action="open-guide" title="สมุดสูตรและคู่มือ" class="w-9 h-8 rounded-xl wood-slot flex items-center justify-center text-base cursor-pointer hover:border-[#f5c969]">📖</button>
               </div>
             </div>
-            <div class="sm:col-span-5 flex flex-wrap items-center sm:justify-end gap-1.5 text-xs">
-              <span class="px-2 py-1 rounded-lg bg-[var(--background)] border border-[var(--border)] font-mono" title="Draw Pile">🃏 Deck: ${r.drawPile.length}</span>
-              <span class="px-2 py-1 rounded-lg bg-[var(--background)] border border-[var(--border)] font-mono" title="Discard Pile">♻️ Discard: ${r.discardPile.length}</span>
-              <span class="px-2 py-1 rounded-lg bg-[var(--background)] border border-[var(--border)] font-mono" title="Legacy Points">✨ Legacy: ${m.legacyPoints}</span>
-            </div>
-          </div>
 
-          <!-- Tools & Skills Strip -->
-          <div class="flex flex-wrap items-center gap-1.5 text-xs pt-1 border-t border-[var(--border)]">
-            <span class="text-[var(--muted-foreground)] font-medium mr-1">🧰 Tools & Skills:</span>
-            ${r.tools.map(tid => {
-              const t = CARDS[tid];
-              return `<span class="px-2 py-0.5 rounded-lg border border-sky-500/40 bg-sky-500/10 text-[var(--foreground)] font-medium" title="${t.desc}">${t.icon} ${t.name}</span>`;
-            }).join('')}
-            <span class="ml-auto text-[var(--muted-foreground)] hidden md:inline">${season.icon} ${season.desc}</span>
+            <button data-tab="${nextSceneTarget}" class="w-full wood-panel wood-panel-gold rounded-2xl p-1.5 text-center cursor-pointer active:scale-95 transition">
+              <div class="text-xs font-bold text-[#ffebb8]">${nextSceneLabel}</div>
+              <div class="text-2xl leading-tight my-0.5">${nextSceneIcon}</div>
+              <div class="text-xs font-semibold text-[#f5d59c]">◀ เปลี่ยนฉาก</div>
+            </button>
           </div>
         </header>
       `;
 
-      // Navigation Tabs
-      const readyCount = r.stations.filter(s => s.job && s.job.remaining === 0).length;
-      const tabsHtml = `
-        <nav class="flex gap-1.5 overflow-x-auto no-scrollbar">
-          <button data-tab="farm" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer shrink-0 ${r.activeTab === 'farm' ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent' : 'bg-[var(--card)] border-[var(--border)] text-[var(--foreground)]'}">
-            🌾 Farm & Workshop ${readyCount > 0 ? `<span class="ml-1 px-1.5 py-0.5 rounded-full bg-emerald-500 text-white text-xs">${readyCount}</span>` : ''}
-          </button>
-          <button data-tab="market" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer shrink-0 ${r.activeTab === 'market' ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent' : 'bg-[var(--card)] border-[var(--border)] text-[var(--foreground)]'}">
-            🏪 Barter Market
-          </button>
-          <button data-tab="village" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer shrink-0 ${r.activeTab === 'village' ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent' : 'bg-[var(--card)] border-[var(--border)] text-[var(--foreground)]'}">
-            💬 Village & NPCs
-          </button>
-        </nav>
+      // Scene Quick Switcher Pills when in Market or Village
+      const sceneTabs = `
+        <div class="px-3 pt-1 flex items-center justify-center gap-1.5 relative z-10">
+          ${[
+            { id: 'farm', label: '🏡 ฟาร์ม' },
+            { id: 'market', label: '🏪 ตลาดแลกของ' },
+            { id: 'village', label: '💬 หมู่บ้าน' }
+          ].map(t => `
+            <button data-tab="${t.id}" class="px-3 py-1 rounded-full text-xs font-bold transition cursor-pointer ${r.activeTab === t.id ? 'wood-btn-amber' : 'wood-pill opacity-85'}">
+              ${t.label}
+            </button>
+          `).join('')}
+        </div>
       `;
 
-      let mainContent = '';
-      if (r.activeTab === 'farm') mainContent = renderFarmTab();
-      else if (r.activeTab === 'market') mainContent = renderMarketTab();
-      else mainContent = renderVillageTab();
+      let centerBody = '';
+      if (r.activeTab === 'farm') centerBody = renderFarmDioramaBody();
+      else if (r.activeTab === 'market') centerBody = renderMarketDioramaBody();
+      else centerBody = renderVillageDioramaBody();
 
-      return `${headerHtml}${tabsHtml}${mainContent}`;
+      const bottomDock = renderWoodenBottomDock();
+
+      return `
+        <div class="diorama-stage">
+          <div class="absolute inset-0 pointer-events-none ${season.tint}"></div>
+          ${topHud}
+          ${r.activeTab !== 'farm' ? sceneTabs : ''}
+          <main class="flex-1 flex flex-col justify-between relative z-10 px-3 pb-2">
+            ${centerBody}
+          </main>
+          ${bottomDock}
+        </div>
+      `;
     }
 
-    function renderFarmTab() {
+    function renderFarmDioramaBody() {
       const r = state.run;
-      const selectedStation = r.stations.find(s => s.uid === r.selectedStationUid) || null;
+      const [w1, w2] = getDynamicWhispers();
 
-      // Station Board
-      const stationsHtml = r.stations.map(st => {
+      // Open cottage middle space with floating paper whispers on the right
+      const cottageSpacer = `
+        <div class="min-h-[150px] sm:min-h-[185px] flex flex-col items-end justify-center gap-1.5 py-2 pointer-events-none">
+          <div class="whisper-bubble rounded-xl px-2.5 py-1.5 text-xs font-semibold max-w-[230px] leading-snug">
+            💬 ${w1}
+          </div>
+          <div class="whisper-bubble rounded-xl px-2.5 py-1.5 text-xs font-medium max-w-[215px] leading-snug opacity-95">
+            ${w2}
+          </div>
+        </div>
+      `;
+
+      // Miniature Wooden Planter Boxes & Workshop Crates on the Herringbone Table
+      const plantersHtml = r.stations.map(st => {
         const def = CARDS[st.cardId];
         const hasTool = r.tools.includes(def.reqTool);
-        const isSelected = st.uid === r.selectedStationUid;
         const job = st.job;
         const isReady = job && job.remaining === 0;
+        const innerClass = st.cardId === 'farm_plot' ? 'planter-soil' : st.cardId === 'greenhouse' ? 'planter-greenhouse' : 'planter-workshop';
 
-        let bodyHtml = '';
+        let innerContent = '';
         if (job) {
-          const outDef = CARDS[job.outputId];
-          bodyHtml = `
-            <div class="mt-2 p-2.5 rounded-xl border ${isReady ? 'border-emerald-500 bg-emerald-500/15 ready-glow' : 'border-[var(--border)] bg-[var(--background)]'} space-y-1.5">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-bold flex items-center gap-1">${outDef.icon} ${outDef.name} ×${job.qty}</span>
-                ${isReady
-                  ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500 text-white text-xs font-bold">READY!</span>`
-                  : `<span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-500 font-mono text-xs font-bold">⏳ ${job.remaining}w</span>`
-                }
-              </div>
-              <div class="text-xs text-[var(--muted-foreground)]">${outDef.th} · Sell ${getSellValue(job.outputId)}/ใบ</div>
+          const out = CARDS[job.outputId];
+          // Miniature visual crops/items inside the crate
+          const miniCount = st.cardId === 'farm_plot' || st.cardId === 'greenhouse' ? 6 : 3;
+          const miniIcons = Array.from({ length: miniCount }, () => `<span class="text-lg sm:text-xl drop-shadow">${out.icon}</span>`).join('');
+          innerContent = `
+            <div class="grid ${miniCount === 6 ? 'grid-cols-3' : 'grid-cols-3'} gap-0.5 place-items-center py-1">
+              ${miniIcons}
+            </div>
+            <div class="mt-1 flex items-center justify-between gap-1">
+              <span class="text-xs font-bold text-[#fff3dc] truncate drop-shadow">${out.th} ×${job.qty}</span>
               ${isReady
-                ? `<button data-collect="${st.uid}" class="w-full mt-1 py-1.5 rounded-lg bg-emerald-500 text-white text-xs font-bold hover:opacity-90 cursor-pointer">🧺 เก็บผลผลิตเข้ามือ</button>`
-                : `<div class="w-full h-1.5 rounded-full bg-[var(--card)] overflow-hidden"><div class="h-full bg-amber-500" style="width:${Math.round(((job.total - job.remaining) / job.total) * 100)}%"></div></div>`
+                ? `<button data-collect="${st.uid}" class="px-2 py-0.5 rounded-full wood-btn-amber text-xs font-bold ready-glow cursor-pointer shrink-0">🧺 เก็บ!</button>`
+                : `<span class="px-2 py-0.5 rounded-full wood-pill text-xs font-mono shrink-0">⏳ ${job.remaining}w</span>`
               }
             </div>
           `;
         } else {
-          bodyHtml = `
-            <div class="mt-2 p-3 rounded-xl border border-dashed border-[var(--border)] text-center space-y-1">
-              <div class="text-xs text-[var(--muted-foreground)]">${hasTool ? 'ว่าง — คลิกเพื่อเลือกสูตรผลิต' : `🔒 ต้องมี ${CARDS[def.reqTool].icon} ${CARDS[def.reqTool].name}`}</div>
+          innerContent = `
+            <div class="py-3 text-center space-y-1">
+              <div class="text-2xl opacity-90">${hasTool ? def.icon : '🔒'}</div>
+              <div class="text-xs font-bold ${st.cardId === 'greenhouse' ? 'text-emerald-950' : 'text-[#f3dec0]'}">
+                ${hasTool ? 'แตะเพื่อปลูก/ผลิต' : `ต้องมี ${CARDS[def.reqTool].th}`}
+              </div>
             </div>
           `;
         }
 
         return `
-          <div data-station="${st.uid}" class="card-lift p-3 rounded-2xl bg-[var(--card)] border-2 cursor-pointer ${isSelected ? 'border-[var(--primary)] shadow-md' : 'border-[var(--border)]'}">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
-                <span class="text-xl">${def.icon}</span>
-                <div>
-                  <div class="font-bold text-xs sm:text-sm">${def.name}</div>
-                  <div class="text-xs text-[var(--muted-foreground)]">${def.th}</div>
-                </div>
-              </div>
-              <span class="text-xs font-mono px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]">Asset ${def.assetValue}</span>
+          <div data-station="${st.uid}" class="planter-box rounded-2xl p-2 pt-3 cursor-pointer ${isReady ? 'ring-2 ring-[#f5c969]' : ''}">
+            <!-- Popsicle-Stick Wooden Label -->
+            <div class="wood-tag absolute -top-2.5 left-2 px-2 py-0.5 rounded-md text-xs leading-none z-10">
+              ${def.th}
             </div>
-            ${bodyHtml}
+            <div class="${innerClass} rounded-xl p-2">
+              ${innerContent}
+            </div>
           </div>
         `;
       }).join('');
 
-      // Recipe Drawer when a station is selected
-      let recipePanelHtml = '';
-      if (selectedStation && !selectedStation.job) {
-        const stDef = CARDS[selectedStation.cardId];
-        const compatible = RECIPES.filter(rec => rec.stations.includes(selectedStation.cardId));
-        recipePanelHtml = `
-          <section class="bg-[var(--card)] border-2 border-[var(--primary)]/50 rounded-2xl p-3.5 space-y-2.5">
-            <div class="flex items-center justify-between">
-              <div class="font-bold text-sm flex items-center gap-2">
-                <span>${stDef.icon} เลือกสูตรผลิตสำหรับ ${stDef.name} (${stDef.th})</span>
-              </div>
-              <button data-action="close-station" class="text-xs px-2.5 py-1 rounded-lg bg-[var(--background)] border border-[var(--border)] cursor-pointer">ปิด</button>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-              ${compatible.map(rec => {
-                const ev = evaluateRecipe(selectedStation, rec);
-                const out = CARDS[rec.output];
-                const tool = CARDS[rec.reqTool];
-                return `
-                  <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] flex flex-col justify-between gap-2">
-                    <div class="space-y-1">
-                      <div class="flex items-center justify-between gap-1">
-                        <span class="font-bold text-xs">${out.icon} ${out.name} ×${ev.qty}</span>
-                        <span class="text-xs font-mono px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-500">⏳ ${ev.turns}w</span>
-                      </div>
-                      <div class="text-xs text-[var(--muted-foreground)]">${out.th} · Sell ${getSellValue(rec.output)}/ใบ</div>
-                      <div class="flex flex-wrap gap-1 pt-1">
-                        <span class="text-xs px-1.5 py-0.5 rounded border ${ev.hasTool ? 'border-emerald-500/40 text-emerald-500' : 'border-rose-500/40 text-rose-500'}">
-                          ${ev.hasTool ? '✓' : '🔒'} ${tool.icon} ${tool.name}
-                        </span>
-                        ${ev.inputChecks.map(ic => `
-                          <span class="text-xs px-1.5 py-0.5 rounded border ${ic.ok ? 'border-emerald-500/40 text-emerald-500' : 'border-rose-500/40 text-rose-500'}">
-                            ${CARDS[ic.id].icon} ${CARDS[ic.id].name} (${ic.have}/${ic.qty})
-                          </span>
-                        `).join('')}
-                      </div>
-                      ${ev.notes.length > 0 ? `<div class="text-xs text-emerald-500">${ev.notes.join(' · ')}</div>` : ''}
-                      ${ev.isWinterBlocked ? `<div class="text-xs text-sky-500">❄️ ฤดูหนาวปลูกในแปลงปกติไม่ได้</div>` : ''}
-                    </div>
-                    <button
-                      data-start-recipe="${rec.id}"
-                      data-station-uid="${selectedStation.uid}"
-                      ${ev.canStart ? '' : 'disabled'}
-                      class="w-full py-1.5 rounded-lg text-xs font-bold transition ${ev.canStart ? 'bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer' : 'bg-[var(--card)] text-[var(--muted-foreground)] border border-[var(--border)] opacity-60 cursor-not-allowed'}">
-                      ${ev.canStart ? '▶️ เริ่มผลิต (ใช้วัตถุดิบจากมือ)' : 'วัตถุดิบ/ทักษะไม่ครบ'}
-                    </button>
-                  </div>
-                `;
-              }).join('')}
-            </div>
-          </section>
-        `;
-      }
-
-      // Hand Tray
-      const handHtml = `
-        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 space-y-2.5">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 class="font-bold text-sm">🃏 Your Hand (${r.hand.length} cards)</h2>
-              <p class="text-xs text-[var(--muted-foreground)]">การ์ดวัตถุดิบและสินค้าในมือ — ใช้ลงผลิตบน Station หรือนำไปแลกที่ Barter Market</p>
-            </div>
-            <button data-action="forage" ${r.foragedThisTurn ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${r.foragedThisTurn ? 'bg-[var(--background)] border-[var(--border)] text-[var(--muted-foreground)] opacity-50 cursor-not-allowed' : 'bg-emerald-500/10 border-emerald-500/40 text-emerald-500 hover:bg-emerald-500/20 cursor-pointer'}">
-              🌿 ${r.foragedThisTurn ? 'เก็บของป่าแล้ว' : 'Forage ฟรี (1/สัปดาห์)'}
-            </button>
-          </div>
-          ${r.hand.length === 0
-            ? `<div class="p-4 text-center text-xs text-[var(--muted-foreground)] border border-dashed border-[var(--border)] rounded-xl">ไม่มีการ์ดเหลือในมือ — กด Next Week เพื่อจั่วการ์ดรอบถัดไป หรือกด Forage</div>`
-            : `<div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
-                ${r.hand.map(c => {
-                  const def = CARDS[c.cardId];
-                  const sv = getSellValue(c.cardId);
-                  return `
-                    <div class="p-2.5 rounded-xl border ${cardBadgeColor(def)} flex flex-col justify-between gap-1.5">
-                      <div class="flex items-start justify-between gap-1">
-                        <span class="text-xl">${def.icon}</span>
-                        <span class="px-1.5 py-0.5 rounded-md bg-[var(--card)] border border-[var(--border)] font-mono text-xs font-bold">Sell ${sv}</span>
-                      </div>
-                      <div>
-                        <div class="font-bold text-xs leading-tight">${def.name}</div>
-                        <div class="text-xs text-[var(--muted-foreground)]">${def.th}</div>
-                      </div>
-                      <div class="text-xs text-[var(--muted-foreground)] opacity-90 line-clamp-2">${def.desc}</div>
-                    </div>
-                  `;
-                }).join('')}
-              </div>`
-          }
-        </section>
-      `;
-
       return `
-        <section class="space-y-3">
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">${stationsHtml}</div>
-          ${recipePanelHtml}
-          ${handHtml}
+        ${cottageSpacer}
+        <section class="pt-3 pb-2 space-y-2">
+          <div class="grid grid-cols-2 gap-3">
+            ${plantersHtml}
+          </div>
         </section>
       `;
     }
 
-    function renderMarketTab() {
+    function renderMarketDioramaBody() {
       const r = state.run;
-      const offerSum = r.hand
-        .filter(c => r.tradeOfferUids.includes(c.uid))
-        .reduce((s, c) => s + getSellValue(c.cardId), 0);
-      const cartSum = r.tradeCartIndices
-        .map(i => r.marketStock[i])
-        .filter(Boolean)
-        .reduce((s, m) => s + getBuyValue(m.id), 0);
+      const offerSum = r.hand.filter(c => r.tradeOfferUids.includes(c.uid)).reduce((s, c) => s + getSellValue(c.cardId), 0);
+      const cartSum = r.tradeCartIndices.map(i => r.marketStock[i]).filter(Boolean).reduce((s, m) => s + getBuyValue(m.id), 0);
       const canTrade = r.tradeCartIndices.length > 0 && offerSum >= cartSum;
 
       return `
-        <section class="space-y-3">
-          <!-- Barter Comparison Bar -->
-          <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
-            <div class="space-y-0.5">
-              <div class="font-bold text-sm">⚖️ ระบบแลกเปลี่ยน (Barter Value Trade)</div>
-              <div class="text-xs text-[var(--muted-foreground)]">เลือกการ์ดในมือที่จะขาย ให้รวม <b>Sell Value ≥ Buy Value</b> ของการ์ดในร้านแล้วกดแลกกัน!</div>
-            </div>
-            <div class="flex flex-wrap items-center gap-2.5">
-              <div class="px-3 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-mono">
-                Offer: <b class="${offerSum >= cartSum && cartSum > 0 ? 'text-emerald-500' : ''}">${offerSum}</b>
-                <span class="mx-1 text-[var(--muted-foreground)]">vs</span>
-                Cost: <b>${cartSum}</b>
+        <section class="my-2 space-y-2.5">
+          <div class="wood-panel rounded-2xl p-3 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="font-bold text-sm">🏪 ตลาดแลกเปลี่ยน (Barter)</div>
+                <div class="text-xs text-[#e5caa5]">รวม Sell Value ในมือ ≥ Buy Value ร้าน</div>
               </div>
-              <button data-action="confirm-trade" ${canTrade ? '' : 'disabled'} class="px-4 py-2 rounded-xl text-xs font-bold transition ${canTrade ? 'bg-emerald-500 text-white hover:opacity-90 cursor-pointer' : 'bg-[var(--background)] text-[var(--muted-foreground)] border border-[var(--border)] opacity-60 cursor-not-allowed'}">
-                🤝 Confirm Trade
+              <button data-action="confirm-trade" ${canTrade ? '' : 'disabled'} class="px-3 py-1.5 rounded-xl text-xs font-bold ${canTrade ? 'wood-btn-green cursor-pointer' : 'wood-slot text-[#a98b6c] cursor-not-allowed'}">
+                🤝 แลกเลย
               </button>
+            </div>
+            <div class="flex items-center justify-between text-xs px-2.5 py-1.5 rounded-xl bg-black/25 font-mono">
+              <span>มือที่เลือก: <b class="${offerSum >= cartSum && cartSum > 0 ? 'text-emerald-300' : 'text-[#f7d98b]'}">${offerSum}</b></span>
+              <span>ราคาของในร้าน: <b class="text-[#f7d98b]">${cartSum}</b></span>
             </div>
           </div>
 
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
-            <!-- Left: Hand to Sell -->
-            <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 space-y-2.5">
-              <div class="font-bold text-sm">1. เลือกการ์ดในมือที่จะขาย (Sell Value)</div>
-              ${r.hand.length === 0
-                ? `<div class="p-4 text-center text-xs text-[var(--muted-foreground)]">ไม่มีการ์ดในมือ</div>`
-                : `<div class="grid grid-cols-2 gap-2">
-                    ${r.hand.map(c => {
-                      const def = CARDS[c.cardId];
-                      const selected = r.tradeOfferUids.includes(c.uid);
-                      return `
-                        <button data-offer="${c.uid}" class="text-left p-2.5 rounded-xl border-2 transition cursor-pointer ${selected ? 'border-emerald-500 bg-emerald-500/10' : 'border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)]/50'}">
-                          <div class="flex items-center justify-between">
-                            <span class="text-lg">${def.icon}</span>
-                            <span class="font-mono text-xs font-bold px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--border)]">Sell ${getSellValue(c.cardId)}</span>
-                          </div>
-                          <div class="font-bold text-xs mt-1">${def.name}</div>
-                          <div class="text-xs text-[var(--muted-foreground)]">${def.th}</div>
-                        </button>
-                      `;
-                    }).join('')}
-                  </div>`
-              }
+          <div class="wood-panel rounded-2xl p-3 space-y-2">
+            <div class="text-xs font-bold text-[#ffebb8]">1. แตะการ์ดในมือที่จะนำไปแลก (Sell)</div>
+            <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+              ${r.hand.length === 0 ? `<div class="text-xs text-[#d6ba95]">ไม่มีการ์ดในมือ</div>` : r.hand.map(c => {
+                const def = CARDS[c.cardId];
+                const sel = r.tradeOfferUids.includes(c.uid);
+                return `
+                  <button data-offer="${c.uid}" class="shrink-0 w-[86px] p-2 rounded-xl text-center transition cursor-pointer ${sel ? 'wood-slot-active' : 'wood-slot'}">
+                    <div class="text-2xl">${def.icon}</div>
+                    <div class="text-xs font-bold truncate mt-0.5">${def.th}</div>
+                    <div class="text-xs font-mono text-[#f7d98b]">Sell ${getSellValue(c.cardId)}</div>
+                  </button>
+                `;
+              }).join('')}
             </div>
+          </div>
 
-            <!-- Right: Market Stock to Buy -->
-            <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 space-y-2.5">
-              <div class="font-bold text-sm">2. เลือกการ์ดในร้านที่จะซื้อ (Buy Value)</div>
-              <div class="grid grid-cols-2 gap-2">
-                ${r.marketStock.map((m, idx) => {
-                  const def = CARDS[m.id];
-                  const selected = r.tradeCartIndices.includes(idx);
-                  return `
-                    <button data-cart="${idx}" class="text-left p-2.5 rounded-xl border-2 transition cursor-pointer ${selected ? 'border-[var(--primary)] bg-[var(--primary)]/10' : 'border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)]/50'}">
-                      <div class="flex items-center justify-between gap-1">
-                        <span class="text-lg">${def.icon}</span>
-                        <span class="font-mono text-xs font-bold px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--border)]">Buy ${getBuyValue(m.id)}</span>
-                      </div>
-                      <div class="font-bold text-xs mt-1">${def.name}</div>
-                      <div class="text-xs text-[var(--muted-foreground)]">${def.th} · ${m.stockTag}</div>
-                      <div class="text-xs text-[var(--muted-foreground)] mt-1 line-clamp-2">${def.desc}</div>
-                    </button>
-                  `;
-                }).join('')}
-              </div>
+          <div class="wood-panel rounded-2xl p-3 space-y-2">
+            <div class="text-xs font-bold text-[#ffebb8]">2. เลือกการ์ดในร้านที่จะซื้อ (Buy)</div>
+            <div class="grid grid-cols-2 gap-2 max-h-[260px] overflow-y-auto pr-0.5">
+              ${r.marketStock.map((m, idx) => {
+                const def = CARDS[m.id];
+                const sel = r.tradeCartIndices.includes(idx);
+                return `
+                  <button data-cart="${idx}" class="text-left p-2 rounded-xl transition cursor-pointer ${sel ? 'wood-slot-active' : 'parchment-card'}">
+                    <div class="flex items-center justify-between">
+                      <span class="text-xl">${def.icon}</span>
+                      <span class="px-1.5 py-0.5 rounded-md wood-pill text-xs font-mono">Buy ${getBuyValue(m.id)}</span>
+                    </div>
+                    <div class="font-bold text-xs mt-1 ${sel ? 'text-[#fff6e5]' : 'text-[#382213]'}">${def.th}</div>
+                    <div class="text-xs ${sel ? 'text-[#e5caa5]' : 'text-[#72543d]'}">${m.stockTag}</div>
+                  </button>
+                `;
+              }).join('')}
             </div>
           </div>
         </section>
       `;
     }
 
-    function renderVillageTab() {
+    function renderVillageDioramaBody() {
       const r = state.run;
       const m = state.meta;
-
-      const npcCards = Object.values(NPCS).map(npc => {
-        const hearts = m.npcHearts[npc.id] || 0;
-        const favNames = npc.favItems.map(id => `${CARDS[id].icon} ${CARDS[id].name}`).join(', ');
-        return `
-          <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 flex flex-col justify-between gap-3">
-            <div class="space-y-2">
-              <div class="flex items-center gap-3">
-                <div class="w-12 h-12 rounded-xl bg-[var(--background)] border border-[var(--border)] flex items-center justify-center text-2xl shrink-0">${npc.avatar}</div>
-                <div class="min-w-0">
-                  <div class="font-bold text-sm">${npc.name}</div>
-                  <div class="text-xs text-[var(--muted-foreground)]">${npc.role}</div>
-                  <div class="text-xs mt-0.5">${'❤️'.repeat(hearts)}${'🤍'.repeat(5 - hearts)}</div>
-                </div>
-              </div>
-              <p class="text-xs leading-relaxed p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
-                ${npc.dialogues[Math.min(npc.dialogues.length - 1, hearts)]}
-              </p>
-              <div class="text-xs text-[var(--muted-foreground)]">🎁 ของโปรด (+2♥): ${favNames}</div>
-              <div class="text-xs text-emerald-500">✨ ${npc.perkText}</div>
+      return `
+        <section class="my-2 space-y-2.5">
+          <div class="wood-panel rounded-2xl p-3 space-y-2">
+            <div class="text-xs font-bold text-[#ffebb8]">🎁 เลือกของขวัญจากมือ (มอบได้ 1 ครั้ง/สัปดาห์ · ❤️ คงอยู่ข้ามรอบ)</div>
+            <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+              ${r.hand.length === 0 ? `<span class="text-xs text-[#d6ba95]">ไม่มีการ์ดในมือ</span>` : r.hand.map(c => {
+                const def = CARDS[c.cardId];
+                const sel = r.giftCardUid === c.uid;
+                return `
+                  <button data-select-gift="${c.uid}" class="shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${sel ? 'wood-btn-amber' : 'wood-slot text-[#fff6e5]'}">
+                    ${def.icon} ${def.th}
+                  </button>
+                `;
+              }).join('')}
             </div>
-            <button
-              data-gift-npc="${npc.id}"
-              ${r.giftedThisTurn || !r.giftCardUid ? 'disabled' : ''}
-              class="w-full py-2 rounded-xl text-xs font-bold transition ${!r.giftedThisTurn && r.giftCardUid ? 'bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer' : 'bg-[var(--background)] text-[var(--muted-foreground)] border border-[var(--border)] opacity-60 cursor-not-allowed'}">
-              ${r.giftedThisTurn ? 'มอบของขวัญสัปดาห์นี้แล้ว' : r.giftCardUid ? '🎁 มอบการ์ดที่เลือกให้ ' + npc.name : 'เลือกการ์ดด้านล่างก่อนมอบของขวัญ'}
-            </button>
           </div>
-        `;
-      }).join('');
+
+          <div class="space-y-2.5 max-h-[380px] overflow-y-auto pr-0.5">
+            ${Object.values(NPCS).map(npc => {
+              const hearts = m.npcHearts[npc.id] || 0;
+              return `
+                <div class="parchment-card rounded-2xl p-3 space-y-2">
+                  <div class="flex items-center gap-2.5">
+                    <div class="w-11 h-11 rounded-xl wood-panel flex items-center justify-center text-2xl shrink-0">${npc.avatar}</div>
+                    <div class="min-w-0 flex-1">
+                      <div class="font-bold text-sm">${npc.name} <span class="text-xs font-normal text-[#72543d]">· ${npc.role}</span></div>
+                      <div class="text-xs">${'❤️'.repeat(hearts)}${'🤍'.repeat(5 - hearts)}</div>
+                    </div>
+                  </div>
+                  <p class="text-xs leading-relaxed bg-white/60 rounded-xl p-2 border border-[#d6bc96]">${npc.dialogues[Math.min(npc.dialogues.length - 1, hearts)]}</p>
+                  <div class="text-xs text-emerald-900 font-semibold">✨ ${npc.perkText}</div>
+                  <button data-gift-npc="${npc.id}" ${r.giftedThisTurn || !r.giftCardUid ? 'disabled' : ''} class="w-full py-1.5 rounded-xl text-xs font-bold ${!r.giftedThisTurn && r.giftCardUid ? 'wood-btn-green cursor-pointer' : 'bg-[#d8c7ab] text-[#7c664f] cursor-not-allowed'}">
+                    ${r.giftedThisTurn ? 'มอบของขวัญสัปดาห์นี้แล้ว' : r.giftCardUid ? '🎁 มอบของขวัญให้ ' + npc.name : 'เลือกการ์ดด้านบนก่อนมอบของขวัญ'}
+                  </button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </section>
+      `;
+    }
+
+    function renderWoodenBottomDock() {
+      const r = state.run;
+      const isHandTab = r.dockTab !== 'tools';
+
+      const cardsRow = isHandTab
+        ? (r.hand.length === 0
+            ? `<div class="w-full py-4 text-center text-xs text-[#e5caa5]">การ์ดในมือหมดแล้ว — กด <b>จบสัปดาห์</b> เพื่อจั่วใหม่ หรือกด 🌿 เก็บของป่า</div>`
+            : r.hand.map(c => {
+                const def = CARDS[c.cardId];
+                const sv = getSellValue(c.cardId);
+                const sel = r.selectedHandUid === c.uid;
+                return `
+                  <button data-hand-card="${c.uid}" class="shrink-0 w-[76px] rounded-xl p-1.5 text-center transition cursor-pointer ${sel ? 'wood-slot-active' : 'wood-slot'}">
+                    <div class="flex justify-end">
+                      <span class="px-1 rounded bg-black/40 text-[#f7d98b] font-mono text-xs leading-tight">${sv}</span>
+                    </div>
+                    <div class="text-2xl leading-none my-0.5">${def.icon}</div>
+                    <div class="text-xs font-bold text-[#fff6e5] truncate mt-1">${def.th}</div>
+                  </button>
+                `;
+              }).join(''))
+        : r.tools.map(tid => {
+            const t = CARDS[tid];
+            return `
+              <div class="shrink-0 w-[86px] rounded-xl p-1.5 text-center wood-slot-active">
+                <div class="text-2xl leading-none my-1">${t.icon}</div>
+                <div class="text-xs font-bold text-[#fff6e5] truncate">${t.th}</div>
+                <div class="text-xs text-[#f7d98b]">ปลดล็อกแล้ว</div>
+              </div>
+            `;
+          }).join('');
+
+      const selectedCard = r.hand.find(c => c.uid === r.selectedHandUid);
+      const cardInfoBanner = selectedCard
+        ? `<div class="px-3 pt-1.5 text-xs text-[#ffebb8] flex items-center justify-between gap-2">
+            <span class="truncate">${CARDS[selectedCard.cardId].icon} <b>${CARDS[selectedCard.cardId].th}</b>: ${CARDS[selectedCard.cardId].desc}</span>
+            <button data-action="clear-hand-sel" class="shrink-0 text-[#f7d98b] font-bold cursor-pointer">✕</button>
+          </div>`
+        : '';
 
       return `
-        <section class="space-y-3">
-          <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 space-y-2">
-            <div class="font-bold text-sm">🎁 เลือกการ์ดจากมือเพื่อมอบเป็นของขวัญให้ชาวบ้าน (1 ครั้ง/สัปดาห์)</div>
-            <div class="text-xs text-[var(--muted-foreground)]">ความสนิท (❤️) และเนื้อเรื่องจะ <b>คงอยู่ข้ามรอบ (Roguelite)</b> และปลดล็อกโบนัสถาวร!</div>
-            <div class="flex flex-wrap gap-2 pt-1">
-              ${r.hand.length === 0
-                ? `<span class="text-xs text-[var(--muted-foreground)]">ไม่มีการ์ดในมือ</span>`
-                : r.hand.map(c => {
-                    const def = CARDS[c.cardId];
-                    const sel = r.giftCardUid === c.uid;
-                    return `
-                      <button data-select-gift="${c.uid}" class="px-2.5 py-1.5 rounded-xl border-2 text-xs font-semibold transition cursor-pointer ${sel ? 'border-[var(--primary)] bg-[var(--primary)]/15' : 'border-[var(--border)] bg-[var(--background)]'}">
-                        ${def.icon} ${def.name}
-                      </button>
-                    `;
-                  }).join('')
-              }
+        <footer class="wood-dock rounded-t-3xl relative z-20 pt-2 pb-2.5 px-2.5 space-y-2">
+          <!-- Dock Top Tabs + Next Week Action -->
+          <div class="flex items-center justify-between gap-1.5">
+            <div class="flex items-center gap-1">
+              <button data-dock-tab="hand" class="px-2.5 py-1 rounded-xl text-xs font-bold cursor-pointer ${isHandTab ? 'wood-btn-amber' : 'wood-slot text-[#e5caa5]'}">
+                🃏 การ์ด (${r.hand.length})
+              </button>
+              <button data-dock-tab="tools" class="px-2.5 py-1 rounded-xl text-xs font-bold cursor-pointer ${!isHandTab ? 'wood-btn-amber' : 'wood-slot text-[#e5caa5]'}">
+                🧰 ทักษะ (${r.tools.length})
+              </button>
+              <button data-action="forage" ${r.foragedThisTurn ? 'disabled' : ''} title="เก็บสมุนไพรป่าฟรี 1/สัปดาห์" class="px-2 py-1 rounded-xl text-xs font-bold ${r.foragedThisTurn ? 'wood-slot opacity-45 cursor-not-allowed' : 'wood-pill cursor-pointer'}">
+                🌿
+              </button>
             </div>
+            <button data-action="end-turn" class="px-3.5 py-1.5 rounded-xl wood-btn-green text-xs font-bold cursor-pointer shrink-0">
+              ${r.turn >= MAX_TURNS ? '⚖️ คิดบัญชี' : '⏭️ จบสัปดาห์'}
+            </button>
           </div>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">${npcCards}</div>
-        </section>
+
+          ${cardInfoBanner}
+
+          <!-- Miniature Carved Wooden Card Tray -->
+          <div class="flex gap-2 overflow-x-auto no-scrollbar pb-0.5">
+            ${cardsRow}
+          </div>
+        </footer>
       `;
     }
 
     function renderSettlementView() {
-      const rep = state.run.settlementReport;
-      const { assets, debt, paidOff, legacyEarned } = rep;
+      const { assets, debt, paidOff, legacyEarned } = state.run.settlementReport;
       return `
-        <div class="max-w-xl mx-auto my-6 bg-[var(--card)] border border-[var(--border)] rounded-3xl p-6 space-y-5 shadow-xl">
-          <div class="text-center space-y-2">
-            <div class="text-5xl">${paidOff ? '🎉' : '🎩'}</div>
-            <h1 class="text-xl font-bold">${paidOff ? 'ปลดหนี้คุณปู่สำเร็จ! (Debt Cleared!)' : `จบปีที่ ${state.meta.cycle} — เสี่ยกำพลมาคิดบัญชี`}</h1>
-            <p class="text-xs text-[var(--muted-foreground)]">ครบ 48 สัปดาห์ (4 ฤดูกาล) ได้เวลาสรุปทรัพย์สินทั้งหมดของฟาร์ม</p>
-          </div>
-
-          <div class="p-4 rounded-2xl bg-[var(--background)] border border-[var(--border)] space-y-2 text-sm">
-            <div class="flex justify-between"><span>🟫 พื้นที่และเครื่องจักร (Stations)</span><span class="font-mono font-bold">${assets.stationsVal} pts</span></div>
-            <div class="flex justify-between"><span>🧰 เครื่องมือและทักษะ (Tools & Skills)</span><span class="font-mono font-bold">${assets.toolsVal} pts</span></div>
-            <div class="flex justify-between"><span>🌾 สินค้าและวัตถุดิบในเด็ค (Goods)</span><span class="font-mono font-bold">${assets.goodsVal} pts</span></div>
-            <div class="border-t border-[var(--border)] pt-2 flex justify-between text-base font-bold">
-              <span>รวมมูลค่าทรัพย์สินทั้งหมด</span>
-              <span class="font-mono ${paidOff ? 'text-emerald-500' : 'text-amber-500'}">${assets.total} / ${debt} pts</span>
+        <div class="diorama-stage justify-center p-4">
+          <div class="wood-panel rounded-3xl p-5 space-y-4">
+            <div class="text-center space-y-1">
+              <div class="text-5xl">${paidOff ? '🎉' : '🎩'}</div>
+              <h1 class="text-lg font-bold">${paidOff ? 'ปลดหนี้คุณปู่สำเร็จ!' : `จบปีที่ ${state.meta.cycle} — คิดบัญชี`}</h1>
+              <p class="text-xs text-[#e5caa5]">ครบ 48 สัปดาห์ (4 ฤดูกาล)</p>
             </div>
-          </div>
-
-          <div class="p-4 rounded-2xl bg-[var(--background)] border border-[var(--border)] text-xs leading-relaxed space-y-2">
-            <div class="font-bold text-sm">🎩 เสี่ยกำพล:</div>
-            <p>${paidOff
-              ? '“เหลือเชื่อจริงๆ... เอ็งหาทรัพย์สินมาใช้หนี้ปู่ได้ครบภายในปีเดียว! ที่นาผืนนี้เป็นของเอ็งอย่างสมบูรณ์แล้ว ปู่เอ็งคงยิ้มอยู่บนฟ้าแน่ๆ!”'
-              : '“ครบ 1 ปีแล้ว ทรัพย์สินที่เอ็งหามาได้ยังไม่พอหักหนี้ทั้งหมด ข้าขอหักลบทรัพย์สินรอบนี้ไว้ก่อน... แต่ข้าจะเหลือเศษทุนไว้ให้เอ็งตั้งตัวเริ่มฤดูใบไม้ผลิรอบใหม่ ความสนิทของชาวบ้านกับของที่ปลดล็อกไว้ยังคงอยู่กับเอ็งนะ!”'
-            }</p>
-          </div>
-
-          <div class="p-3.5 rounded-2xl border border-amber-500/40 bg-amber-500/10 flex items-center justify-between">
-            <div>
-              <div class="text-xs text-[var(--muted-foreground)]">ทรัพย์สินส่วนที่เหลือติดตัวไปรอบใหม่</div>
-              <div class="font-bold text-base">✨ +${legacyEarned} Legacy Points</div>
+            <div class="parchment-card rounded-2xl p-3.5 space-y-1.5 text-xs sm:text-sm">
+              <div class="flex justify-between"><span>🟫 พื้นที่และเครื่องจักร</span><span class="font-mono font-bold">${assets.stationsVal} pts</span></div>
+              <div class="flex justify-between"><span>🧰 เครื่องมือและทักษะ</span><span class="font-mono font-bold">${assets.toolsVal} pts</span></div>
+              <div class="flex justify-between"><span>🌾 สินค้าและวัตถุดิบในเด็ค</span><span class="font-mono font-bold">${assets.goodsVal} pts</span></div>
+              <div class="border-t border-[#c6a172] pt-1.5 flex justify-between font-bold text-base">
+                <span>ทรัพย์สินรวม</span>
+                <span class="font-mono ${paidOff ? 'text-emerald-800' : 'text-amber-800'}">${assets.total} / ${debt}</span>
+              </div>
             </div>
-            <div class="text-xs font-mono">รวม: ${state.meta.legacyPoints} ✨</div>
+            <div class="parchment-card rounded-2xl p-3 text-xs leading-relaxed">
+              <b>🎩 เสี่ยกำพล:</b> ${paidOff
+                ? '“เหลือเชื่อจริงๆ... เอ็งหาทรัพย์สินมาใช้หนี้ปู่ได้ครบภายในปีเดียว! ที่นาผืนนี้เป็นของเอ็งอย่างสมบูรณ์แล้ว!”'
+                : '“ครบ 1 ปีแล้ว ทรัพย์สินรอบนี้ข้าขอหักลบหนี้ไว้ก่อน... แต่จะเหลือเศษทุนให้เอ็งเริ่มฤดูใบไม้ผลิรอบใหม่ ความสนิทของชาวบ้านยังคงอยู่กับเอ็งนะ!”'}
+            </div>
+            <div class="wood-pill rounded-2xl p-3 flex items-center justify-between">
+              <span class="text-xs font-bold">✨ Legacy ที่ได้ติดตัวรอบใหม่</span>
+              <span class="font-mono font-bold text-[#f7d98b]">+${legacyEarned} (รวม ${state.meta.legacyPoints})</span>
+            </div>
+            <button data-action="go-sanctuary" class="w-full py-3 rounded-2xl wood-btn-green font-bold text-sm cursor-pointer">
+              🌱 ไปห้องเตรียมรอบใหม่ (อัปเกรดถาวร)
+            </button>
           </div>
-
-          <button data-action="go-sanctuary" class="w-full py-3 rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] font-bold text-sm hover:opacity-90 transition cursor-pointer">
-            🌱 ไปที่ห้องเตรียมรอบใหม่ (Meta-Upgrades & Starting Deck)
-          </button>
         </div>
       `;
     }
@@ -1672,65 +1651,52 @@
     function renderSanctuaryView() {
       const m = state.meta;
       return `
-        <div class="max-w-3xl mx-auto my-4 space-y-4">
-          <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="diorama-stage p-3 space-y-3">
+          <div class="wood-panel rounded-2xl p-3.5 flex items-center justify-between gap-2">
             <div>
-              <h1 class="font-bold text-lg">✨ Cycle Sanctuary — เตรียมเริ่มปีที่ ${m.cycle + 1}</h1>
-              <p class="text-xs text-[var(--muted-foreground)]">ใช้ Legacy Points อัปเกรดถาวรและเลือกเด็คเริ่มต้น ความสนิท NPC ทั้งหมดยังคงอยู่!</p>
+              <h1 class="font-bold text-base">✨ เตรียมเริ่มปีที่ ${m.cycle + 1}</h1>
+              <p class="text-xs text-[#e5caa5]">Legacy คงเหลือ: <b class="text-[#f7d98b]">✨ ${m.legacyPoints}</b></p>
             </div>
-            <div class="flex items-center gap-3">
-              <span class="px-3 py-1.5 rounded-xl bg-amber-500/15 text-amber-500 font-mono font-bold text-sm">✨ ${m.legacyPoints} Legacy</span>
-              <button data-action="start-next-cycle" class="px-4 py-2 rounded-xl bg-emerald-500 text-white font-bold text-sm hover:opacity-90 cursor-pointer">
-                🌸 เริ่ม Cycle ${m.cycle + 1}
-              </button>
-            </div>
+            <button data-action="start-next-cycle" class="px-4 py-2 rounded-xl wood-btn-green font-bold text-xs cursor-pointer">
+              🌸 เริ่มปีที่ ${m.cycle + 1}
+            </button>
           </div>
 
-          <!-- Permanent Meta-Upgrades -->
-          <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
-            <h2 class="font-bold text-sm">🔨 Permanent Tools & Charms (ติดตัวข้ามทุกรอบ)</h2>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div class="wood-panel rounded-2xl p-3 space-y-2">
+            <div class="text-xs font-bold text-[#ffebb8]">🔨 อัปเกรดถาวร (ติดตัวข้ามทุกรอบ)</div>
+            <div class="space-y-2">
               ${META_UPGRADES.map(u => {
                 const owned = m.unlockedUpgrades.includes(u.id);
                 const canAfford = m.legacyPoints >= u.cost;
                 return `
-                  <div class="p-3 rounded-xl bg-[var(--background)] border ${owned ? 'border-emerald-500/50' : 'border-[var(--border)]'} flex flex-col justify-between gap-2">
-                    <div>
-                      <div class="flex items-center justify-between">
-                        <span class="font-bold text-xs sm:text-sm">${u.icon} ${u.name}</span>
-                        <span class="text-xs font-mono ${owned ? 'text-emerald-500 font-bold' : 'text-amber-500'}">${owned ? '✓ Owned' : `✨ ${u.cost}`}</span>
-                      </div>
-                      <div class="text-xs font-medium text-[var(--foreground)] mt-0.5">${u.th}</div>
-                      <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${u.desc}</div>
+                  <div class="parchment-card rounded-xl p-2.5 flex items-center justify-between gap-2 text-xs">
+                    <div class="min-w-0">
+                      <div class="font-bold">${u.icon} ${u.th}</div>
+                      <div class="text-[#72543d]">${u.desc}</div>
                     </div>
-                    ${!owned ? `
-                      <button data-buy-meta="${u.id}" ${canAfford ? '' : 'disabled'} class="w-full py-1.5 rounded-lg text-xs font-bold transition ${canAfford ? 'bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer' : 'bg-[var(--card)] text-[var(--muted-foreground)] border border-[var(--border)] opacity-60 cursor-not-allowed'}">
-                        ปลดล็อกถาวร (✨ ${u.cost})
-                      </button>
-                    ` : ''}
+                    ${owned
+                      ? `<span class="shrink-0 px-2 py-1 rounded-lg bg-emerald-700/15 text-emerald-900 font-bold">✓ มีแล้ว</span>`
+                      : `<button data-buy-meta="${u.id}" ${canAfford ? '' : 'disabled'} class="shrink-0 px-2.5 py-1.5 rounded-xl font-bold ${canAfford ? 'wood-btn-amber cursor-pointer' : 'bg-[#d8c7ab] text-[#7c664f] cursor-not-allowed'}">✨ ${u.cost}</button>`
+                    }
                   </div>
                 `;
               }).join('')}
             </div>
           </div>
 
-          <!-- Starting Decks -->
-          <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
-            <h2 class="font-bold text-sm">🃏 Starting Decks (เลือกเด็คเริ่มต้นสำหรับรอบใหม่)</h2>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div class="wood-panel rounded-2xl p-3 space-y-2">
+            <div class="text-xs font-bold text-[#ffebb8]">🃏 เลือกเด็คเริ่มต้น</div>
+            <div class="grid grid-cols-1 gap-2">
               ${STARTING_DECKS.map(d => {
                 const unlocked = m.unlockedDecks.includes(d.id);
                 const selected = m.selectedDeck === d.id;
                 return `
-                  <button data-select-deck="${d.id}" class="text-left p-3 rounded-xl border-2 transition cursor-pointer ${selected ? 'border-emerald-500 bg-emerald-500/10' : unlocked ? 'border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)]' : 'border-dashed border-[var(--border)] bg-[var(--background)] opacity-85'}">
-                    <div class="flex items-center justify-between">
-                      <span class="text-xl">${d.icon}</span>
-                      <span class="text-xs font-bold ${selected ? 'text-emerald-500' : 'text-[var(--muted-foreground)]'}">${selected ? '✓ Selected' : unlocked ? 'เลือกใช้' : `🔒 ✨${d.unlockCost}`}</span>
+                  <button data-select-deck="${d.id}" class="text-left p-2.5 rounded-xl cursor-pointer ${selected ? 'wood-slot-active text-[#fff6e5]' : 'parchment-card'}">
+                    <div class="flex items-center justify-between text-xs font-bold">
+                      <span>${d.icon} ${d.th}</span>
+                      <span>${selected ? '✓ เลือกอยู่' : unlocked ? 'เลือกใช้' : `🔒 ✨${d.unlockCost}`}</span>
                     </div>
-                    <div class="font-bold text-xs sm:text-sm mt-1">${d.name}</div>
-                    <div class="text-xs text-[var(--muted-foreground)]">${d.th}</div>
-                    <div class="text-xs text-[var(--muted-foreground)] mt-1.5">Stations: ${d.stations.map(id => CARDS[id].icon).join(' ')} · Tools: ${d.tools.map(id => CARDS[id].icon).join(' ')}</div>
-                    ${!unlocked ? `<div class="text-xs text-amber-500 mt-1">${d.unlockHint}</div>` : ''}
+                    <div class="text-xs mt-0.5 ${selected ? 'text-[#e5caa5]' : 'text-[#72543d]'}">${unlocked ? 'พร้อมใช้งานในรอบใหม่' : d.unlockHint}</div>
                   </button>
                 `;
               }).join('')}
@@ -1748,60 +1714,46 @@
 
       bindEvents();
 
-      // Show Cycle 1 Intro Story once
       if (state.run.phase === 'playing' && !state.run.seenIntro) {
         state.run.seenIntro = true;
         saveState();
         showStoryModal(
           '🎩',
           'มรดกที่นาเก่าและหนี้ของคุณปู่',
-          'คุณเดินทางกลับมารับช่วงต่อที่นาเก่าของคุณปู่ในหุบเขา แต่ยังไม่ทันได้พัก เสี่ยกำพลก็เดินเข้ามาพร้อมสัญญาหนี้!\n\n“ปู่เอ็งติดหนี้ข้าไว้ 120 แต้ม! ข้าให้เวลา 1 ปีเต็ม (48 สัปดาห์ / 4 ฤดู) สร้างฟาร์ม ผลิตสินค้า และแลกเปลี่ยนของให้ได้ทรัพย์สินมากที่สุด ครบปีเมื่อไหร่ข้าจะมาคิดบัญชี!”',
-          'เคล็ดลับ: คลิกที่ Farm Plot เพื่อปลูกเมล็ดพันธุ์ แล้วกด Next Week เพื่อนับถอยหลัง Timer Token!'
+          'คุณเดินทางกลับมารับช่วงต่อบ้านไม้และที่นาเก่าของคุณปู่ แต่ยังไม่ทันได้พัก เสี่ยกำพลก็เดินเข้ามาพร้อมสัญญาหนี้!\n\n“ปู่เอ็งติดหนี้ข้าไว้ 120 แต้ม! ข้าให้เวลา 1 ปีเต็ม (48 สัปดาห์ / 4 ฤดู) สร้างฟาร์ม ผลิตสินค้า และแลกเปลี่ยนของให้ได้ทรัพย์สินมากที่สุด ครบปีเมื่อไหร่ข้าจะมาคิดบัญชี!”',
+          'เคล็ดลับ: แตะที่กระบะ "แปลงปลูก" บนโต๊ะไม้เพื่อลงเมล็ดพันธุ์ แล้วกด "จบสัปดาห์" ด้านล่าง!'
         );
       }
     }
 
     function bindEvents() {
       const app = document.getElementById('app');
-
       app.querySelectorAll('[data-tab]').forEach(btn => {
-        btn.onclick = () => {
-          state.run.activeTab = btn.dataset.tab;
-          state.run.selectedStationUid = null;
-          render();
-        };
+        btn.onclick = () => { state.run.activeTab = btn.dataset.tab; render(); };
       });
-
+      app.querySelectorAll('[data-dock-tab]').forEach(btn => {
+        btn.onclick = () => { state.run.dockTab = btn.dataset.dockTab; render(); };
+      });
       app.querySelectorAll('[data-station]').forEach(el => {
         el.onclick = (e) => {
           if (e.target.closest('[data-collect]')) return;
           const uid = el.dataset.station;
           const st = state.run.stations.find(s => s.uid === uid);
-          if (st && st.job) return;
-          state.run.selectedStationUid = state.run.selectedStationUid === uid ? null : uid;
+          if (st && !st.job) showStationRecipeModal(uid);
+        };
+      });
+      app.querySelectorAll('[data-collect]').forEach(btn => {
+        btn.onclick = (e) => { e.stopPropagation(); collectStation(btn.dataset.collect); };
+      });
+      app.querySelectorAll('[data-hand-card]').forEach(btn => {
+        btn.onclick = () => {
+          const uid = btn.dataset.handCard;
+          state.run.selectedHandUid = state.run.selectedHandUid === uid ? null : uid;
           render();
         };
       });
-
-      app.querySelectorAll('[data-collect]').forEach(btn => {
-        btn.onclick = (e) => {
-          e.stopPropagation();
-          collectStation(btn.dataset.collect);
-        };
-      });
-
-      app.querySelectorAll('[data-start-recipe]').forEach(btn => {
-        btn.onclick = () => startProduction(btn.dataset.stationUid, btn.dataset.startRecipe);
-      });
-
-      app.querySelectorAll('[data-offer]').forEach(btn => {
-        btn.onclick = () => toggleOfferCard(btn.dataset.offer);
-      });
-
-      app.querySelectorAll('[data-cart]').forEach(btn => {
-        btn.onclick = () => toggleCartIndex(Number(btn.dataset.cart));
-      });
-
+      app.querySelectorAll('[data-offer]').forEach(btn => { btn.onclick = () => toggleOfferCard(btn.dataset.offer); });
+      app.querySelectorAll('[data-cart]').forEach(btn => { btn.onclick = () => toggleCartIndex(Number(btn.dataset.cart)); });
       app.querySelectorAll('[data-select-gift]').forEach(btn => {
         btn.onclick = () => {
           const uid = btn.dataset.selectGift;
@@ -1809,36 +1761,23 @@
           render();
         };
       });
+      app.querySelectorAll('[data-gift-npc]').forEach(btn => { btn.onclick = () => giftToNpc(btn.dataset.giftNpc); });
+      app.querySelectorAll('[data-buy-meta]').forEach(btn => { btn.onclick = () => buyMetaUpgrade(btn.dataset.buyMeta); });
+      app.querySelectorAll('[data-select-deck]').forEach(btn => { btn.onclick = () => selectOrUnlockDeck(btn.dataset.selectDeck); });
 
-      app.querySelectorAll('[data-gift-npc]').forEach(btn => {
-        btn.onclick = () => giftToNpc(btn.dataset.giftNpc);
-      });
-
-      app.querySelectorAll('[data-buy-meta]').forEach(btn => {
-        btn.onclick = () => buyMetaUpgrade(btn.dataset.buyMeta);
-      });
-
-      app.querySelectorAll('[data-select-deck]').forEach(btn => {
-        btn.onclick = () => selectOrUnlockDeck(btn.dataset.selectDeck);
-      });
-
-      const act = (name, fn) => {
-        const el = app.querySelector(`[data-action="${name}"]`);
-        if (el) el.onclick = fn;
-      };
+      const act = (name, fn) => { const el = app.querySelector(`[data-action="${name}"]`); if (el) el.onclick = fn; };
       act('end-turn', endTurn);
       act('forage', forageWildHerb);
       act('confirm-trade', executeBarterTrade);
-      act('install-pwa', triggerInstallPwa);
       act('open-save', showSaveModal);
       act('open-guide', showRecipeBookModal);
-      act('close-station', () => { state.run.selectedStationUid = null; render(); });
+      act('clear-hand-sel', () => { state.run.selectedHandUid = null; render(); });
       act('go-sanctuary', goToSanctuary);
       act('start-next-cycle', startNextCycle);
     }
 
     // =========================================================================
-    // 9. PWA INSTALL & SERVICE WORKER
+    // 7. PWA INSTALL & SERVICE WORKER
     // =========================================================================
 
     let deferredInstallPrompt = null;
@@ -1861,10 +1800,7 @@
       if (deferredInstallPrompt) {
         deferredInstallPrompt.prompt();
         const choice = await deferredInstallPrompt.userChoice;
-        if (choice && choice.outcome === 'accepted') {
-          deferredInstallPrompt = null;
-          render();
-        }
+        if (choice && choice.outcome === 'accepted') { deferredInstallPrompt = null; render(); }
         return;
       }
       if (isIosBrowser && !isStandalonePwa) {

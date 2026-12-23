@@ -1,8 +1,9 @@
-const CACHE_NAME = 'cropycle-pwa-v1';
+const CACHE_NAME = 'cropycle-pwa-v2';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
+  './assets/diorama-bg.jpg',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',
