@@ -2,8 +2,16 @@
 <html lang="th">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Cropycle — Roguelike Farming Card Game</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <meta name="theme-color" content="#2f7d4c" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Cropycle" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     :root {
@@ -28,6 +36,11 @@
     }
     body {
       font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Thai", "Sarabun", sans-serif;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+      -webkit-tap-highlight-color: transparent;
     }
     @keyframes floatPop {
       0% { transform: translateY(0) scale(0.95); opacity: 0; }
@@ -1243,6 +1256,11 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
+              ${(deferredInstallPrompt || (isIosBrowser && !isStandalonePwa)) ? `
+                <button data-action="install-pwa" class="px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-600 dark:text-emerald-400 text-xs font-bold hover:bg-emerald-500/25 transition cursor-pointer">
+                  📲 Install
+                </button>
+              ` : ''}
               <button data-action="open-save" title="บันทึกล่าสุด: ${formatTime(lastSavedAt)}" class="px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-semibold hover:border-[var(--primary)] transition cursor-pointer flex items-center gap-1.5">
                 <span>💾</span>
                 <span>${storageAvailable ? (lastSavedAt ? 'Saved ' + formatTime(lastSavedAt).slice(0, 5) : 'Save') : 'Backup'}</span>
@@ -1811,11 +1829,58 @@
       act('end-turn', endTurn);
       act('forage', forageWildHerb);
       act('confirm-trade', executeBarterTrade);
+      act('install-pwa', triggerInstallPwa);
       act('open-save', showSaveModal);
       act('open-guide', showRecipeBookModal);
       act('close-station', () => { state.run.selectedStationUid = null; render(); });
       act('go-sanctuary', goToSanctuary);
       act('start-next-cycle', startNextCycle);
+    }
+
+    // =========================================================================
+    // 9. PWA INSTALL & SERVICE WORKER
+    // =========================================================================
+
+    let deferredInstallPrompt = null;
+    const isStandalonePwa = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    const isIosBrowser = /iphone|ipad|ipod/i.test(navigator.userAgent);
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      render();
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      toast('ติดตั้ง Cropycle ลงหน้าจอเรียบร้อยแล้ว! 🎉', 'success');
+      render();
+    });
+
+    async function triggerInstallPwa() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          deferredInstallPrompt = null;
+          render();
+        }
+        return;
+      }
+      if (isIosBrowser && !isStandalonePwa) {
+        showStoryModal(
+          '📲',
+          'วิธีติดตั้ง Cropycle บน iPhone / iPad',
+          '1. แตะปุ่ม แชร์ (Share ⬆️) ที่แถบด้านล่างของ Safari\n2. เลื่อนลงมาแล้วเลือก "เพิ่มไปยังหน้าจอโฮม" (Add to Home Screen)\n3. กด "เพิ่ม" (Add) เพื่อเปิดเล่นแบบแอปเต็มจอได้เลย!',
+          'เซฟเกมใน localStorage จะถูกเก็บไว้ในแอปอย่างปลอดภัยครับ'
+        );
+      }
+    }
+
+    if ('serviceWorker' in navigator && !isEphemeralPreview) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
     }
 
     // Boot
