@@ -262,6 +262,128 @@
       box-shadow: 0 3px 8px rgba(28, 15, 5, 0.35);
     }
 
+    /* Miniature Wooden Villager Figurines */
+    .mini-stage {
+      position: relative;
+      width: 100%;
+      height: 175px;
+    }
+    @media (min-width: 640px) {
+      .mini-stage { height: 220px; }
+    }
+    @media (min-width: 1024px) {
+      .mini-stage { height: 100%; min-height: 280px; }
+    }
+
+    .mini-figurine {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.15s ease;
+      z-index: 15;
+    }
+    .mini-figurine:hover,
+    .mini-figurine:active {
+      animation-play-state: paused !important;
+      z-index: 25;
+    }
+    .mini-figurine:hover .mini-doll {
+      transform: scale(1.12);
+    }
+
+    .mini-doll {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: transform 0.15s ease;
+      filter: drop-shadow(0 5px 5px rgba(28, 14, 4, 0.55));
+    }
+
+    .mini-head {
+      width: 34px;
+      height: 34px;
+      border-radius: 9999px;
+      background: linear-gradient(180deg, #fff8eb 0%, #edd8b4 100%);
+      border: 2px solid #7d4f28;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 19px;
+      line-height: 1;
+      position: relative;
+      z-index: 2;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    }
+
+    .mini-body {
+      width: 24px;
+      height: 18px;
+      margin-top: -5px;
+      border-radius: 8px 8px 4px 4px;
+      border: 2px solid #59351a;
+      position: relative;
+      z-index: 1;
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.3);
+    }
+
+    .mini-pedestal {
+      width: 34px;
+      height: 9px;
+      margin-top: -3px;
+      border-radius: 9999px;
+      background: linear-gradient(180deg, #b58250 0%, #6d4323 100%);
+      border: 1.5px solid #4a2c15;
+      box-shadow: 0 3px 6px rgba(20, 10, 3, 0.65);
+    }
+
+    .mini-label {
+      margin-top: 3px;
+      padding: 1px 7px;
+      border-radius: 9999px;
+      background: rgba(253, 247, 234, 0.94);
+      border: 1.5px solid #9d6c40;
+      color: #3a2212;
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+      box-shadow: 0 2px 5px rgba(20, 10, 3, 0.4);
+    }
+
+    @keyframes stepBob {
+      0%, 100% { transform: translateY(0px) rotate(-2deg); }
+      50% { transform: translateY(-4px) rotate(2deg); }
+    }
+    @keyframes shopIdle {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-2.5px); }
+    }
+    @keyframes strollPath0 {
+      0%   { left: 10%; bottom: 16%; }
+      35%  { left: 36%; bottom: 26%; }
+      68%  { left: 54%; bottom: 14%; }
+      100% { left: 10%; bottom: 16%; }
+    }
+    @keyframes strollPath1 {
+      0%   { left: 74%; bottom: 22%; }
+      40%  { left: 46%; bottom: 34%; }
+      75%  { left: 22%; bottom: 18%; }
+      100% { left: 74%; bottom: 22%; }
+    }
+    @keyframes strollPath2 {
+      0%   { left: 26%; bottom: 40%; }
+      50%  { left: 62%; bottom: 38%; }
+      100% { left: 26%; bottom: 40%; }
+    }
+
+    .stroll-0 { animation: strollPath0 15s ease-in-out infinite; }
+    .stroll-1 { animation: strollPath1 18s ease-in-out infinite; }
+    .stroll-2 { animation: strollPath2 13s ease-in-out infinite; }
+    .bob-walk { animation: stepBob 0.72s ease-in-out infinite; }
+    .bob-idle { animation: shopIdle 2.2s ease-in-out infinite; }
+
     @keyframes floatPop {
       0% { transform: translateY(0) scale(0.95); opacity: 0; }
       14% { transform: translateY(-4px) scale(1); opacity: 1; }
@@ -572,6 +694,27 @@
       };
     }
 
+    const SHOPKEEPER_NPC_ID = 'somsri';
+    const ROAMING_NPC_IDS = ['kamphon', 'tom', 'mint'];
+    const NPC_COLORS = {
+      somsri: 'linear-gradient(180deg, #5d9b67 0%, #3b6f44 100%)',
+      kamphon: 'linear-gradient(180deg, #55495c 0%, #312838 100%)',
+      tom: 'linear-gradient(180deg, #b86c3b 0%, #7d431e 100%)',
+      mint: 'linear-gradient(180deg, #6ba6c9 0%, #3f7596 100%)'
+    };
+
+    function rollVillageVisitors(turn) {
+      // Shopkeeper (somsri) is always stationed at her stall; roaming NPCs randomly visit each week
+      const pool = shuffle(ROAMING_NPC_IDS);
+      const count = Math.random() < 0.25 ? 3 : (Math.random() < 0.65 ? 2 : 1);
+      const chosen = pool.slice(0, count);
+      // Tycoon Kamphon always visits on season starts or the final week
+      if ((turn === 1 || turn === 13 || turn === 25 || turn === 37 || turn === MAX_TURNS) && !chosen.includes('kamphon')) {
+        chosen[0] = 'kamphon';
+      }
+      return chosen;
+    }
+
     function createRunState(meta) {
       const deckDef = STARTING_DECKS.find(d => d.id === meta.selectedDeck) || STARTING_DECKS[0];
       const stations = deckDef.stations.map(cardId => ({ uid: uid(), cardId, job: null }));
@@ -587,10 +730,11 @@
         drawPile,
         discardPile: [],
         marketStock: [],
+        villageVisitors: rollVillageVisitors(1),
         foragedThisTurn: false,
         giftedThisTurn: false,
-        activeTab: 'farm', // 'farm' | 'market' | 'village'
-        dockTab: 'hand',   // 'hand' | 'tools'
+        activeTab: 'farm', // 'farm' | 'village'
+        dockTab: 'hand',
         selectedStationUid: null,
         selectedHandUid: null,
         tradeOfferUids: [],
@@ -615,6 +759,7 @@
     let lastSavedAt = null;
     let state = loadState();
     if (!state.run.dockTab) state.run.dockTab = 'hand';
+    if (!Array.isArray(state.run.villageVisitors)) state.run.villageVisitors = rollVillageVisitors(state.run.turn || 1);
 
     function formatTime(ts) {
       if (!ts) return 'ยังไม่บันทึก';
@@ -939,6 +1084,7 @@
       r.discardPile.push(...r.hand);
       r.hand = [];
       r.turn += 1;
+      r.villageVisitors = rollVillageVisitors(r.turn);
       r.foragedThisTurn = false;
       r.giftedThisTurn = false;
       r.selectedStationUid = null;
@@ -1698,6 +1844,7 @@
       const centerBody = isFarm ? renderFarmDioramaBody() : renderVillageDioramaBody();
       const bottomDock = renderWoodenBottomDock();
       const sceneClass = isFarm ? '' : 'scene-village';
+      const showcaseMiddle = isFarm ? whispersHtml : renderVillageMiniatureStage();
 
       return `
         <div class="diorama-stage ${sceneClass} lg:grid lg:grid-cols-12">
@@ -1708,8 +1855,8 @@
           <div class="diorama-showcase ${sceneClass} lg:col-span-5 relative flex flex-col justify-between">
             <div class="hidden lg:block absolute inset-0 pointer-events-none ${season.tint}"></div>
             ${topHud}
-            <div class="px-3 min-h-[165px] sm:min-h-[225px] flex flex-col justify-center lg:justify-end lg:flex-1 lg:pb-6 relative z-10">
-              ${whispersHtml}
+            <div class="px-3 ${isFarm ? 'min-h-[165px] sm:min-h-[225px] flex flex-col justify-center lg:justify-end' : 'flex flex-col justify-end'} lg:flex-1 lg:pb-4 relative z-10">
+              ${showcaseMiddle}
             </div>
           </div>
 
@@ -1721,6 +1868,48 @@
             </main>
             ${bottomDock}
           </div>
+        </div>
+      `;
+    }
+
+    function renderVillageMiniatureStage() {
+      const r = state.run;
+      const visitors = Array.isArray(r.villageVisitors) ? r.villageVisitors : [];
+      const shopNpc = NPCS[SHOPKEEPER_NPC_ID];
+
+      const makeFigurine = (npc, opts) => `
+        <button data-open-npc="${npc.id}" style="${opts.posStyle || ''}" title="คุยกับ ${npc.name}" class="mini-figurine ${opts.strollClass || ''}">
+          <div class="mini-doll ${opts.bobClass}">
+            <div class="mini-head">${npc.avatar}</div>
+            <div class="mini-body" style="background: ${NPC_COLORS[npc.id] || '#6b4226'}"></div>
+            <div class="mini-pedestal"></div>
+          </div>
+          <div class="mini-label">${opts.tagPrefix || ''}${npc.name}</div>
+        </button>
+      `;
+
+      // Shopkeeper is ALWAYS stationed at the market stall
+      const shopkeeperFig = makeFigurine(shopNpc, {
+        posStyle: 'right: 10%; bottom: 44%;',
+        bobClass: 'bob-idle',
+        tagPrefix: '🏪 '
+      });
+
+      // Roaming villagers stroll smoothly around the village paths
+      const roamingFigs = visitors.map((npcId, idx) => {
+        const npc = NPCS[npcId];
+        if (!npc) return '';
+        return makeFigurine(npc, {
+          strollClass: `stroll-${idx % 3}`,
+          bobClass: 'bob-walk',
+          tagPrefix: '💬 '
+        });
+      }).join('');
+
+      return `
+        <div class="mini-stage my-1">
+          ${shopkeeperFig}
+          ${roamingFigs}
         </div>
       `;
     }
@@ -1787,18 +1976,23 @@
     function renderVillageDioramaBody() {
       const m = state.meta;
       const r = state.run;
+      const visitors = Array.isArray(r.villageVisitors) ? r.villageVisitors : [];
+      const presentIds = [SHOPKEEPER_NPC_ID, ...visitors];
+      const awayIds = ROAMING_NPC_IDS.filter(id => !visitors.includes(id));
 
-      const npcTiles = Object.values(NPCS).map(npc => {
-        const hearts = m.npcHearts[npc.id] || 0;
+      const npcTiles = presentIds.map(id => {
+        const npc = NPCS[id];
+        const hearts = m.npcHearts[id] || 0;
+        const isShopkeeper = id === SHOPKEEPER_NPC_ID;
         return `
-          <button data-open-npc="${npc.id}" class="planter-box rounded-2xl p-2 pt-3 text-left cursor-pointer active:scale-95 transition">
+          <button data-open-npc="${id}" class="planter-box rounded-2xl p-2 pt-3 text-left cursor-pointer active:scale-95 transition">
             <div class="wood-tag absolute -top-2.5 left-2 px-2 py-0.5 rounded-md text-xs leading-none z-10">
-              ${npc.name}
+              ${isShopkeeper ? '🏪 ' : '🚶 '}${npc.name}
             </div>
             <div class="parchment-card rounded-xl p-2.5 flex items-center gap-2.5">
               <div class="w-10 h-10 rounded-xl wood-panel flex items-center justify-center text-2xl shrink-0">${npc.avatar}</div>
               <div class="min-w-0 flex-1">
-                <div class="text-xs font-bold text-[#382213] truncate">${npc.role}</div>
+                <div class="text-xs font-bold text-[#382213] truncate">${isShopkeeper ? 'ประจำร้านตลอด' : 'ออกมาเดินสัปดาห์นี้'}</div>
                 <div class="text-xs mt-0.5 leading-none">${'❤️'.repeat(hearts)}${'🤍'.repeat(5 - hearts)}</div>
                 <div class="text-xs text-[#72543d] mt-1">💬 แตะเพื่อคุย</div>
               </div>
@@ -1808,7 +2002,7 @@
       }).join('');
 
       return `
-        <section class="pt-3 pb-1 space-y-3">
+        <section class="pt-2 pb-1 space-y-3">
           <!-- Featured Village Barter Shop Stall -->
           <button data-action="open-market" class="w-full planter-box ring-2 ring-[#f5c969]/80 rounded-2xl p-2.5 pt-3 text-left cursor-pointer active:scale-[0.99] transition">
             <div class="wood-tag absolute -top-2.5 left-3 px-2.5 py-0.5 rounded-md text-xs leading-none z-10">
@@ -1826,9 +2020,15 @@
             </div>
           </button>
 
-          <!-- Villagers Grid (Tap any NPC to open Talk & Gift Popup) -->
-          <div class="grid grid-cols-2 gap-3">
-            ${npcTiles}
+          <!-- Present Villagers This Week -->
+          <div class="space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-1.5">
+              <span class="wood-pill px-2.5 py-0.5 rounded-full text-xs font-bold">🏘️ ชาวบ้านที่อยู่ในหมู่บ้านสัปดาห์นี้ (${presentIds.length})</span>
+              ${awayIds.length > 0 ? `<span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-black/35 text-[#f0dec2]">ไม่อยู่: ${awayIds.map(id => `${NPCS[id].avatar} ${NPCS[id].name}`).join(', ')}</span>` : ''}
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              ${npcTiles}
+            </div>
           </div>
         </section>
       `;
