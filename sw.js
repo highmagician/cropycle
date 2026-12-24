@@ -2,6 +2,7 @@ const CACHE_NAME = 'cropycle-pwa-v8';
 const CORE_ASSETS = [
   './',
   './index.html',
+  './firebase-config.js',
   './manifest.webmanifest',
   './assets/diorama-farm-spring.jpg',
   './assets/diorama-bg.jpg',

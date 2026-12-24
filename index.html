@@ -12,6 +12,7 @@
   <meta name="apple-mobile-web-app-title" content="Cropycle" />
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
+  <script src="./firebase-config.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     :root {
@@ -966,13 +967,34 @@
       return { meta, run };
     }
 
-    function saveState(showFeedback = false) {
-      const now = Date.now();
+    function getDeviceId() {
+      try {
+        let id = localStorage.getItem('cropycle_device_id');
+        if (!id) { id = 'dev_' + uid() + '_' + Date.now().toString(36); localStorage.setItem('cropycle_device_id', id); }
+        return id.slice(0, 64);
+      } catch (e) { return 'dev_ephemeral'; }
+    }
+
+    function computeStateHash() {
+      const str = JSON.stringify({ meta: state.meta, run: state.run });
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return (h >>> 0).toString(36) + '_' + str.length;
+    }
+
+    function saveState(showFeedback = false, opts = {}) {
+      const now = opts.savedAt || Date.now();
       try {
         const payload = JSON.stringify({ meta: state.meta, run: state.run, savedAt: now });
         localStorage.setItem(SAVE_KEY, payload);
         storageAvailable = !isEphemeralPreview;
         lastSavedAt = now;
+        if (!opts.fromCloud && typeof cloudSync !== 'undefined') {
+          cloudSync.markDirtyAndSchedule();
+        }
         if (showFeedback) {
           toast(isEphemeralPreview ? 'บันทึกชั่วคราวแล้ว — แนะนำให้สำรอง Save Code ไว้ด้วยครับ' : `บันทึกเกมลง localStorage แล้ว (${formatTime(now)})`, 'success');
         }
@@ -997,13 +1019,201 @@
         if (!parsed || !parsed.meta || !parsed.run) return false;
         state = { meta: parsed.meta, run: parsed.run };
         migratePilesToBag(state.run);
+        if (!state.meta.questProgress) state.meta.questProgress = {};
+        if (!Array.isArray(state.meta.completedShortQuestIds)) state.meta.completedShortQuestIds = [];
         if (!state.run.dockTab) state.run.dockTab = 'hand';
+        if (!Array.isArray(state.run.villageVisitors)) state.run.villageVisitors = rollVillageVisitors(state.run.turn || 1);
+        if (!state.run.shortQuests) state.run.shortQuests = generateShortQuests(getSeasonIndex(state.run.turn || 1));
         saveState();
         return true;
       } catch (e) { return false; }
     }
 
-    window.addEventListener('beforeunload', () => saveState());
+    // =========================================================================
+    // 2B. FIREBASE AUTH + FIRESTORE QUOTA-OPTIMIZED AUTO-SYNC
+    // =========================================================================
+    const SYNC_READ_COOLDOWN_MS = 60000; // Max 1 auto-read per 60s on tab focus
+    const SYNC_WRITE_DEBOUNCE_MS = 6000; // Coalesce rapid actions into 1 write
+
+    const cloudSync = {
+      configured: Boolean(window.CROPYCLE_FIREBASE_CONFIG && window.CROPYCLE_FIREBASE_CONFIG.apiKey && window.CROPYCLE_FIREBASE_CONFIG.projectId),
+      ready: false,
+      user: null,
+      status: 'idle', // 'idle' | 'syncing' | 'synced' | 'offline' | 'error'
+      lastCloudSyncAt: null,
+      lastReadAt: 0,
+      lastSyncedHash: null,
+      dirty: false,
+      writeTimer: null,
+      sdk: null,
+      auth: null,
+      db: null,
+
+      async init() {
+        if (!this.configured || isEphemeralPreview) return;
+        try {
+          const [appMod, authMod, fsMod] = await Promise.all([
+            import('https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js'),
+            import('https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js'),
+            import('https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js')
+          ]);
+          const app = appMod.initializeApp(window.CROPYCLE_FIREBASE_CONFIG);
+          this.auth = authMod.getAuth(app);
+          this.db = fsMod.getFirestore(app);
+          this.sdk = { ...authMod, ...fsMod };
+          this.ready = true;
+
+          authMod.onAuthStateChanged(this.auth, async (user) => {
+            this.user = user || null;
+            if (user) {
+              await this.pullOrPush(true);
+            } else {
+              this.status = 'idle';
+              this.lastSyncedHash = null;
+            }
+            render();
+          });
+        } catch (err) {
+          this.status = 'error';
+          console.warn('Firebase init error:', err);
+        }
+      },
+
+      async signInGoogle() {
+        if (!this.ready || !this.sdk) {
+          toast('ยังไม่ได้ตั้งค่า Firebase Config ใน firebase-config.js', 'error');
+          return;
+        }
+        try {
+          const provider = new this.sdk.GoogleAuthProvider();
+          await this.sdk.signInWithPopup(this.auth, provider);
+          toast('เข้าสู่ระบบ Google สำเร็จ! กำลังซิงก์เซฟ...', 'success');
+        } catch (err) {
+          if (err && err.code === 'auth/unauthorized-domain') {
+            toast('กรุณาเพิ่มโดเมนนี้ใน Firebase Console → Authorized domains', 'error');
+          } else if (err && err.code !== 'auth/popup-closed-by-user') {
+            toast('เข้าสู่ระบบไม่สำเร็จ: ' + (err.code || err.message), 'error');
+          }
+        }
+      },
+
+      async signOutUser() {
+        if (!this.ready || !this.auth) return;
+        if (this.dirty) await this.pushNow(false);
+        await this.sdk.signOut(this.auth);
+        toast('ออกจากระบบแล้ว (เซฟในเครื่องยังคงอยู่)', 'info');
+      },
+
+      markDirtyAndSchedule() {
+        this.dirty = true;
+        if (!this.user || !this.ready) return;
+        clearTimeout(this.writeTimer);
+        this.writeTimer = setTimeout(() => this.pushNow(false), SYNC_WRITE_DEBOUNCE_MS);
+      },
+
+      async pullOrPush(forceRead = false) {
+        if (!this.ready || !this.user || !navigator.onLine) {
+          if (!navigator.onLine && this.user) this.status = 'offline';
+          return;
+        }
+        const now = Date.now();
+        if (!forceRead && (now - this.lastReadAt) < SYNC_READ_COOLDOWN_MS) return;
+
+        this.status = 'syncing';
+        this.lastReadAt = now;
+        try {
+          const ref = this.sdk.doc(this.db, 'users', this.user.uid, 'saves', 'cropycle');
+          const snap = await this.sdk.getDoc(ref);
+          const localAt = lastSavedAt || 0;
+
+          if (snap.exists()) {
+            const cloud = snap.data();
+            const cloudAt = Number(cloud.savedAt || 0);
+            if (cloudAt > localAt && cloud.meta && cloud.run) {
+              // Cloud is newer (played on another device!) -> Auto-pull
+              state = { meta: cloud.meta, run: cloud.run };
+              migratePilesToBag(state.run);
+              if (!state.meta.questProgress) state.meta.questProgress = {};
+              if (!Array.isArray(state.meta.completedShortQuestIds)) state.meta.completedShortQuestIds = [];
+              if (!Array.isArray(state.run.villageVisitors)) state.run.villageVisitors = rollVillageVisitors(state.run.turn || 1);
+              if (!state.run.shortQuests) state.run.shortQuests = generateShortQuests(getSeasonIndex(state.run.turn || 1));
+              saveState(false, { fromCloud: true, savedAt: cloudAt });
+              this.lastSyncedHash = computeStateHash();
+              this.dirty = false;
+              this.lastCloudSyncAt = Date.now();
+              this.status = 'synced';
+              toast('☁️ ซิงก์เซฟล่าสุดจากอีกเครื่องแล้ว!', 'success');
+              render();
+              return;
+            }
+            if (localAt > cloudAt) {
+              // Local is newer -> Push to cloud
+              await this.pushNow(true);
+              return;
+            }
+            // Equal timestamps -> 0 writes!
+            this.lastSyncedHash = computeStateHash();
+            this.dirty = false;
+            this.lastCloudSyncAt = Date.now();
+            this.status = 'synced';
+          } else {
+            // First time syncing this account -> Push local save
+            await this.pushNow(true);
+          }
+        } catch (err) {
+          this.status = 'error';
+          console.warn('Cloud sync pull error:', err);
+        }
+      },
+
+      async pushNow(force = false) {
+        if (!this.ready || !this.user || !navigator.onLine) {
+          if (!navigator.onLine && this.user) this.status = 'offline';
+          return false;
+        }
+        clearTimeout(this.writeTimer);
+        const hash = computeStateHash();
+        if (!force && hash === this.lastSyncedHash) {
+          this.dirty = false;
+          this.status = 'synced';
+          return true;
+        }
+        this.status = 'syncing';
+        try {
+          const ref = this.sdk.doc(this.db, 'users', this.user.uid, 'saves', 'cropycle');
+          const savedAt = Math.max(1, Math.floor(lastSavedAt || Date.now()));
+          await this.sdk.setDoc(ref, {
+            meta: state.meta,
+            run: state.run,
+            savedAt,
+            deviceId: getDeviceId(),
+            schemaVersion: 1
+          });
+          this.lastSyncedHash = hash;
+          this.dirty = false;
+          this.lastCloudSyncAt = Date.now();
+          this.status = 'synced';
+          return true;
+        } catch (err) {
+          this.status = 'error';
+          console.warn('Cloud sync push error:', err);
+          return false;
+        }
+      }
+    };
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        cloudSync.pullOrPush(false);
+      } else if (document.visibilityState === 'hidden') {
+        saveState(false, { fromCloud: true, savedAt: lastSavedAt || Date.now() });
+        if (cloudSync.dirty) cloudSync.pushNow(false);
+      }
+    });
+    window.addEventListener('online', () => cloudSync.pullOrPush(false));
+    window.addEventListener('beforeunload', () => {
+      if (cloudSync.dirty) cloudSync.pushNow(false);
+    });
 
     function shuffle(arr) {
       const a = [...arr];
@@ -1678,6 +1888,41 @@
 
     function showSaveModal() {
       const code = exportSaveCode();
+      const cs = cloudSync;
+      const syncStatusText =
+        !cs.configured ? 'ยังไม่ใส่ค่า Firebase Config ใน firebase-config.js' :
+        !cs.user ? 'ยังไม่ได้เข้าสู่ระบบ (ซิงก์ข้ามเครื่องเมื่อล็อกอิน Google)' :
+        cs.status === 'syncing' ? 'กำลังซิงก์ข้อมูล...' :
+        cs.status === 'offline' ? 'ออฟไลน์ (จะซิงก์เมื่อต่อเน็ต)' :
+        cs.status === 'error' ? 'ซิงก์ขัดข้อง — ลองกด Sync Now' :
+        `ซิงก์ล่าสุด: ${formatTime(cs.lastCloudSyncAt)} (ตรวจเวลาอัตโนมัติ)`;
+
+      const cloudCardHtml = !cs.configured
+        ? `
+          <div class="parchment-card rounded-2xl p-3 space-y-1.5">
+            <div class="font-bold">☁️ Cloud Sync ข้ามเครื่อง (Firebase)</div>
+            <div class="text-[#72543d] leading-relaxed">วางค่า <code>firebaseConfig</code> ในไฟล์ <code>firebase-config.js</code> แล้วเปิด Google Sign-In + Firestore เพื่อซิงก์เซฟข้ามมือถือ/คอมอัตโนมัติ</div>
+          </div>
+        `
+        : !cs.user
+        ? `
+          <div class="parchment-card rounded-2xl p-3 space-y-2">
+            <div class="font-bold">☁️ Cloud Sync ข้ามเครื่อง (Firebase)</div>
+            <div class="text-[#72543d]">ล็อกอิน Google เพื่อซิงก์เซฟข้ามมือถือและคอมอัตโนมัติ (เทียบเวลาอัปเดตล่าสุดให้อัตโนมัติ)</div>
+            <button id="cloud-signin-btn" class="w-full py-2 rounded-xl wood-btn-amber font-bold cursor-pointer">🔐 Sign in with Google</button>
+          </div>
+        `
+        : `
+          <div class="parchment-card rounded-2xl p-3 space-y-2 border-2 border-emerald-700/40">
+            <div class="flex items-center justify-between gap-2">
+              <div class="font-bold text-emerald-900 truncate">☁️ ${cs.user.displayName || cs.user.email || 'Signed In'}</div>
+              <button id="cloud-signout-btn" class="px-2 py-0.5 rounded-lg bg-black/10 text-[#59351a] font-bold cursor-pointer">ออก</button>
+            </div>
+            <div class="text-[#72543d]">${syncStatusText}</div>
+            <button id="cloud-sync-now-btn" class="w-full py-2 rounded-xl wood-btn-green font-bold cursor-pointer">☁️ ซิงก์ข้ามเครื่องทันที (Sync Now)</button>
+          </div>
+        `;
+
       const root = document.getElementById('modal-root');
       root.innerHTML = `
         <div class="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-3">
@@ -1685,11 +1930,13 @@
             <div class="p-3.5 border-b border-[#a97648]/60 flex items-center justify-between">
               <div>
                 <h3 class="font-bold text-sm">⚙️ เมนูหลัก & บันทึกเกม</h3>
-                <p class="text-xs text-[#e5caa5]">Auto-save ลง localStorage อัตโนมัติ</p>
+                <p class="text-xs text-[#e5caa5]">localStorage + Firebase Cloud Auto-Sync</p>
               </div>
               <button id="modal-close-btn" class="px-3 py-1 rounded-xl wood-pill text-xs font-bold cursor-pointer">ปิด</button>
             </div>
             <div class="p-3.5 overflow-y-auto space-y-3 text-xs">
+              ${cloudCardHtml}
+
               <div class="parchment-card rounded-2xl p-3 space-y-2">
                 <div class="flex items-center justify-between">
                   <span class="font-bold ${storageAvailable ? 'text-emerald-800' : 'text-amber-800'}">
@@ -1698,7 +1945,7 @@
                   <span class="font-mono text-[#72543d]">${formatTime(lastSavedAt)}</span>
                 </div>
                 <div class="text-[#72543d]">ปีที่ ${state.meta.cycle} · สัปดาห์ ${state.run.turn}/${MAX_TURNS} · ✨ ${state.meta.legacyPoints} Legacy</div>
-                <button id="manual-save-btn" class="w-full py-2 rounded-xl wood-btn-green font-bold cursor-pointer">💾 บันทึกทันที</button>
+                <button id="manual-save-btn" class="w-full py-2 rounded-xl wood-btn-green font-bold cursor-pointer">💾 บันทึกลงเครื่องทันที</button>
               </div>
 
               <div class="parchment-card rounded-2xl p-3 space-y-2">
@@ -1736,6 +1983,17 @@
       `;
 
       document.getElementById('modal-close-btn').onclick = closeModal;
+      const signInBtn = document.getElementById('cloud-signin-btn');
+      if (signInBtn) signInBtn.onclick = async () => { await cloudSync.signInGoogle(); showSaveModal(); };
+      const signOutBtn = document.getElementById('cloud-signout-btn');
+      if (signOutBtn) signOutBtn.onclick = async () => { await cloudSync.signOutUser(); showSaveModal(); };
+      const syncNowBtn = document.getElementById('cloud-sync-now-btn');
+      if (syncNowBtn) syncNowBtn.onclick = async () => {
+        await cloudSync.pullOrPush(true);
+        if (cloudSync.dirty) await cloudSync.pushNow(true);
+        toast('☁️ ซิงก์ข้อมูลคลาวด์เรียบร้อยแล้ว!', 'success');
+        showSaveModal();
+      };
       document.getElementById('manual-save-btn').onclick = () => { saveState(true); render(); showSaveModal(); };
       document.getElementById('download-save-btn').onclick = () => {
         const blob = new Blob([JSON.stringify({ meta: state.meta, run: state.run, savedAt: Date.now() }, null, 2)], { type: 'application/json' });
@@ -2826,6 +3084,7 @@
     }
 
     // Boot
+    cloudSync.init();
     render();
   })();
   </script>

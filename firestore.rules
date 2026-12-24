@@ -1,0 +1,111 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users/{uid}/saves
+    // Document ID: cropycle (single save document per authenticated user)
+    // Fields:
+    //   - meta: map (required, <= 50 top-level keys) - Game meta-progression
+    //       (cycle, legacyPoints, victories, bestAssetValue, npcHearts,
+    //       questProgress, completedShortQuestIds, unlockedUpgrades,
+    //       unlockedDecks, selectedDeck, etc.)
+    //   - run: map (required, <= 50 top-level keys) - Current run state
+    //       (turn, stations, tools, hand, marketStock, villageVisitors,
+    //       shortQuests, phase, etc.)
+    //   - savedAt: int (required, > 0 and <= 8640000000000000) - UTC
+    //       millisecond timestamp. Mutable on update to allow client clock
+    //       skew, manual save import, and save resets by the owner.
+    //   - deviceId: string (required, 1..64 chars) - Client device identifier
+    //   - schemaVersion: int (required, must equal 1) - Save schema version
+    //
+    // Access Patterns:
+    //   - Single-document get, create, update, and delete on
+    //     users/{uid}/saves/cropycle by the authenticated owner only.
+    //   - Collection listing (`list`) is disallowed on `users` and `saves`.
+    //   - All other collections and document paths are denied by default.
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the caller is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated caller owns the target user path
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Validate that the incoming document contains all required keys
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate that the incoming document contains only allowed keys
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate string length bounds on a field
+    function validStringLength(value, minLen, maxLen) {
+      return value is string &&
+             value.size() >= minLen &&
+             value.size() <= maxLen;
+    }
+
+    // Validate that a map does not exceed a top-level key count limit
+    function isBoundedMap(value, maxKeys) {
+      return value is map && value.keys().size() <= maxKeys;
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update)
+    // ===============================================================
+
+    function isValidSaveDocument(data) {
+      let allowedFields = ['meta', 'run', 'savedAt', 'deviceId', 'schemaVersion'];
+      return hasOnlyAllowedFields(allowedFields) &&
+             hasRequiredFields(allowedFields) &&
+             isBoundedMap(data.meta, 50) &&
+             isBoundedMap(data.run, 50) &&
+             data.savedAt is int &&
+             data.savedAt > 0 &&
+             data.savedAt <= 8640000000000000 &&
+             validStringLength(data.deviceId, 1, 64) &&
+             data.schemaVersion is int &&
+             data.schemaVersion == 1;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Disallow all access to user root documents and any other subcollections
+    match /users/{uid} {
+      allow read, write: if false;
+
+      // Single save document per authenticated user: users/{uid}/saves/cropycle
+      match /saves/cropycle {
+        allow get: if isOwner(uid);
+        allow list: if false;
+        allow create: if isOwner(uid) && isValidSaveDocument(request.resource.data);
+        allow update: if isOwner(uid) && isValidSaveDocument(request.resource.data);
+        allow delete: if isOwner(uid);
+      }
+    }
+
+    // Default deny all other paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
