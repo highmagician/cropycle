@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cropycle-pwa-v12';
+const CACHE_NAME = 'cropycle-pwa-v13';
 const CORE_ASSETS = [
   './',
   './index.html',
