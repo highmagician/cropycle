@@ -72,6 +72,78 @@
       }
     }
 
+    /* Portrait / Stacked Mobile & Tablet Playing Layout:
+       Fixed top 50dvh walkable diorama showcase (with background shifted up to align ground)
+       + bottom 50dvh scrollable workbench & pinned dock */
+    @media (max-width: 1023px) {
+      .diorama-stage.diorama-playing {
+        height: 100dvh;
+        min-height: 0;
+        max-height: 100dvh;
+        overflow: hidden;
+        background-image: none;
+        background: #3a2314;
+        padding: 0;
+      }
+      .diorama-playing .diorama-showcase {
+        flex: 0 0 50dvh;
+        height: 50dvh;
+        min-height: 0;
+        overflow: hidden;
+        background-image: var(--scene-bg, url('./assets/diorama-farm-spring.jpg'));
+        background-size: cover;
+        background-position: center 42%;
+        background-repeat: no-repeat;
+        border-bottom: 2.5px solid #9d6c40;
+        padding-top: env(safe-area-inset-top);
+        padding-left: env(safe-area-inset-left);
+        padding-right: env(safe-area-inset-right);
+      }
+      .diorama-playing .showcase-mid {
+        flex: 1 1 0%;
+        min-height: 0;
+        justify-content: flex-end;
+        padding-bottom: 4px;
+      }
+      .diorama-playing .mini-stage {
+        flex: 1 1 0%;
+        height: auto;
+        min-height: 0;
+        margin-top: 0;
+        margin-bottom: 0;
+      }
+      .diorama-playing .season-tint-mobile {
+        display: none;
+      }
+      .diorama-playing .season-tint-pane {
+        display: block;
+      }
+      .diorama-playing .wood-workbench {
+        flex: 1 1 0%;
+        min-height: 0;
+        overflow: hidden;
+        padding-bottom: env(safe-area-inset-bottom);
+        padding-left: env(safe-area-inset-left);
+        padding-right: env(safe-area-inset-right);
+        background:
+          repeating-linear-gradient(
+            135deg,
+            rgba(255, 232, 195, 0.05) 0px,
+            rgba(255, 232, 195, 0.05) 18px,
+            rgba(40, 22, 8, 0.06) 18px,
+            rgba(40, 22, 8, 0.06) 36px
+          ),
+          linear-gradient(180deg, #c69a6b 0%, #ad7f52 55%, #93673e 100%);
+      }
+      .diorama-playing .workbench-scroll {
+        flex: 1 1 0%;
+        min-height: 0;
+        overflow-y: auto;
+        justify-content: flex-start;
+        padding-top: 8px;
+      }
+    }
+
     /* Mobile Landscape (wide & short screens): 2-pane 100dvh layout, zero whole-page scroll */
     @media (orientation: landscape) and (max-height: 580px) {
       html, body {
@@ -101,6 +173,7 @@
         overflow-y: auto;
       }
       .diorama-playing .diorama-showcase {
+        flex: initial;
         height: 100dvh;
         min-height: 0;
         overflow: hidden;
@@ -108,13 +181,18 @@
         background-size: cover;
         background-position: center top;
         background-repeat: no-repeat;
+        border-bottom: none;
         border-right: 2.5px solid #9d6c40;
+        padding-top: 0;
+        padding-right: 0;
         padding-left: env(safe-area-inset-left);
       }
       .diorama-playing .wood-workbench {
         height: 100dvh;
         min-height: 0;
         overflow: hidden;
+        padding-left: 0;
+        padding-bottom: 0;
         padding-right: env(safe-area-inset-right);
         background:
           repeating-linear-gradient(
@@ -169,6 +247,7 @@
         display: none !important;
       }
       .diorama-playing .mini-stage {
+        flex: none;
         height: 145px !important;
       }
       .diorama-playing .season-tint-mobile {
@@ -443,6 +522,40 @@
       filter: drop-shadow(0 5px 5px rgba(28, 14, 4, 0.55));
     }
 
+    .mini-chibi-wrap {
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 2;
+    }
+
+    .mini-chibi {
+      height: 64px;
+      width: auto;
+      max-width: 58px;
+      object-fit: contain;
+      display: block;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    .mini-chibi-work {
+      height: 54px;
+      max-width: 50px;
+    }
+
+    .mini-shadow {
+      width: 34px;
+      height: 8px;
+      margin-top: -5px;
+      border-radius: 9999px;
+      background: radial-gradient(ellipse at center, rgba(25, 12, 3, 0.58) 0%, rgba(25, 12, 3, 0) 74%);
+      position: relative;
+      z-index: 1;
+    }
+
     .mini-head {
       width: 34px;
       height: 34px;
@@ -548,6 +661,9 @@
       border-color: #f5c969;
       box-shadow: 0 0 10px rgba(245, 201, 105, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.9);
     }
+    .player-avatar .mini-chibi {
+      filter: drop-shadow(0 0 6px rgba(245, 201, 105, 0.75)) drop-shadow(0 4px 4px rgba(28, 14, 4, 0.45));
+    }
     .player-avatar .mini-label {
       background: linear-gradient(180deg, #ffe799 0%, #f0b949 100%);
       border-color: #7d4f28;
@@ -593,6 +709,60 @@
 
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Interactive Spotlight Story Tutorial Overlay */
+    @keyframes tutPulse {
+      0%, 100% {
+        box-shadow: 0 0 0 3px rgba(245, 201, 105, 0.45), 0 0 20px rgba(245, 201, 105, 0.9);
+      }
+      50% {
+        box-shadow: 0 0 0 7px rgba(245, 201, 105, 0.2), 0 0 28px rgba(255, 224, 138, 1);
+      }
+    }
+    @keyframes tutPointerBounce {
+      0%, 100% { transform: translate(-50%, 0); }
+      50% { transform: translate(-50%, -6px); }
+    }
+    @keyframes tutCardIn {
+      from { opacity: 0; transform: translate(-50%, 8px) scale(0.98); }
+      to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    }
+    .tut-backdrop-panel {
+      position: fixed;
+      z-index: 65;
+      background: rgba(18, 10, 4, 0.58);
+      backdrop-filter: blur(2.5px);
+      -webkit-backdrop-filter: blur(2.5px);
+      pointer-events: auto;
+      transition: top 0.18s ease, left 0.18s ease, width 0.18s ease, height 0.18s ease;
+    }
+    .tut-spotlight-ring {
+      position: fixed;
+      z-index: 66;
+      pointer-events: none;
+      border-radius: 16px;
+      border: 2.5px solid #ffe49e;
+      animation: tutPulse 1.45s ease-in-out infinite;
+      transition: top 0.18s ease, left 0.18s ease, width 0.18s ease, height 0.18s ease;
+    }
+    .tut-pointer {
+      position: fixed;
+      z-index: 67;
+      pointer-events: none;
+      font-size: 24px;
+      line-height: 1;
+      filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.75));
+      animation: tutPointerBounce 0.95s ease-in-out infinite;
+    }
+    .tut-story-card {
+      position: fixed;
+      z-index: 68;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(410px, calc(100vw - 24px));
+      pointer-events: auto;
+      animation: tutCardIn 0.22s ease-out both;
+    }
   </style>
 </head>
 <body>
@@ -600,6 +770,7 @@
   <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none w-[90%] max-w-[390px]"></div>
   <div id="modal-root"></div>
   <div id="item-info-root"></div>
+  <div id="tutorial-overlay"></div>
 
   <script>
   (() => {
@@ -1181,6 +1352,23 @@
       mint:    './assets/banner-npc-mint.jpg'
     };
 
+    const NPC_CHIBIS = {
+      player:  './assets/chibi-player.png',
+      grandpa: './assets/chibi-grandpa.png',
+      somsri:  './assets/chibi-somsri.png',
+      kamphon: './assets/chibi-kamphon.png',
+      tom:     './assets/chibi-tom.png',
+      mint:    './assets/chibi-mint.png'
+    };
+
+    function renderNpcFaceIcon(npcId, sizeClass = 'w-5 h-5') {
+      const src = NPC_PORTRAITS[npcId];
+      const npc = NPCS[npcId];
+      const alt = npc ? npcName(npc) : npcId;
+      if (!src) return npc ? npc.avatar : '';
+      return `<img src="${src}" alt="${alt}" class="${sizeClass} rounded-full object-cover object-top inline-block align-middle border border-[#c89862] shadow-xs shrink-0" />`;
+    }
+
     function rollVillageVisitors(turn) {
       if (getActiveFestival(turn)) return [...ROAMING_NPC_IDS];
       const pool = shuffle(ROAMING_NPC_IDS);
@@ -1258,11 +1446,14 @@
     function startTutorial(fromSettings = false) {
       const r = state.run;
       if (r.phase !== 'playing') return;
+      // Always switch to Farm scene to begin Step 1
+      r.activeTab = 'farm';
+      if (typeof clearTradeSelection === 'function') clearTradeSelection();
       // Ensure wheat_seed is available in market stock
       if (!r.marketStock.some(m => m.id === 'wheat_seed')) {
         r.marketStock.unshift({ id: 'wheat_seed', stockTag: 'เมล็ด' });
       }
-      // Ensure player can forage in Step 1 and will have at least 2 sell value after foraging
+      // Ensure player can forage in Step 1 and will have at least 1 sell value after foraging
       if (r.foragedThisTurn) r.foragedThisTurn = false;
       const totalSell = r.hand.reduce((sum, c) => sum + getSellValue(c.cardId, getCardQuality(c)), 0);
       if (totalSell + getSellValue('wild_herb', 'normal') < getBuyValue('wheat_seed')) {
@@ -1272,21 +1463,28 @@
       r.tutorialStep = 0;
       if (fromSettings) closeModal();
       saveState();
-      toast('🎓 เริ่ม Tutorial ฝึกแลกซื้อและปลูกข้าวสาลีแล้ว!', 'info');
       render();
+    }
+
+    function clearTutorialSpotlight() {
+      const overlay = document.getElementById('tutorial-overlay');
+      if (overlay) overlay.innerHTML = '';
+      tutActiveTarget = null;
     }
 
     function skipTutorial() {
       state.run.tutorialStep = null;
       state.meta.tutorialDone = true;
+      clearTutorialSpotlight();
       saveState();
-      toast('ข้าม Tutorial แล้ว — สามารถเปิดเล่นซ้ำได้ตลอดเวลาที่ ⚙️ เมนูหลัก', 'info');
+      toast(L('ข้าม Tutorial แล้ว — สามารถเปิดเล่นซ้ำได้ตลอดเวลาที่ ⚙️ เมนูหลัก', 'Tutorial skipped — replay anytime in ⚙️ Settings'), 'info');
       render();
     }
 
     function completeTutorial() {
       state.run.tutorialStep = null;
       state.meta.tutorialDone = true;
+      clearTutorialSpotlight();
       const firstTime = !state.meta.tutorialRewardClaimed;
       const rewardText = L(
         'คุณเรียนรู้การเก็บของป่า แลกเปลี่ยน ปลูกพืช ผ่านสัปดาห์ และเก็บเกี่ยวครบแล้ว!',
@@ -1315,28 +1513,350 @@
       render();
     }
 
-    function renderTutorialBanner() {
-      const stepIdx = state.run.tutorialStep;
-      if (stepIdx === null || stepIdx === undefined || !TUTORIAL_STEPS[stepIdx]) return '';
-      const step = TUTORIAL_STEPS[stepIdx];
-      const langToggleHtml = stepIdx === 0 ? `
+    let tutActiveTarget = null;
+    let tutRafId = null;
+
+    function findVisibleEl(selector) {
+      const list = document.querySelectorAll(selector);
+      for (const el of list) {
+        const rect = el.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) return el;
+      }
+      return null;
+    }
+
+    function getTutorialStepSpec() {
+      const r = state.run;
+      const stepIdx = r.tutorialStep;
+      if (stepIdx === null || stepIdx === undefined || !TUTORIAL_STEPS[stepIdx]) return null;
+
+      const modalRoot = document.getElementById('modal-root');
+      const hasModal = modalRoot && modalRoot.innerHTML.trim().length > 0;
+      const isMarketOpen = hasModal && !!document.getElementById('market-modal-scroll');
+      const isRecipeOpen = hasModal && !!modalRoot.querySelector('[data-modal-recipe]');
+      // Pause spotlight while unrelated modals (intro story, settings, bag, NPC chat) are open
+      if (hasModal && !isMarketOpen && !isRecipeOpen) return null;
+
+      if (stepIdx === 0) {
+        if (r.activeTab !== 'farm') {
+          return {
+            stepNum: 1, totalSteps: 6, npcId: 'grandpa',
+            npcNameTh: 'คุณปู่', npcNameEn: 'Grandpa',
+            storyTh: '“มากับปู่ก่อนนะหลาน กลับไปเริ่มต้นกันที่ **ที่นา** ของเรากันเถอะ!”',
+            storyEn: '“Come with me, kiddo — let’s start back at our **Farm**!”',
+            hintTh: 'แตะเพื่อกลับไปที่นา', hintEn: 'Tap to go to the Farm',
+            findTarget: () => findVisibleEl('[data-tab="farm"]')
+          };
+        }
+        return {
+          stepNum: 1, totalSteps: 6, npcId: 'grandpa',
+          npcNameTh: 'คุณปู่', npcNameEn: 'Grandpa',
+          storyTh: '“ยินดีต้อนรับกลับบ้านนะหลาน! ที่นาของเราเพิ่งเริ่มต้น ยังไม่มีเมล็ดพันธุ์เลย... ลองเก็บ **🌿 สมุนไพรป่า** ริมรั้วก่อนสิ เก็บฟรีได้ทุกสัปดาห์ เอาไปแลกเมล็ดในหมู่บ้านได้นะ!”',
+          storyEn: '“Welcome home, kiddo! Our farm is starting fresh with no seeds yet... Try foraging a free **🌿 Wild Herb** along the fence — you can barter it for seeds in town!”',
+          hintTh: 'แตะ 🌿 เก็บสมุนไพรป่า', hintEn: 'Tap 🌿 to forage Herb',
+          showLangToggle: true,
+          findTarget: () => findVisibleEl('[data-action="forage"]')
+        };
+      }
+
+      if (stepIdx === 1) {
+        return {
+          stepNum: 2, totalSteps: 6, npcId: 'grandpa',
+          npcNameTh: 'คุณปู่', npcNameEn: 'Grandpa',
+          storyTh: '“เก่งมากหลาน ได้สมุนไพรป่ามาแล้ว! ป้าสมศรีที่ร้านค้าในหมู่บ้านรับแลกของป่าเป็นเมล็ดพันธุ์อยู่นะ ลองเดินไป **หมู่บ้าน** กันเถอะ”',
+          storyEn: '“Nice find! Auntie Somsri at the village shop trades herbs for seeds. Let’s head over to the **Village**!”',
+          hintTh: 'แตะปุ่ม หมู่บ้าน เพื่อเปลี่ยนฉาก', hintEn: 'Tap Village to switch scenes',
+          findTarget: () => findVisibleEl('[data-tab="village"]')
+        };
+      }
+
+      if (stepIdx === 2) {
+        if (isMarketOpen) {
+          const totals = computeTradeTotals();
+          const wheatIdx = r.marketStock.findIndex(m => m.id === 'wheat_seed');
+          const hasWheatInCart = wheatIdx >= 0 && (tradeCartQty[wheatIdx] || 0) > 0;
+          const wheatCost = getBuyValue('wheat_seed');
+          if (totals.offerSum < wheatCost) {
+            return {
+              stepNum: 3, totalSteps: 6, npcId: 'somsri',
+              npcNameTh: 'ป้าสมศรี', npcNameEn: 'Auntie Somsri',
+              storyTh: '“ร้านป้าใช้ระบบแลกของกันจ้ะ ลองกดปุ่ม **+** ที่ **🌿 สมุนไพรป่า** เพื่อวางของที่จะนำมาแลกก่อนนะ (ได้ 1 แต้ม)”',
+              storyEn: '“We barter here, dear! Tap **+** on **🌿 Wild Herb** to offer it for trade first (worth 1 pt).”',
+              hintTh: 'กด + เพื่อวางสมุนไพรป่าแลกเปลี่ยน', hintEn: 'Tap + to offer Wild Herb',
+              findTarget: () => findVisibleEl('[data-offer-card="wild_herb"]:not([disabled])') || findVisibleEl('[data-offer-inc]:not([disabled])')
+            };
+          }
+          if (!hasWheatInCart) {
+            return {
+              stepNum: 3, totalSteps: 6, npcId: 'somsri',
+              npcNameTh: 'ป้าสมศรี', npcNameEn: 'Auntie Somsri',
+              storyTh: '“เยี่ยมเลยจ้ะ! ทีนี้กดปุ่ม **+** ที่ **🌾 เมล็ดข้าวสาลี** เพื่อหยิบใส่ตะกร้าแลกเปลี่ยนได้เลย”',
+              storyEn: '“Wonderful! Now tap **+** on **🌾 Wheat Seed** to add it to your basket.”',
+              hintTh: 'กด + เพื่อเลือกซื้อเมล็ดข้าวสาลี', hintEn: 'Tap + to select Wheat Seed',
+              findTarget: () => findVisibleEl('[data-cart-card="wheat_seed"]:not([disabled])')
+            };
+          }
+          return {
+            stepNum: 3, totalSteps: 6, npcId: 'somsri',
+            npcNameTh: 'ป้าสมศรี', npcNameEn: 'Auntie Somsri',
+            storyTh: '“แต้มแลกเปลี่ยนพอดีกันเป๊ะเลย! กดปุ่ม **🤝 แลกเปลี่ยน** เพื่อรับเมล็ดข้าวสาลีกลับไปปลูกได้เลยจ้ะ”',
+            storyEn: '“The trade values match! Tap **🤝 Barter** to take your Wheat Seed home!”',
+            hintTh: 'กด 🤝 แลกเปลี่ยน เพื่อยืนยัน', hintEn: 'Tap 🤝 Barter to confirm',
+            findTarget: () => findVisibleEl('#modal-confirm-trade')
+          };
+        }
+        if (r.activeTab !== 'village') {
+          return {
+            stepNum: 3, totalSteps: 6, npcId: 'grandpa',
+            npcNameTh: 'คุณปู่', npcNameEn: 'Grandpa',
+            storyTh: '“ไปที่ **หมู่บ้าน** ก่อนนะหลาน ป้าสมศรีรออยู่ที่ร้านค้าแล้ว”',
+            storyEn: '“Head to the **Village** first — Auntie Somsri is waiting at her shop!”',
+            hintTh: 'แตะปุ่ม หมู่บ้าน', hintEn: 'Tap Village',
+            findTarget: () => findVisibleEl('[data-tab="village"]')
+          };
+        }
+        return {
+          stepNum: 3, totalSteps: 6, npcId: 'somsri',
+          npcNameTh: 'ป้าสมศรี', npcNameEn: 'Auntie Somsri',
+          storyTh: '“อ้าว หลานคุณปู่มาแล้วเหรอจ๊ะ! เข้ามาดูใน **🏪 ร้านค้าหมู่บ้าน** ของป้าก่อนสิ ป้าเตรียมเมล็ดข้าวสาลีดีๆ ไว้ให้แลกเลยนะ”',
+          storyEn: '“Well hello, Grandpa’s grandkid! Step into my **🏪 Village Barter Shop** — I’ve got fresh Wheat Seeds ready to trade!”',
+          hintTh: 'แตะเปิดร้านแลกเปลี่ยน (Barter Shop)', hintEn: 'Tap to open Barter Shop',
+          findTarget: () => findVisibleEl('[data-action="open-market"]')
+        };
+      }
+
+      if (stepIdx === 3) {
+        if (isRecipeOpen) {
+          return {
+            stepNum: 4, totalSteps: 6, npcId: 'grandpa',
+            npcNameTh: 'คุณปู่', npcNameEn: 'Grandpa',
+            storyTh: '“เลือกปลูก **🌾 ข้าวสาลี** เลยหลาน ข้าวสาลีโตง่าย ทนทุกฤดู แค่ 2 สัปดาห์ก็ได้เก็บเกี่ยวแล้ว!”',
+            storyEn: '“Plant **🌾 Wheat** right here! It grows in every season and ripens in just 2 weeks!”',
+            hintTh: 'กดวางลงผลิต ข้าวสาลี', hintEn: 'Tap to plant Wheat',
+            findTarget: () => findVisibleEl('[data-modal-recipe="grow_wheat"]')
+          };
+        }
+        if (r.activeTab !== 'farm') {
+          return {
+            stepNum: 4, totalSteps: 6, npcId: 'grandpa',
+            npcNameTh: 'คุณปู่', npcNameEn: 'Grandpa',
+            storyTh: '“ได้เมล็ดข้าวสาลีจากป้าสมศรีแล้ว! กลับไปที่ **🏡 ที่นา** ของเรากันเถอะ จะได้รีบลงดินปลูกกัน”',
+            storyEn: '“Got the Wheat Seed from Auntie Somsri! Let’s head back to the **🏡 Farm** and plant it.”',
+            hintTh: 'แตะปุ่ม กลับที่นา', hintEn: 'Tap To Farm',
+            findTarget: () => findVisibleEl('[data-tab="farm"]')
+          };
+        }
+        const emptyPlot = findVisibleEl('[data-station-empty="1"]');
+        if (emptyPlot) {
+          return {
+            stepNum: 4, totalSteps: 6, npcId: 'grandpa',
+            npcNameTh: 'คุณปู่', npcNameEn: 'Grandpa',
+            storyTh: '“เห็นกระบะ **แปลงปลูก** ที่ว่างอยู่ไหมหลาน? แตะที่แปลงว่างเพื่อลงเมล็ดข้าวสาลีได้เลย”',
+            storyEn: '“See that empty **Farm Plot**? Tap it to plant your Wheat Seed!”',
+            hintTh: 'แตะที่กระบะ แปลงปลูก ที่ว่าง', hintEn: 'Tap an empty Farm Plot',
+            findTarget: () => findVisibleEl('[data-station-empty="1"]')
+          };
+        }
+        return {
+          stepNum: 4, totalSteps: 6, npcId: 'grandpa',
+          npcNameTh: 'คุณปู่', npcNameEn: 'Grandpa',
+          storyTh: '“ตอนนี้แปลงปลูกเต็มหมดเลยหลาน ลองกด **⏭️ จบสัปดาห์** รอให้พืชเดิมโตก่อนนะ”',
+          storyEn: '“All plots are busy right now — tap **⏭️ End Week** to let a plot finish first!”',
+          hintTh: 'กด ⏭️ จบสัปดาห์', hintEn: 'Tap ⏭️ End Week',
+          findTarget: () => findVisibleEl('[data-action="end-turn"]')
+        };
+      }
+
+      if (stepIdx === 4) {
+        return {
+          stepNum: 5, totalSteps: 6, npcId: 'mint',
+          npcNameTh: 'มิ้นท์', npcNameEn: 'Mint',
+          storyTh: '“ว้าว ลงเมล็ดข้าวสาลีแล้วเหรอ! พืชต้องใช้เวลาเติบโตนะ ลองกดปุ่ม **⏭️ จบสัปดาห์** เพื่อให้เวลา ⏳ นับถอยหลังจนข้าวสาลีออกรวงสุกเต็มแปลงเลย!”',
+          storyEn: '“Ooh, you planted Wheat! Crops need time to grow — tap **⏭️ End Week** to advance the ⏳ timer until your golden Wheat ripens!”',
+          hintTh: 'กดปุ่ม ⏭️ จบสัปดาห์ เพื่อผ่านเวลา', hintEn: 'Tap ⏭️ End Week to advance time',
+          findTarget: () => findVisibleEl('[data-action="end-turn"]')
+        };
+      }
+
+      if (stepIdx === 5) {
+        if (r.activeTab !== 'farm') {
+          return {
+            stepNum: 6, totalSteps: 6, npcId: 'grandpa',
+            npcNameTh: 'คุณปู่', npcNameEn: 'Grandpa',
+            storyTh: '“ข้าวสาลีที่นาสุกแล้วนะหลาน! รีบกลับไปที่ **🏡 ที่นา** เพื่อเก็บเกี่ยวกันเถอะ”',
+            storyEn: '“Your Wheat is ripe back at the farm! Head back to **🏡 Farm** to harvest it!”',
+            hintTh: 'แตะปุ่ม กลับที่นา', hintEn: 'Tap To Farm',
+            findTarget: () => findVisibleEl('[data-tab="farm"]')
+          };
+        }
+        return {
+          stepNum: 6, totalSteps: 6, npcId: 'grandpa',
+          npcNameTh: 'คุณปู่', npcNameEn: 'Grandpa',
+          storyTh: '“ดูสิหลาน ข้าวสาลีออกรวงเหลืองอร่ามพร้อมเก็บแล้ว! แตะปุ่ม **🧺 เก็บ!** เพื่อเก็บเกี่ยวผลผลิตแรกของเรากันเลย ปู่มีของขวัญเล็กๆ น้อยๆ ให้ด้วยนะ!”',
+          storyEn: '“Look at that — golden Wheat ready to harvest! Tap **🧺 Harvest!** to gather your first crop, and I’ve got a little gift for you too!”',
+          hintTh: 'แตะปุ่ม 🧺 เก็บ! บนแปลงข้าวสาลี', hintEn: 'Tap 🧺 Harvest! on the Wheat plot',
+          findTarget: () => findVisibleEl('[data-collect]')
+        };
+      }
+
+      return null;
+    }
+
+    function positionTutorialSpotlight() {
+      const overlay = document.getElementById('tutorial-overlay');
+      if (!overlay || !tutActiveTarget || !document.body.contains(tutActiveTarget)) return;
+      const rect = tutActiveTarget.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const pad = 6;
+      const top = Math.max(0, rect.top - pad);
+      const left = Math.max(0, rect.left - pad);
+      const right = Math.min(vw, rect.right + pad);
+      const bottom = Math.min(vh, rect.bottom + pad);
+      const holeW = Math.max(0, right - left);
+      const holeH = Math.max(0, bottom - top);
+
+      const bgTop = overlay.querySelector('#tut-bg-top');
+      const bgBottom = overlay.querySelector('#tut-bg-bottom');
+      const bgLeft = overlay.querySelector('#tut-bg-left');
+      const bgRight = overlay.querySelector('#tut-bg-right');
+      const ring = overlay.querySelector('#tut-ring');
+      const pointer = overlay.querySelector('#tut-pointer');
+      const card = overlay.querySelector('#tut-story-card');
+
+      if (bgTop) { bgTop.style.top = '0px'; bgTop.style.left = '0px'; bgTop.style.width = `${vw}px`; bgTop.style.height = `${top}px`; }
+      if (bgBottom) { bgBottom.style.top = `${bottom}px`; bgBottom.style.left = '0px'; bgBottom.style.width = `${vw}px`; bgBottom.style.height = `${Math.max(0, vh - bottom)}px`; }
+      if (bgLeft) { bgLeft.style.top = `${top}px`; bgLeft.style.left = '0px'; bgLeft.style.width = `${left}px`; bgLeft.style.height = `${holeH}px`; }
+      if (bgRight) { bgRight.style.top = `${top}px`; bgRight.style.left = `${right}px`; bgRight.style.width = `${Math.max(0, vw - right)}px`; bgRight.style.height = `${holeH}px`; }
+
+      if (ring) {
+        ring.style.top = `${top}px`;
+        ring.style.left = `${left}px`;
+        ring.style.width = `${holeW}px`;
+        ring.style.height = `${holeH}px`;
+      }
+
+      const spaceAbove = top;
+      const spaceBelow = vh - bottom;
+      const placeCardAbove = spaceAbove >= spaceBelow;
+
+      if (pointer) {
+        const cx = Math.max(24, Math.min(vw - 24, left + holeW / 2));
+        pointer.style.left = `${cx}px`;
+        if (placeCardAbove && top >= 34) {
+          pointer.textContent = '👇';
+          pointer.style.top = `${top - 30}px`;
+        } else {
+          pointer.textContent = '👆';
+          pointer.style.top = `${Math.min(vh - 30, bottom + 6)}px`;
+        }
+      }
+
+      if (card) {
+        const cardH = card.offsetHeight || 160;
+        const margin = 12;
+        if (placeCardAbove) {
+          const desiredBottom = vh - top + 36;
+          const maxBottom = vh - margin - cardH;
+          const finalBottom = Math.max(margin, Math.min(maxBottom, desiredBottom));
+          card.style.top = 'auto';
+          card.style.bottom = `${finalBottom}px`;
+        } else {
+          const desiredTop = bottom + 36;
+          const maxTop = vh - margin - cardH;
+          const finalTop = Math.max(margin, Math.min(maxTop, desiredTop));
+          card.style.bottom = 'auto';
+          card.style.top = `${finalTop}px`;
+        }
+      }
+    }
+
+    function formatStoryMarkup(text) {
+      return text.replace(/\*\*(.+?)\*\*/g, '<span class="text-[#7c2d12] font-extrabold">$1</span>');
+    }
+
+    function syncTutorialSpotlight() {
+      const overlay = document.getElementById('tutorial-overlay');
+      if (!overlay) return;
+      if (state.run.phase !== 'playing') { clearTutorialSpotlight(); return; }
+
+      const spec = getTutorialStepSpec();
+      if (!spec) { clearTutorialSpotlight(); return; }
+
+      const target = spec.findTarget();
+      if (!target) { clearTutorialSpotlight(); return; }
+
+      // Ensure target is visible inside its scroll container before measuring
+      if (target.closest('#market-modal-scroll, .workbench-scroll')) {
+        try { target.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'nearest' }); } catch (e) {}
+      }
+
+      tutActiveTarget = target;
+      const portraitUrl = NPC_PORTRAITS[spec.npcId] || NPC_PORTRAITS.grandpa;
+      const npcTitle = isEn() ? spec.npcNameEn : spec.npcNameTh;
+      const storyHtml = formatStoryMarkup(isEn() ? spec.storyEn : spec.storyTh);
+      const hintText = isEn() ? spec.hintEn : spec.hintTh;
+      const langToggleHtml = spec.showLangToggle ? `
         <div class="shrink-0 flex items-center rounded-lg bg-black/35 p-0.5 border border-[#f5c969]/40">
-          <button data-set-lang="th" class="px-1.5 py-0.5 rounded-md text-[11px] font-bold cursor-pointer ${!isEn() ? 'bg-[#f5c969] text-[#3a1f0b]' : 'text-[#e5caa5]'}">TH</button>
-          <button data-set-lang="en" class="px-1.5 py-0.5 rounded-md text-[11px] font-bold cursor-pointer ${isEn() ? 'bg-[#f5c969] text-[#3a1f0b]' : 'text-[#e5caa5]'}">EN</button>
+          <button id="tut-lang-th" class="px-1.5 py-0.5 rounded-md text-[11px] font-bold cursor-pointer ${!isEn() ? 'bg-[#f5c969] text-[#3a1f0b]' : 'text-[#e5caa5]'}">TH</button>
+          <button id="tut-lang-en" class="px-1.5 py-0.5 rounded-md text-[11px] font-bold cursor-pointer ${isEn() ? 'bg-[#f5c969] text-[#3a1f0b]' : 'text-[#e5caa5]'}">EN</button>
         </div>
       ` : '';
-      return `
-        <div class="mx-2.5 sm:mx-3 mt-1.5 px-3 py-2 rounded-2xl wood-panel wood-panel-gold flex items-center justify-between gap-2 relative z-20">
-          <div class="text-xs font-bold text-[#ffebb8] leading-snug">
-            🎓 ${isEn() ? step.en : step.th}
+
+      overlay.innerHTML = `
+        <div id="tut-bg-top" class="tut-backdrop-panel"></div>
+        <div id="tut-bg-bottom" class="tut-backdrop-panel"></div>
+        <div id="tut-bg-left" class="tut-backdrop-panel"></div>
+        <div id="tut-bg-right" class="tut-backdrop-panel"></div>
+        <div id="tut-ring" class="tut-spotlight-ring"></div>
+        <div id="tut-pointer" class="tut-pointer">👇</div>
+        <div id="tut-story-card" class="tut-story-card wood-panel wood-panel-gold rounded-3xl p-3 space-y-2.5 shadow-2xl">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-12 h-12 rounded-2xl border-2 border-[#f5c969] overflow-hidden parchment-card shrink-0 shadow-md">
+                <img src="${portraitUrl}" alt="${npcTitle}" class="w-full h-full object-cover" />
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="font-bold text-sm text-[#fff3dc] truncate">${npcTitle}</span>
+                  <span class="px-2 py-0.5 rounded-full bg-black/35 border border-[#f5c969]/50 text-[11px] font-mono font-bold text-[#f7d98b] shrink-0">${spec.stepNum}/${spec.totalSteps}</span>
+                </div>
+                <div class="text-[11px] text-[#f5d59c] font-semibold truncate">✨ ${hintText}</div>
+              </div>
+            </div>
+            <div class="shrink-0 flex items-center gap-1.5">
+              ${langToggleHtml}
+              <button id="tut-skip-btn" class="px-2.5 py-1 rounded-xl bg-black/40 border border-[#a97648]/70 text-[#f3dec0] text-xs font-bold cursor-pointer hover:bg-black/60">${L('ข้าม', 'Skip')}</button>
+            </div>
           </div>
-          <div class="shrink-0 flex items-center gap-1.5">
-            ${langToggleHtml}
-            <button data-action="skip-tutorial" class="px-2 py-1 rounded-lg bg-black/35 text-[#e5caa5] text-xs font-bold cursor-pointer hover:bg-black/55">${L('ข้าม', 'Skip')}</button>
+          <div class="parchment-card font-story rounded-2xl px-3 py-2.5 text-xs sm:text-sm leading-relaxed text-[#382213] font-semibold">
+            ${storyHtml}
           </div>
         </div>
       `;
+
+      const skipBtn = document.getElementById('tut-skip-btn');
+      if (skipBtn) skipBtn.onclick = skipTutorial;
+      const thBtn = document.getElementById('tut-lang-th');
+      const enBtn = document.getElementById('tut-lang-en');
+      if (thBtn) thBtn.onclick = () => setLanguage('th');
+      if (enBtn) enBtn.onclick = () => setLanguage('en');
+
+      positionTutorialSpotlight();
+      requestAnimationFrame(() => positionTutorialSpotlight());
     }
+
+    function scheduleTutorialReposition() {
+      if (!tutActiveTarget) return;
+      if (tutRafId) cancelAnimationFrame(tutRafId);
+      tutRafId = requestAnimationFrame(() => {
+        tutRafId = null;
+        positionTutorialSpotlight();
+      });
+    }
+    window.addEventListener('scroll', scheduleTutorialReposition, true);
 
     function formatTime(ts) {
       if (!ts) return 'ยังไม่บันทึก';
@@ -1998,7 +2518,7 @@
       saveState();
       const npc = NPCS[step.npcId];
       showStoryModal(
-        npc.avatar,
+        NPC_PORTRAITS[npc.id] || npc.avatar,
         `${chain.icon} ${step.title} — สำเร็จ!`,
         `${step.doneText}${nextHint}`,
         `ความสนิท: ${heartNotes.join(' · ')}\n🎁 ${rewardNote}`
@@ -2027,7 +2547,7 @@
       const hearts = state.meta.npcHearts[npcId] || 0;
       saveState();
       showStoryModal(
-        npc.avatar,
+        NPC_PORTRAITS[npc.id] || npc.avatar,
         `✅ ${sq.title} — สำเร็จ!`,
         npc.dialogues[Math.min(npc.dialogues.length - 1, hearts)],
         `${heartLine}\n🎁 ${rewardNote}`
@@ -2168,9 +2688,13 @@
       setTimeout(() => el.remove(), 2900);
     }
 
-    function closeModal() { document.getElementById('modal-root').innerHTML = ''; }
+    function closeModal() {
+      document.getElementById('modal-root').innerHTML = '';
+      syncTutorialSpotlight();
+    }
 
     function showStoryModal(avatar, title, body, footerNote = '', opts = {}) {
+      clearTutorialSpotlight();
       const root = document.getElementById('modal-root');
       const langSwitchHtml = opts.showLangSwitch ? `
         <div class="shrink-0 flex items-center rounded-lg bg-black/35 p-0.5 border border-[#f5c969]/40">
@@ -2178,12 +2702,16 @@
           <button id="story-lang-en" class="px-2 py-0.5 rounded-md text-xs font-bold cursor-pointer ${isEn() ? 'bg-[#f5c969] text-[#3a1f0b]' : 'text-[#e5caa5]'}">EN</button>
         </div>
       ` : '';
+      const avatarIsImg = typeof avatar === 'string' && (avatar.startsWith('./') || avatar.startsWith('http'));
+      const avatarBoxHtml = avatarIsImg
+        ? `<div class="w-12 h-12 rounded-2xl border-2 border-[#f5c969] overflow-hidden parchment-card shrink-0 shadow"><img src="${avatar}" alt="" class="w-full h-full object-cover object-top" /></div>`
+        : `<div class="w-12 h-12 rounded-2xl parchment-card flex items-center justify-center text-2xl shrink-0">${avatar}</div>`;
       root.innerHTML = `
         <div class="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4">
           <div class="wood-panel rounded-3xl max-w-[390px] w-full p-4 space-y-3">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-3 min-w-0">
-                <div class="w-12 h-12 rounded-2xl parchment-card flex items-center justify-center text-2xl shrink-0">${avatar}</div>
+                ${avatarBoxHtml}
                 <div class="min-w-0">
                   <h3 class="font-bold text-sm text-[#fff6e5] truncate">${title}</h3>
                   <p class="text-xs text-[#e5caa5]">${L('เรื่องราวแห่งหุบเขา Cropycle', 'Tales of Cropycle Valley')}</p>
@@ -2274,6 +2802,7 @@
       root.querySelectorAll('[data-modal-recipe]').forEach(btn => {
         btn.onclick = () => startProduction(stationUid, btn.dataset.modalRecipe);
       });
+      syncTutorialSpotlight();
     }
 
     function showRecipeBookModal() {
@@ -2584,7 +3113,7 @@
                     const h = m.npcHearts[npc.id] || 0;
                     return `
                       <div class="flex items-center justify-between gap-1 px-2 py-1.5 rounded-xl bg-white/65 border border-[#d6b78d]">
-                        <span class="truncate font-semibold text-[#382213]">${npc.avatar} ${npc.name}</span>
+                        <span class="truncate font-semibold text-[#382213] flex items-center gap-1.5">${renderNpcFaceIcon(npc.id, 'w-5 h-5')} <span class="truncate">${npc.name}</span></span>
                         <div class="flex items-center gap-1 shrink-0">
                           <button data-dbg-heart-dec="${npc.id}" ${h <= 0 ? 'disabled' : ''} class="w-6 h-6 rounded-md font-bold ${h > 0 ? 'wood-pill cursor-pointer' : 'bg-black/10 text-[#9b846b] cursor-not-allowed'}">−</button>
                           <span class="font-mono font-bold text-rose-700 w-5 text-center">♥${h}</span>
@@ -2877,7 +3406,7 @@
                             <div class="flex items-center justify-between gap-1 pt-0.5">
                               <button data-offer-dec="${st.key}" ${qty <= 0 ? 'disabled' : ''} class="w-7 h-7 rounded-lg font-bold text-sm flex items-center justify-center ${qty > 0 ? 'wood-pill cursor-pointer' : 'bg-black/25 text-[#8a6d52] cursor-not-allowed'}">−</button>
                               <span class="font-mono text-xs font-bold ${qty > 0 ? 'text-emerald-300' : 'text-[#d6ba95]'}">${qty}/${st.count}</span>
-                              <button data-offer-inc="${st.key}" data-offer-max="${st.count}" ${qty >= st.count ? 'disabled' : ''} class="w-7 h-7 rounded-lg font-bold text-sm flex items-center justify-center ${qty < st.count ? 'wood-btn-amber cursor-pointer' : 'bg-black/25 text-[#8a6d52] cursor-not-allowed'}">+</button>
+                              <button data-offer-inc="${st.key}" data-offer-card="${st.cardId}" data-offer-max="${st.count}" ${qty >= st.count ? 'disabled' : ''} class="w-7 h-7 rounded-lg font-bold text-sm flex items-center justify-center ${qty < st.count ? 'wood-btn-amber cursor-pointer' : 'bg-black/25 text-[#8a6d52] cursor-not-allowed'}">+</button>
                             </div>
                           </div>
                         `;
@@ -2910,7 +3439,7 @@
                         <div class="flex items-center justify-between gap-1 pt-0.5">
                           <button data-cart-dec="${idx}" ${qty <= 0 ? 'disabled' : ''} class="w-7 h-7 rounded-lg font-bold text-sm flex items-center justify-center ${qty > 0 ? 'wood-pill cursor-pointer' : 'bg-black/15 text-[#9b846b] cursor-not-allowed'}">−</button>
                           <span class="font-mono text-xs font-bold ${qty > 0 ? 'text-[#f7d98b]' : 'text-[#72543d]'}">${qty}</span>
-                          <button data-cart-inc="${idx}" data-cart-max="${maxBuy}" ${qty >= maxBuy ? 'disabled' : ''} class="w-7 h-7 rounded-lg font-bold text-sm flex items-center justify-center ${qty < maxBuy ? 'wood-btn-green cursor-pointer' : 'bg-black/15 text-[#9b846b] cursor-not-allowed'}">+</button>
+                          <button data-cart-inc="${idx}" data-cart-card="${m.id}" data-cart-max="${maxBuy}" ${qty >= maxBuy ? 'disabled' : ''} class="w-7 h-7 rounded-lg font-bold text-sm flex items-center justify-center ${qty < maxBuy ? 'wood-btn-green cursor-pointer' : 'bg-black/15 text-[#9b846b] cursor-not-allowed'}">+</button>
                         </div>
                       </div>
                     `;
@@ -2978,6 +3507,7 @@
         if (tutorialAdvanced) closeModal();
         else showMarketModal();
       };
+      syncTutorialSpotlight();
     }
 
     function showNpcModal(npcId) {
@@ -3112,7 +3642,7 @@
               ? `<div class="text-emerald-900 font-semibold">ปลดล็อกเรื่องราวและรางวัลของสายภารกิจนี้ครบทั้งหมดแล้ว!</div>`
               : `
                 <div class="font-bold text-[#59351a]">${cur.title}</div>
-                <div class="text-[#72543d]">ไปพบ: <b>${NPCS[cur.npcId].avatar} ${NPCS[cur.npcId].name}</b> · ต้องการ: ${cur.reqs.map(rq => `${CARDS[rq.id].icon} ${CARDS[rq.id].th} ×${rq.qty}`).join(' + ')}</div>
+                <div class="text-[#72543d]">ไปพบ: <b class="inline-flex items-center gap-1 align-middle">${renderNpcFaceIcon(cur.npcId, 'w-5 h-5')} ${NPCS[cur.npcId].name}</b> · ต้องการ: ${cur.reqs.map(rq => `${CARDS[rq.id].icon} ${CARDS[rq.id].th} ×${rq.qty}`).join(' + ')}</div>
                 <div class="text-emerald-900 font-semibold">🎁 ${cur.reward.label}</div>
               `
             }
@@ -3125,9 +3655,14 @@
         const isFirst = !state.meta.completedShortQuestIds.includes(sq.id);
         return `
           <div class="parchment-card rounded-xl p-2.5 flex items-center justify-between gap-2 text-xs">
-            <div class="min-w-0">
-              <div class="font-bold">${npc.avatar} ${npc.name}: ${sq.title}</div>
-              <div class="text-[#72543d]">ต้องการ: ${sq.reqs.map(rq => `${CARDS[rq.id].icon}${CARDS[rq.id].th}×${rq.qty}`).join(' + ')} · 🎁 ${sq.reward.label}</div>
+            <div class="flex items-center gap-2 min-w-0">
+              <div class="w-9 h-9 rounded-xl border border-[#c89862] overflow-hidden parchment-card shrink-0 shadow-xs">
+                <img src="${NPC_PORTRAITS[npcId]}" alt="${npc.name}" class="w-full h-full object-cover object-top" />
+              </div>
+              <div class="min-w-0">
+                <div class="font-bold truncate">${npc.name}: ${sq.title}</div>
+                <div class="text-[#72543d]">ต้องการ: ${sq.reqs.map(rq => `${CARDS[rq.id].icon}${CARDS[rq.id].th}×${rq.qty}`).join(' + ')} · 🎁 ${sq.reward.label}</div>
+              </div>
             </div>
             <span class="shrink-0 px-2 py-0.5 rounded-lg font-bold ${sq.completed ? 'bg-emerald-700/15 text-emerald-900' : 'bg-amber-800/15 text-amber-900'}">
               ${sq.completed ? '✓ ส่งแล้ว' : (isFirst ? '+1❤️' : 'วนซ้ำ')}
@@ -3416,7 +3951,6 @@
           <!-- Right Workbench Pane (Desktop & Mobile Landscape: Herringbone Table | Portrait: Lower Area + Bottom Bar) -->
           <div class="wood-workbench lg:col-span-7 flex-1 flex flex-col justify-between min-w-0 relative z-20">
             ${desktopSceneTabs}
-            ${renderTutorialBanner()}
             <main class="workbench-scroll flex-1 flex flex-col justify-end lg:justify-start px-3 sm:px-4 pb-2.5 lg:overflow-y-auto">
               ${centerBody}
             </main>
@@ -3514,9 +4048,11 @@
       return `
         <div id="${id}" style="${posStyle}" class="mini-figurine player-avatar ${extraClass}">
           <div class="mini-doll bob-idle" data-player-doll>
-            <div class="mini-head">🧑‍🌾<span data-player-badge class="hidden absolute -top-2.5 -right-2 text-sm drop-shadow"></span></div>
-            <div class="mini-body" style="background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%)"></div>
-            <div class="mini-pedestal"></div>
+            <div class="mini-chibi-wrap">
+              <img src="${NPC_CHIBIS.player}" alt="${L('คุณ', 'You')}" class="mini-chibi" />
+              <span data-player-badge class="hidden absolute -top-2 -right-1.5 text-sm drop-shadow"></span>
+            </div>
+            <div class="mini-shadow"></div>
           </div>
           <div class="mini-label" data-player-label>${L('คุณ', 'You')}</div>
         </div>
@@ -3528,11 +4064,13 @@
         <div class="mini-stage my-1">
           <button data-open-grandpa="1" title="${L('ฟังคำแนะนำประจำสัปดาห์จากคุณปู่', 'Listen to Grandpa’s weekly tip')}" class="mini-figurine stroll-grandpa">
             <div class="mini-doll bob-walk">
-              <div class="mini-head">👴<span class="absolute -top-2.5 -right-2 text-xs px-1 rounded-full bg-amber-300 text-[#382213] border border-[#6b4226] shadow">💬</span></div>
-              <div class="mini-body" style="background: linear-gradient(180deg, #8b6f4e 0%, #5b432a 100%)"></div>
-              <div class="mini-pedestal"></div>
+              <div class="mini-chibi-wrap">
+                <img src="${NPC_CHIBIS.grandpa}" alt="${L('คุณปู่', 'Grandpa')}" class="mini-chibi" />
+                <span class="absolute -top-1.5 -right-1.5 text-xs px-1 rounded-full bg-amber-300 text-[#382213] border border-[#6b4226] shadow">💬</span>
+              </div>
+              <div class="mini-shadow"></div>
             </div>
-            <div class="mini-label">👴 ${L('คุณปู่', 'Grandpa')}</div>
+            <div class="mini-label">${L('คุณปู่', 'Grandpa')}</div>
           </button>
           ${renderPlayerFigurineHtml('player-farm-avatar', 'left: 72%; bottom: 8%;')}
         </div>
@@ -3548,17 +4086,19 @@
         const { chainSteps, shortQuest } = getNpcActiveQuests(npcId);
         const anyReady = chainSteps.some(q => q.ready) || (shortQuest && shortQuest.ready);
         const anyActive = chainSteps.length > 0 || !!shortQuest;
-        if (anyReady) return '<span class="absolute -top-2.5 -right-2 text-sm drop-shadow animate-bounce">⭐</span>';
-        if (anyActive) return '<span class="absolute -top-2.5 -right-2 text-xs px-1 rounded-full bg-amber-400 text-[#382213] font-black border border-[#6b4226] shadow">!</span>';
+        if (anyReady) return '<span class="absolute -top-2 -right-1.5 text-sm drop-shadow animate-bounce">⭐</span>';
+        if (anyActive) return '<span class="absolute -top-1.5 -right-1.5 text-xs px-1 rounded-full bg-amber-400 text-[#382213] font-black border border-[#6b4226] shadow">!</span>';
         return '';
       };
 
       const makeFigurine = (npc, opts) => `
         <button data-open-npc="${npc.id}" style="${opts.posStyle || ''}" title="${L(`คุยกับ ${npc.name}`, `Talk to ${npcName(npc)}`)}" class="mini-figurine ${opts.strollClass || ''}">
           <div class="mini-doll ${opts.bobClass}">
-            <div class="mini-head">${npc.avatar}${questBadgeFor(npc.id)}</div>
-            <div class="mini-body" style="background: ${NPC_COLORS[npc.id] || '#6b4226'}"></div>
-            <div class="mini-pedestal"></div>
+            <div class="mini-chibi-wrap">
+              <img src="${NPC_CHIBIS[npc.id] || NPC_CHIBIS.player}" alt="${npcName(npc)}" class="mini-chibi" />
+              ${questBadgeFor(npc.id)}
+            </div>
+            <div class="mini-shadow"></div>
           </div>
           <div class="mini-label">${opts.tagPrefix || ''}${npcName(npc)}</div>
         </button>
@@ -3628,7 +4168,7 @@
         }
 
         return `
-          <div data-station="${st.uid}" class="planter-box rounded-2xl p-2 pt-3 cursor-pointer ${isReady ? 'ring-2 ring-[#f5c969]' : ''}">
+          <div data-station="${st.uid}" data-station-empty="${!job && st.cardId === 'farm_plot' ? '1' : '0'}" class="planter-box rounded-2xl p-2 pt-3 cursor-pointer ${isReady ? 'ring-2 ring-[#f5c969]' : ''}">
             <div class="wood-tag absolute -top-2.5 left-2 px-2 py-0.5 rounded-md text-xs leading-none z-10">
               ${cardName(def)}
             </div>
@@ -3644,10 +4184,12 @@
           <div id="farm-station-grid" class="relative grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-3">
             ${plantersHtml}
             <div id="player-work-avatar" class="player-work-avatar player-avatar opacity-0" style="left: 8px; top: 8px;">
-              <div class="mini-doll bob-idle" data-work-doll style="transform: scale(0.84);">
-                <div class="mini-head">🧑‍🌾<span data-work-badge class="hidden absolute -top-2.5 -right-2 text-sm drop-shadow"></span></div>
-                <div class="mini-body" style="background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%)"></div>
-                <div class="mini-pedestal"></div>
+              <div class="mini-doll bob-idle" data-work-doll>
+                <div class="mini-chibi-wrap">
+                  <img src="${NPC_CHIBIS.player}" alt="${L('คุณ', 'You')}" class="mini-chibi mini-chibi-work" />
+                  <span data-work-badge class="hidden absolute -top-2 -right-1.5 text-sm drop-shadow"></span>
+                </div>
+                <div class="mini-shadow"></div>
               </div>
               <div class="mini-label text-[10px]" data-work-label>${L('กำลังทำงาน', 'Working')}</div>
             </div>
@@ -3667,13 +4209,17 @@
         const npc = NPCS[id];
         const hearts = m.npcHearts[id] || 0;
         const isShopkeeper = id === SHOPKEEPER_NPC_ID;
+        const portraitSrc = NPC_PORTRAITS[id];
         return `
           <button data-open-npc="${id}" class="planter-box rounded-2xl p-2 pt-3 text-left cursor-pointer active:scale-95 transition">
-            <div class="wood-tag absolute -top-2.5 left-2 px-2 py-0.5 rounded-md text-xs leading-none z-10">
-              ${isShopkeeper ? '🏪 ' : '🚶 '}${npcName(npc)}
+            <div class="wood-tag absolute -top-2.5 left-2 px-2 py-0.5 rounded-md text-xs leading-none z-10 flex items-center gap-1">
+              ${renderNpcFaceIcon(id, 'w-3.5 h-3.5')}
+              <span>${npcName(npc)}</span>
             </div>
-            <div class="parchment-card rounded-xl p-2.5 flex items-center gap-2.5">
-              <div class="w-10 h-10 rounded-xl wood-panel flex items-center justify-center text-2xl shrink-0">${npc.avatar}</div>
+            <div class="parchment-card rounded-xl p-2 flex items-center gap-2.5">
+              <div class="w-12 h-12 rounded-xl border-2 border-[#c89862] overflow-hidden parchment-card shrink-0 shadow-sm">
+                ${portraitSrc ? `<img src="${portraitSrc}" alt="${npcName(npc)}" class="w-full h-full object-cover object-top" />` : `<div class="w-full h-full wood-panel flex items-center justify-center text-2xl">${npc.avatar}</div>`}
+              </div>
               <div class="min-w-0 flex-1">
                 <div class="text-xs font-bold text-[#382213] truncate">${isShopkeeper ? L('ประจำร้านตลอด', 'Always at shop') : L('ออกมาเดินสัปดาห์นี้', 'Visiting this week')}</div>
                 <div class="text-xs mt-0.5 leading-none">${'❤️'.repeat(hearts)}${'🤍'.repeat(5 - hearts)}</div>
@@ -3693,7 +4239,9 @@
             </div>
             <div class="parchment-card rounded-xl p-3 flex items-center justify-between gap-3">
               <div class="flex items-center gap-3 min-w-0">
-                <div class="w-12 h-12 rounded-2xl wood-panel wood-panel-gold flex items-center justify-center text-2xl shrink-0">🏪</div>
+                <div class="w-12 h-12 rounded-2xl border-2 border-[#f5c969] overflow-hidden parchment-card shrink-0 shadow-sm">
+                  <img src="${NPC_PORTRAITS.somsri}" alt="${L('ป้าสมศรี', 'Auntie Somsri')}" class="w-full h-full object-cover object-top" />
+                </div>
                 <div class="min-w-0">
                   <div class="font-bold text-sm text-[#382213]">${L('เปิดร้านแลกเปลี่ยน (Barter Shop)', 'Open Barter Shop')}</div>
                   <div class="text-xs text-[#72543d] truncate">${L(`ซื้อเมล็ดพันธุ์ เครื่องจักร และทักษะ · มีสินค้า ${r.marketStock.length} รายการ`, `Trade for seeds, stations & skills · ${r.marketStock.length} items`)}</div>
@@ -3707,7 +4255,7 @@
           <div class="space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-1.5">
               <span class="wood-pill px-2.5 py-0.5 rounded-full text-xs font-bold">🏘️ ${L(`ชาวบ้านที่อยู่ในหมู่บ้านสัปดาห์นี้ (${presentIds.length})`, `Villagers in town this week (${presentIds.length})`)}</span>
-              ${awayIds.length > 0 ? `<span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-black/35 text-[#f0dec2]">${L('ไม่อยู่', 'Away')}: ${awayIds.map(id => `${NPCS[id].avatar} ${npcName(NPCS[id])}`).join(', ')}</span>` : ''}
+              ${awayIds.length > 0 ? `<span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-black/35 text-[#f0dec2] inline-flex items-center gap-1.5 flex-wrap"><span>${L('ไม่อยู่', 'Away')}:</span> ${awayIds.map(id => `<span class="inline-flex items-center gap-1">${renderNpcFaceIcon(id, 'w-4 h-4')}<span>${npcName(NPCS[id])}</span></span>`).join('')}</span>` : ''}
             </div>
             <div class="grid grid-cols-2 gap-3">
               ${npcTiles}
@@ -3852,15 +4400,15 @@
         state.run.seenIntro = true;
         saveState();
         const openIntroModal = () => showStoryModal(
-          '🎩',
+          NPC_PORTRAITS.kamphon,
           L('มรดกที่นาเก่าและหนี้ของคุณปู่', 'Grandpa’s Farm & Inherited Debt'),
           L(
             'คุณเดินทางกลับมารับช่วงต่อบ้านไม้และที่นาเก่าของคุณปู่ แต่ยังไม่ทันได้พัก เสี่ยกำพลก็เดินเข้ามาพร้อมสัญญาหนี้!\n\n“ปู่เอ็งติดหนี้ข้าไว้ 120 แต้ม! ข้าให้เวลา 1 ปีเต็ม (48 สัปดาห์ / 4 ฤดู) สร้างฟาร์ม ผลิตสินค้า และแลกเปลี่ยนของให้ได้ทรัพย์สินมากที่สุด ครบปีเมื่อไหร่ข้าจะมาคิดบัญชี!”',
             'You returned to inherit your Grandpa’s cozy cottage and farm — but Mr. Kamphon immediately arrives with a debt contract!\n\n“Your grandpa owed me 120 pts! You have 1 full year (48 weeks / 4 seasons) to grow crops, craft goods, and barter for assets. When the year ends, I’ll be back to settle the account!”'
           ),
           L(
-            'เคล็ดลับ: ทำตามแถบ Tutorial สีทองด้านบน เริ่มจากกด "🌿 เก็บของป่า" เพื่อรับรางวัล 🌾 ข้าวสาลี ×2!',
-            'Tip: Follow the golden Tutorial bar at the top — start by tapping "🌿 Forage" to earn 🌾 Wheat ×2!'
+            'เคล็ดลับ: คุณปู่และชาวบ้านจะคอยแนะนำทีละขั้นตอนเพื่อช่วยคุณเริ่มต้นฟาร์มและรับรางวัล 🌾 ข้าวสาลี ×2!',
+            'Tip: Grandpa and the villagers will guide you step-by-step to start your farm and earn 🌾 Wheat ×2!'
           ),
           { showLangSwitch: true, onLangChange: openIntroModal }
         );
@@ -3883,11 +4431,18 @@
       const bgEl = (showcaseBg && showcaseBg !== 'none') ? showcase : (outerStage || stage);
       const bgRect = bgEl.getBoundingClientRect();
 
-      // Diorama backgrounds are 756x1344 rendered with background-size: cover; background-position: center top
+      // Diorama backgrounds are 756x1344 rendered with background-size: cover
       const scale = Math.max(bgRect.width / 756, bgRect.height / 1344);
       const renderedImgH = 1344 * scale;
-      const horizonRatio = state.run.activeTab === 'farm' ? 0.49 : 0.42;
-      const groundTopViewportY = bgRect.top + renderedImgH * horizonRatio;
+      const bgPosYRaw = (getComputedStyle(bgEl).backgroundPositionY || '0%').trim();
+      let bgOffsetY = 0;
+      if (bgPosYRaw.endsWith('%')) {
+        bgOffsetY = (bgRect.height - renderedImgH) * ((parseFloat(bgPosYRaw) || 0) / 100);
+      } else {
+        bgOffsetY = parseFloat(bgPosYRaw) || 0;
+      }
+      const horizonRatio = state.run.activeTab === 'farm' ? 0.52 : 0.42;
+      const groundTopViewportY = bgRect.top + bgOffsetY + renderedImgH * horizonRatio;
 
       const minLeft = 4;
       const maxLeft = Math.max(4, stageRect.width - avW - 4);
@@ -4181,11 +4736,13 @@
 
       syncStageAvatarPosition();
       if (state.run.activeTab === 'farm') syncWorkAvatarPosition();
+      syncTutorialSpotlight();
     }
 
     window.addEventListener('resize', () => {
       syncStageAvatarPosition();
       if (state.run.activeTab === 'farm') syncWorkAvatarPosition();
+      syncTutorialSpotlight();
     });
 
     // =========================================================================
