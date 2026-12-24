@@ -1293,6 +1293,290 @@
       document.getElementById('reset-save-btn').onclick = resetAllProgress;
     }
 
+    function showMarketModal() {
+      const r = state.run;
+      const offerSum = r.hand.filter(c => r.tradeOfferUids.includes(c.uid)).reduce((s, c) => s + getSellValue(c.cardId), 0);
+      const cartSum = r.tradeCartIndices.map(i => r.marketStock[i]).filter(Boolean).reduce((s, m) => s + getBuyValue(m.id), 0);
+      const canTrade = r.tradeCartIndices.length > 0 && offerSum >= cartSum;
+
+      const root = document.getElementById('modal-root');
+      root.innerHTML = `
+        <div class="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-2 sm:p-4">
+          <div class="wood-panel rounded-3xl max-w-lg w-full max-h-[88dvh] flex flex-col">
+            <div class="p-3.5 border-b border-[#a97648]/60 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="text-2xl">🏪</span>
+                <div>
+                  <h3 class="font-bold text-sm sm:text-base">ร้านค้าหมู่บ้าน (Barter Shop)</h3>
+                  <p class="text-xs text-[#e5caa5]">รวม Sell Value ในกระเป๋า ≥ Buy Value ของร้านเพื่อแลก</p>
+                </div>
+              </div>
+              <button id="modal-close-btn" class="px-3 py-1 rounded-xl wood-pill text-xs font-bold cursor-pointer">ปิด</button>
+            </div>
+
+            <div class="p-3 border-b border-[#a97648]/50 bg-black/20 flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs font-mono flex items-center gap-3">
+                <span>เสนอขาย: <b class="${offerSum >= cartSum && cartSum > 0 ? 'text-emerald-300' : 'text-[#f7d98b]'}">${offerSum}</b></span>
+                <span>ราคาซื้อ: <b class="text-[#f7d98b]">${cartSum}</b></span>
+              </div>
+              <button id="modal-confirm-trade" ${canTrade ? '' : 'disabled'} class="px-4 py-1.5 rounded-xl text-xs font-bold ${canTrade ? 'wood-btn-green cursor-pointer' : 'wood-slot text-[#a98b6c] cursor-not-allowed'}">
+                🤝 ยืนยันแลกเปลี่ยน
+              </button>
+            </div>
+
+            <div class="p-3 overflow-y-auto space-y-3">
+              <div class="space-y-1.5">
+                <div class="text-xs font-bold text-[#ffebb8]">1. เลือกการ์ดในมือที่จะขาย (Sell Value)</div>
+                ${r.hand.length === 0
+                  ? `<div class="parchment-card rounded-xl p-3 text-center text-xs text-[#72543d]">ไม่มีการ์ดในมือ</div>`
+                  : `<div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+                      ${r.hand.map(c => {
+                        const def = CARDS[c.cardId];
+                        const sel = r.tradeOfferUids.includes(c.uid);
+                        return `
+                          <button data-modal-offer="${c.uid}" class="shrink-0 w-[84px] p-2 rounded-xl text-center transition cursor-pointer ${sel ? 'wood-slot-active' : 'wood-slot'}">
+                            <div class="text-2xl">${def.icon}</div>
+                            <div class="text-xs font-bold truncate mt-0.5 text-[#fff6e5]">${def.th}</div>
+                            <div class="text-xs font-mono text-[#f7d98b]">Sell ${getSellValue(c.cardId)}</div>
+                          </button>
+                        `;
+                      }).join('')}
+                    </div>`
+                }
+              </div>
+
+              <div class="space-y-1.5">
+                <div class="text-xs font-bold text-[#ffebb8]">2. เลือกสินค้าในร้านที่จะซื้อ (Buy Value)</div>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  ${r.marketStock.map((m, idx) => {
+                    const def = CARDS[m.id];
+                    const sel = r.tradeCartIndices.includes(idx);
+                    return `
+                      <button data-modal-cart="${idx}" class="text-left p-2.5 rounded-xl transition cursor-pointer ${sel ? 'wood-slot-active' : 'parchment-card'}">
+                        <div class="flex items-center justify-between gap-1">
+                          <span class="text-xl">${def.icon}</span>
+                          <span class="px-1.5 py-0.5 rounded-md wood-pill text-xs font-mono">Buy ${getBuyValue(m.id)}</span>
+                        </div>
+                        <div class="font-bold text-xs mt-1 ${sel ? 'text-[#fff6e5]' : 'text-[#382213]'}">${def.th}</div>
+                        <div class="text-xs ${sel ? 'text-[#e5caa5]' : 'text-[#72543d]'}">${m.stockTag}</div>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('modal-close-btn').onclick = () => {
+        state.run.tradeOfferUids = [];
+        state.run.tradeCartIndices = [];
+        closeModal();
+      };
+      root.querySelectorAll('[data-modal-offer]').forEach(btn => {
+        btn.onclick = () => {
+          const id = btn.dataset.modalOffer;
+          const idx = state.run.tradeOfferUids.indexOf(id);
+          if (idx >= 0) state.run.tradeOfferUids.splice(idx, 1);
+          else state.run.tradeOfferUids.push(id);
+          showMarketModal();
+        };
+      });
+      root.querySelectorAll('[data-modal-cart]').forEach(btn => {
+        btn.onclick = () => {
+          const i = Number(btn.dataset.modalCart);
+          const idx = state.run.tradeCartIndices.indexOf(i);
+          if (idx >= 0) state.run.tradeCartIndices.splice(idx, 1);
+          else state.run.tradeCartIndices.push(i);
+          showMarketModal();
+        };
+      });
+      document.getElementById('modal-confirm-trade').onclick = () => {
+        executeBarterTrade();
+        showMarketModal();
+      };
+    }
+
+    function showNpcModal(npcId) {
+      const npc = NPCS[npcId];
+      if (!npc) return;
+      const r = state.run;
+      const hearts = state.meta.npcHearts[npcId] || 0;
+      const favNames = npc.favItems.map(id => `${CARDS[id].icon} ${CARDS[id].th}`).join(', ');
+
+      const root = document.getElementById('modal-root');
+      root.innerHTML = `
+        <div class="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-2 sm:p-4">
+          <div class="wood-panel rounded-3xl max-w-md w-full max-h-[86dvh] flex flex-col">
+            <div class="p-3.5 border-b border-[#a97648]/60 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <div class="w-12 h-12 rounded-2xl parchment-card flex items-center justify-center text-3xl shrink-0">${npc.avatar}</div>
+                <div>
+                  <h3 class="font-bold text-base text-[#fff6e5]">${npc.name}</h3>
+                  <p class="text-xs text-[#e5caa5]">${npc.role}</p>
+                  <div class="text-xs mt-0.5">${'❤️'.repeat(hearts)}${'🤍'.repeat(5 - hearts)}</div>
+                </div>
+              </div>
+              <button id="modal-close-btn" class="px-3 py-1 rounded-xl wood-pill text-xs font-bold cursor-pointer">ปิด</button>
+            </div>
+
+            <div class="p-3.5 overflow-y-auto space-y-3 text-xs">
+              <div class="parchment-card rounded-2xl p-3 text-xs sm:text-sm leading-relaxed">
+                ${npc.dialogues[Math.min(npc.dialogues.length - 1, hearts)]}
+              </div>
+
+              <div class="parchment-card rounded-2xl p-3 space-y-1">
+                <div class="text-[#72543d]"><b>🎁 ของโปรด (+2♥):</b> ${favNames}</div>
+                <div class="text-emerald-900 font-semibold">✨ ${npc.perkText}</div>
+              </div>
+
+              <div class="space-y-2">
+                <div class="font-bold text-[#ffebb8]">🎁 เลือกของขวัญจากกระเป๋า (1 ครั้ง/สัปดาห์ · ❤️ คงอยู่ข้ามรอบ)</div>
+                ${r.giftedThisTurn
+                  ? `<div class="wood-slot rounded-xl p-2.5 text-center text-[#d6ba95]">สัปดาห์นี้มอบของขวัญให้ชาวบ้านไปแล้ว รอสัปดาห์หน้านะ!</div>`
+                  : r.hand.length === 0
+                  ? `<div class="wood-slot rounded-xl p-2.5 text-center text-[#d6ba95]">ไม่มีการ์ดในมือสำหรับมอบเป็นของขวัญ</div>`
+                  : `
+                    <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+                      ${r.hand.map(c => {
+                        const def = CARDS[c.cardId];
+                        const sel = r.giftCardUid === c.uid;
+                        return `
+                          <button data-modal-gift-card="${c.uid}" class="shrink-0 px-2.5 py-2 rounded-xl text-xs font-bold cursor-pointer ${sel ? 'wood-btn-amber' : 'wood-slot text-[#fff6e5]'}">
+                            ${def.icon} ${def.th}
+                          </button>
+                        `;
+                      }).join('')}
+                    </div>
+                    <button id="modal-send-gift" ${r.giftCardUid ? '' : 'disabled'} class="w-full py-2.5 rounded-xl text-xs sm:text-sm font-bold ${r.giftCardUid ? 'wood-btn-green cursor-pointer' : 'wood-slot text-[#a98b6c] cursor-not-allowed'}">
+                      ${r.giftCardUid ? '🎁 มอบของขวัญให้ ' + npc.name : 'แตะเลือกการ์ดด้านบนก่อนมอบของขวัญ'}
+                    </button>
+                  `
+                }
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('modal-close-btn').onclick = () => {
+        state.run.giftCardUid = null;
+        closeModal();
+      };
+      root.querySelectorAll('[data-modal-gift-card]').forEach(btn => {
+        btn.onclick = () => {
+          const id = btn.dataset.modalGiftCard;
+          state.run.giftCardUid = state.run.giftCardUid === id ? null : id;
+          showNpcModal(npcId);
+        };
+      });
+      const sendBtn = document.getElementById('modal-send-gift');
+      if (sendBtn) sendBtn.onclick = () => giftToNpc(npcId);
+    }
+
+    function showBagModal(tab = 'hand') {
+      const r = state.run;
+      const root = document.getElementById('modal-root');
+
+      let bodyHtml = '';
+      if (tab === 'hand') {
+        bodyHtml = r.hand.length === 0
+          ? `<div class="parchment-card rounded-2xl p-5 text-center text-xs text-[#72543d]">ไม่มีการ์ดเหลือในมือ — กด <b>จบสัปดาห์</b> เพื่อจั่วการ์ดใหม่ หรือกด 🌿 เก็บของป่า</div>`
+          : `<div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              ${r.hand.map(c => {
+                const def = CARDS[c.cardId];
+                return `
+                  <div class="parchment-card rounded-2xl p-2.5 flex flex-col justify-between gap-1.5">
+                    <div class="flex items-start justify-between gap-1">
+                      <span class="text-2xl">${def.icon}</span>
+                      <span class="px-1.5 py-0.5 rounded-md wood-pill font-mono text-xs">Sell ${getSellValue(c.cardId)}</span>
+                    </div>
+                    <div>
+                      <div class="font-bold text-xs">${def.th}</div>
+                      <div class="text-xs text-[#72543d]">${def.name}</div>
+                    </div>
+                    <div class="text-xs text-[#72543d] leading-snug">${def.desc}</div>
+                  </div>
+                `;
+              }).join('')}
+            </div>`;
+      } else if (tab === 'tools') {
+        bodyHtml = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          ${r.tools.map(tid => {
+            const t = CARDS[tid];
+            return `
+              <div class="parchment-card rounded-2xl p-3 flex items-start gap-2.5">
+                <div class="w-10 h-10 rounded-xl wood-panel flex items-center justify-center text-xl shrink-0">${t.icon}</div>
+                <div class="min-w-0">
+                  <div class="font-bold text-xs sm:text-sm">${t.th} (${t.name})</div>
+                  <div class="text-xs text-[#72543d] mt-0.5">${t.desc}</div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>`;
+      } else {
+        const summarize = (pile) => {
+          const map = {};
+          pile.forEach(c => { map[c.cardId] = (map[c.cardId] || 0) + 1; });
+          const entries = Object.entries(map);
+          if (entries.length === 0) return `<div class="text-xs text-[#72543d]">ว่างเปล่า</div>`;
+          return `<div class="flex flex-wrap gap-1.5">${entries.map(([id, qty]) =>
+            `<span class="px-2 py-1 rounded-lg bg-white/75 border border-[#c6a172] text-xs font-bold">${CARDS[id].icon} ${CARDS[id].th} ×${qty}</span>`
+          ).join('')}</div>`;
+        };
+        bodyHtml = `
+          <div class="space-y-2.5">
+            <div class="parchment-card rounded-2xl p-3 space-y-2">
+              <div class="font-bold text-xs sm:text-sm">🃏 กองจั่ว (Draw Pile: ${r.drawPile.length} ใบ)</div>
+              ${summarize(r.drawPile)}
+            </div>
+            <div class="parchment-card rounded-2xl p-3 space-y-2">
+              <div class="font-bold text-xs sm:text-sm">♻️ กองทิ้ง (Discard Pile: ${r.discardPile.length} ใบ)</div>
+              ${summarize(r.discardPile)}
+            </div>
+          </div>
+        `;
+      }
+
+      root.innerHTML = `
+        <div class="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-2 sm:p-4">
+          <div class="wood-panel rounded-3xl max-w-lg w-full max-h-[86dvh] flex flex-col">
+            <div class="p-3.5 border-b border-[#a97648]/60 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="text-2xl">🎒</span>
+                <div>
+                  <h3 class="font-bold text-sm sm:text-base">กระเป๋าของฉัน (Bag & Deck)</h3>
+                  <p class="text-xs text-[#e5caa5]">การ์ดในมือ ${r.hand.length} · กองจั่ว ${r.drawPile.length} · กองทิ้ง ${r.discardPile.length}</p>
+                </div>
+              </div>
+              <button id="modal-close-btn" class="px-3 py-1 rounded-xl wood-pill text-xs font-bold cursor-pointer">ปิด</button>
+            </div>
+
+            <div class="px-3 pt-2.5 pb-1 flex gap-1.5 overflow-x-auto no-scrollbar">
+              ${[
+                { id: 'hand', label: `🃏 การ์ดในมือ (${r.hand.length})` },
+                { id: 'tools', label: `🧰 ทักษะ (${r.tools.length})` },
+                { id: 'deck', label: `📚 กองการ์ด (${r.drawPile.length + r.discardPile.length})` }
+              ].map(t => `
+                <button data-bag-tab="${t.id}" class="px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 cursor-pointer ${tab === t.id ? 'wood-btn-amber' : 'wood-slot text-[#e5caa5]'}">
+                  ${t.label}
+                </button>
+              `).join('')}
+            </div>
+
+            <div class="p-3 overflow-y-auto">${bodyHtml}</div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('modal-close-btn').onclick = closeModal;
+      root.querySelectorAll('[data-bag-tab]').forEach(btn => {
+        btn.onclick = () => showBagModal(btn.dataset.bagTab);
+      });
+    }
+
     // =========================================================================
     // 6. DIORAMA MINIATURE UI RENDERING
     // =========================================================================
@@ -1323,17 +1607,18 @@
 
     function renderPlayingView() {
       const r = state.run;
+      if (r.activeTab !== 'farm' && r.activeTab !== 'village') r.activeTab = 'village';
       const m = state.meta;
       const season = getSeason(r.turn);
-      const weekInSeason = getWeekInSeason(r.turn);
       const weeksLeft = getWeeksUntilNextSeason(r.turn);
       const assets = getTotalAssetValue();
       const debt = getDebtTarget(m);
       const pct = Math.min(100, Math.round((assets.total / debt) * 100));
 
-      const nextSceneLabel = r.activeTab === 'farm' ? 'ตลาด/หมู่บ้าน' : r.activeTab === 'market' ? 'หมู่บ้าน NPC' : 'กลับฟาร์ม';
-      const nextSceneIcon = r.activeTab === 'farm' ? '🏘️' : r.activeTab === 'market' ? '💬' : '🏡';
-      const nextSceneTarget = r.activeTab === 'farm' ? 'market' : r.activeTab === 'market' ? 'village' : 'farm';
+      const isFarm = r.activeTab === 'farm';
+      const nextSceneLabel = isFarm ? 'หมู่บ้าน' : 'กลับที่นา';
+      const nextSceneIcon = isFarm ? '🏘️' : '🏡';
+      const nextSceneTarget = isFarm ? 'village' : 'farm';
 
       const [w1, w2] = getDynamicWhispers();
       const whispersHtml = `
@@ -1347,7 +1632,7 @@
         </div>
       `;
 
-      // TOP HUD (Carved wooden pills on left + Main Menu & Village Scene Card on right)
+      // TOP HUD (Carved wooden pills on left + Main Menu & Scene Switcher on right)
       const topHud = `
         <header class="px-3 pt-3 pb-1 flex items-start justify-between gap-2 relative z-10">
           <!-- Left: 4 Stacked Wooden Status Pills -->
@@ -1391,50 +1676,47 @@
         </header>
       `;
 
-      // Scene Quick Switcher Pills (always visible on Desktop right workbench; shown on mobile when not on farm)
-      const sceneTabs = `
-        <div class="px-3 pt-2 pb-1 flex items-center justify-center lg:justify-start gap-2 relative z-10 ${r.activeTab === 'farm' ? 'hidden lg:flex' : 'flex'}">
-          ${[
-            { id: 'farm', label: '🏡 ฟาร์ม' },
-            { id: 'market', label: '🏪 ตลาดแลกของ' },
-            { id: 'village', label: '💬 หมู่บ้าน NPC' }
-          ].map(t => `
-            <button data-tab="${t.id}" class="px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer ${r.activeTab === t.id ? 'wood-btn-amber' : 'wood-pill opacity-85 hover:opacity-100'}">
-              ${t.label}
-            </button>
-          `).join('')}
+      // Desktop 2-Scene Switcher (ที่นา / หมู่บ้าน)
+      const desktopSceneTabs = `
+        <div class="hidden lg:flex px-4 pt-3 pb-1 items-center justify-between gap-2 relative z-10">
+          <div class="flex items-center gap-2">
+            ${[
+              { id: 'farm', label: '🏡 ที่นา (Farm)' },
+              { id: 'village', label: '🏘️ หมู่บ้าน (Village)' }
+            ].map(t => `
+              <button data-tab="${t.id}" class="px-4 py-1.5 rounded-full text-xs font-bold transition cursor-pointer ${r.activeTab === t.id ? 'wood-btn-amber' : 'wood-pill opacity-85 hover:opacity-100'}">
+                ${t.label}
+              </button>
+            `).join('')}
+          </div>
+          <span class="text-xs font-bold text-[#3f2512] bg-[#fbf4e4]/85 px-3 py-1 rounded-full border border-[#b98552]">
+            ${isFarm ? 'แตะกระบะว่างเพื่อลงปลูก/ผลิต' : 'แตะร้านค้าหรือชาวบ้านเพื่อเปิดเมนู'}
+          </span>
         </div>
       `;
 
-      let centerBody = '';
-      if (r.activeTab === 'farm') centerBody = renderFarmDioramaBody();
-      else if (r.activeTab === 'market') centerBody = renderMarketDioramaBody();
-      else centerBody = renderVillageDioramaBody();
-
+      const centerBody = isFarm ? renderFarmDioramaBody() : renderVillageDioramaBody();
       const bottomDock = renderWoodenBottomDock();
-
-      const isVillageScene = r.activeTab === 'village' || r.activeTab === 'market';
-      const sceneClass = isVillageScene ? 'scene-village' : '';
+      const sceneClass = isFarm ? '' : 'scene-village';
 
       return `
         <div class="diorama-stage ${sceneClass} lg:grid lg:grid-cols-12">
           <!-- Mobile/Tablet Seasonal Tint -->
           <div class="absolute inset-0 pointer-events-none lg:hidden ${season.tint}"></div>
 
-          <!-- Left Showcase Pane (Desktop: Portrait Cottage/Village Window | Mobile: Top HUD + Scene Spacer) -->
+          <!-- Left Showcase Pane (Desktop: Portrait Cottage/Village Window | Mobile: Top HUD + Diorama View) -->
           <div class="diorama-showcase ${sceneClass} lg:col-span-5 relative flex flex-col justify-between">
             <div class="hidden lg:block absolute inset-0 pointer-events-none ${season.tint}"></div>
             ${topHud}
-            <!-- Scene Showcase Space: Farm shows cottage + whispers; Village/Market shows miniature village peek on mobile and full showcase on desktop -->
-            <div class="px-3 ${r.activeTab === 'farm' ? 'min-h-[140px] sm:min-h-[210px] flex flex-col justify-center' : 'min-h-[92px] sm:min-h-[135px] flex flex-col justify-end'} lg:flex-1 lg:pb-6 relative z-10">
-              ${r.activeTab === 'farm' ? whispersHtml : `<div class="hidden lg:block">${whispersHtml}</div>`}
+            <div class="px-3 min-h-[165px] sm:min-h-[225px] flex flex-col justify-center lg:justify-end lg:flex-1 lg:pb-6 relative z-10">
+              ${whispersHtml}
             </div>
           </div>
 
-          <!-- Right Workbench Pane (Desktop: Herringbone Table | Mobile: Lower Area + Bottom Dock) -->
+          <!-- Right Workbench Pane (Desktop: Herringbone Table | Mobile: Lower Area + Compact Bottom Bar) -->
           <div class="wood-workbench lg:col-span-7 flex-1 flex flex-col justify-between min-w-0 relative z-10">
-            ${sceneTabs}
-            <main class="flex-1 flex flex-col justify-end lg:justify-start px-3 sm:px-4 pb-2 lg:overflow-y-auto">
+            ${desktopSceneTabs}
+            <main class="flex-1 flex flex-col justify-end lg:justify-start px-3 sm:px-4 pb-2.5 lg:overflow-y-auto">
               ${centerBody}
             </main>
             ${bottomDock}
@@ -1446,7 +1728,6 @@
     function renderFarmDioramaBody() {
       const r = state.run;
 
-      // Miniature Wooden Planter Boxes & Workshop Crates on the Herringbone Table
       const plantersHtml = r.stations.map(st => {
         const def = CARDS[st.cardId];
         const hasTool = r.tools.includes(def.reqTool);
@@ -1495,11 +1776,7 @@
       }).join('');
 
       return `
-        <section class="pt-3 pb-2 space-y-2.5">
-          <div class="hidden lg:flex items-center justify-between">
-            <span class="wood-pill px-3 py-1 rounded-full text-xs font-bold">🪴 แปลงปลูกและเครื่องจักร (${r.stations.length})</span>
-            <span class="text-xs font-bold text-[#3f2512] bg-[#fbf4e4]/80 px-2.5 py-1 rounded-full border border-[#b98552]">แตะกระบะว่างเพื่อลงปลูก/ผลิต</span>
-          </div>
+        <section class="pt-3 pb-1 space-y-2.5">
           <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-3">
             ${plantersHtml}
           </div>
@@ -1507,113 +1784,51 @@
       `;
     }
 
-    function renderMarketDioramaBody() {
-      const r = state.run;
-      const offerSum = r.hand.filter(c => r.tradeOfferUids.includes(c.uid)).reduce((s, c) => s + getSellValue(c.cardId), 0);
-      const cartSum = r.tradeCartIndices.map(i => r.marketStock[i]).filter(Boolean).reduce((s, m) => s + getBuyValue(m.id), 0);
-      const canTrade = r.tradeCartIndices.length > 0 && offerSum >= cartSum;
-
-      return `
-        <section class="my-2 space-y-2.5">
-          <div class="wood-panel rounded-2xl p-3 space-y-2">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <div class="font-bold text-sm">🏪 ตลาดแลกเปลี่ยน (Barter)</div>
-                <div class="text-xs text-[#e5caa5]">รวม Sell Value ในมือ ≥ Buy Value ร้าน</div>
-              </div>
-              <button data-action="confirm-trade" ${canTrade ? '' : 'disabled'} class="px-3.5 py-1.5 rounded-xl text-xs font-bold ${canTrade ? 'wood-btn-green cursor-pointer' : 'wood-slot text-[#a98b6c] cursor-not-allowed'}">
-                🤝 แลกเลย
-              </button>
-            </div>
-            <div class="flex items-center justify-between text-xs px-2.5 py-1.5 rounded-xl bg-black/25 font-mono">
-              <span>มือที่เลือก: <b class="${offerSum >= cartSum && cartSum > 0 ? 'text-emerald-300' : 'text-[#f7d98b]'}">${offerSum}</b></span>
-              <span>ราคาของในร้าน: <b class="text-[#f7d98b]">${cartSum}</b></span>
-            </div>
-          </div>
-
-          <div class="wood-panel rounded-2xl p-3 space-y-2">
-            <div class="text-xs font-bold text-[#ffebb8]">1. แตะการ์ดในมือที่จะนำไปแลก (Sell)</div>
-            <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
-              ${r.hand.length === 0 ? `<div class="text-xs text-[#d6ba95]">ไม่มีการ์ดในมือ</div>` : r.hand.map(c => {
-                const def = CARDS[c.cardId];
-                const sel = r.tradeOfferUids.includes(c.uid);
-                return `
-                  <button data-offer="${c.uid}" class="shrink-0 w-[84px] sm:w-[94px] p-2 rounded-xl text-center transition cursor-pointer ${sel ? 'wood-slot-active' : 'wood-slot'}">
-                    <div class="text-2xl">${def.icon}</div>
-                    <div class="text-xs font-bold truncate mt-0.5">${def.th}</div>
-                    <div class="text-xs font-mono text-[#f7d98b]">Sell ${getSellValue(c.cardId)}</div>
-                  </button>
-                `;
-              }).join('')}
-            </div>
-          </div>
-
-          <div class="wood-panel rounded-2xl p-3 space-y-2">
-            <div class="text-xs font-bold text-[#ffebb8]">2. เลือกการ์ดในร้านที่จะซื้อ (Buy)</div>
-            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-[280px] lg:max-h-none overflow-y-auto pr-0.5">
-              ${r.marketStock.map((m, idx) => {
-                const def = CARDS[m.id];
-                const sel = r.tradeCartIndices.includes(idx);
-                return `
-                  <button data-cart="${idx}" class="text-left p-2.5 rounded-xl transition cursor-pointer ${sel ? 'wood-slot-active' : 'parchment-card'}">
-                    <div class="flex items-center justify-between gap-1">
-                      <span class="text-xl">${def.icon}</span>
-                      <span class="px-1.5 py-0.5 rounded-md wood-pill text-xs font-mono">Buy ${getBuyValue(m.id)}</span>
-                    </div>
-                    <div class="font-bold text-xs mt-1 ${sel ? 'text-[#fff6e5]' : 'text-[#382213]'}">${def.th}</div>
-                    <div class="text-xs ${sel ? 'text-[#e5caa5]' : 'text-[#72543d]'}">${m.stockTag}</div>
-                  </button>
-                `;
-              }).join('')}
-            </div>
-          </div>
-        </section>
-      `;
-    }
-
     function renderVillageDioramaBody() {
-      const r = state.run;
       const m = state.meta;
-      return `
-        <section class="my-2 space-y-2.5">
-          <div class="wood-panel rounded-2xl p-3 space-y-2">
-            <div class="text-xs font-bold text-[#ffebb8]">🎁 เลือกของขวัญจากมือ (มอบได้ 1 ครั้ง/สัปดาห์ · ❤️ คงอยู่ข้ามรอบ)</div>
-            <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-              ${r.hand.length === 0 ? `<span class="text-xs text-[#d6ba95]">ไม่มีการ์ดในมือ</span>` : r.hand.map(c => {
-                const def = CARDS[c.cardId];
-                const sel = r.giftCardUid === c.uid;
-                return `
-                  <button data-select-gift="${c.uid}" class="shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${sel ? 'wood-btn-amber' : 'wood-slot text-[#fff6e5]'}">
-                    ${def.icon} ${def.th}
-                  </button>
-                `;
-              }).join('')}
-            </div>
-          </div>
+      const r = state.run;
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[380px] lg:max-h-none overflow-y-auto pr-0.5">
-            ${Object.values(NPCS).map(npc => {
-              const hearts = m.npcHearts[npc.id] || 0;
-              return `
-                <div class="parchment-card rounded-2xl p-3 flex flex-col justify-between gap-2">
-                  <div class="space-y-2">
-                    <div class="flex items-center gap-2.5">
-                      <div class="w-11 h-11 rounded-xl wood-panel flex items-center justify-center text-2xl shrink-0">${npc.avatar}</div>
-                      <div class="min-w-0 flex-1">
-                        <div class="font-bold text-sm truncate">${npc.name}</div>
-                        <div class="text-xs text-[#72543d] truncate">${npc.role}</div>
-                        <div class="text-xs">${'❤️'.repeat(hearts)}${'🤍'.repeat(5 - hearts)}</div>
-                      </div>
-                    </div>
-                    <p class="text-xs leading-relaxed bg-white/60 rounded-xl p-2 border border-[#d6bc96]">${npc.dialogues[Math.min(npc.dialogues.length - 1, hearts)]}</p>
-                    <div class="text-xs text-emerald-900 font-semibold">✨ ${npc.perkText}</div>
-                  </div>
-                  <button data-gift-npc="${npc.id}" ${r.giftedThisTurn || !r.giftCardUid ? 'disabled' : ''} class="w-full py-1.5 rounded-xl text-xs font-bold ${!r.giftedThisTurn && r.giftCardUid ? 'wood-btn-green cursor-pointer' : 'bg-[#d8c7ab] text-[#7c664f] cursor-not-allowed'}">
-                    ${r.giftedThisTurn ? 'มอบของขวัญสัปดาห์นี้แล้ว' : r.giftCardUid ? '🎁 มอบของขวัญให้ ' + npc.name : 'เลือกการ์ดด้านบนก่อน'}
-                  </button>
+      const npcTiles = Object.values(NPCS).map(npc => {
+        const hearts = m.npcHearts[npc.id] || 0;
+        return `
+          <button data-open-npc="${npc.id}" class="planter-box rounded-2xl p-2 pt-3 text-left cursor-pointer active:scale-95 transition">
+            <div class="wood-tag absolute -top-2.5 left-2 px-2 py-0.5 rounded-md text-xs leading-none z-10">
+              ${npc.name}
+            </div>
+            <div class="parchment-card rounded-xl p-2.5 flex items-center gap-2.5">
+              <div class="w-10 h-10 rounded-xl wood-panel flex items-center justify-center text-2xl shrink-0">${npc.avatar}</div>
+              <div class="min-w-0 flex-1">
+                <div class="text-xs font-bold text-[#382213] truncate">${npc.role}</div>
+                <div class="text-xs mt-0.5 leading-none">${'❤️'.repeat(hearts)}${'🤍'.repeat(5 - hearts)}</div>
+                <div class="text-xs text-[#72543d] mt-1">💬 แตะเพื่อคุย</div>
+              </div>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      return `
+        <section class="pt-3 pb-1 space-y-3">
+          <!-- Featured Village Barter Shop Stall -->
+          <button data-action="open-market" class="w-full planter-box ring-2 ring-[#f5c969]/80 rounded-2xl p-2.5 pt-3 text-left cursor-pointer active:scale-[0.99] transition">
+            <div class="wood-tag absolute -top-2.5 left-3 px-2.5 py-0.5 rounded-md text-xs leading-none z-10">
+              ร้านค้าหมู่บ้าน
+            </div>
+            <div class="parchment-card rounded-xl p-3 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-12 h-12 rounded-2xl wood-panel wood-panel-gold flex items-center justify-center text-2xl shrink-0">🏪</div>
+                <div class="min-w-0">
+                  <div class="font-bold text-sm text-[#382213]">เปิดร้านแลกเปลี่ยน (Barter Shop)</div>
+                  <div class="text-xs text-[#72543d] truncate">ซื้อเมล็ดพันธุ์ เครื่องจักร และทักษะ · มีสินค้า ${r.marketStock.length} รายการ</div>
                 </div>
-              `;
-            }).join('')}
+              </div>
+              <span class="px-3 py-1.5 rounded-xl wood-btn-amber text-xs font-bold shrink-0">เข้าร้าน</span>
+            </div>
+          </button>
+
+          <!-- Villagers Grid (Tap any NPC to open Talk & Gift Popup) -->
+          <div class="grid grid-cols-2 gap-3">
+            ${npcTiles}
           </div>
         </section>
       `;
@@ -1621,69 +1836,22 @@
 
     function renderWoodenBottomDock() {
       const r = state.run;
-      const isHandTab = r.dockTab !== 'tools';
-
-      const cardsRow = isHandTab
-        ? (r.hand.length === 0
-            ? `<div class="w-full py-4 text-center text-xs text-[#e5caa5]">การ์ดในมือหมดแล้ว — กด <b>จบสัปดาห์</b> เพื่อจั่วใหม่ หรือกด 🌿 เก็บของป่า</div>`
-            : r.hand.map(c => {
-                const def = CARDS[c.cardId];
-                const sv = getSellValue(c.cardId);
-                const sel = r.selectedHandUid === c.uid;
-                return `
-                  <button data-hand-card="${c.uid}" class="shrink-0 w-[76px] sm:w-[90px] rounded-xl p-1.5 sm:p-2 text-center transition cursor-pointer ${sel ? 'wood-slot-active' : 'wood-slot hover:border-[#c69560]'}">
-                    <div class="flex justify-end">
-                      <span class="px-1.5 rounded bg-black/40 text-[#f7d98b] font-mono text-xs leading-tight">${sv}</span>
-                    </div>
-                    <div class="text-2xl sm:text-3xl leading-none my-0.5">${def.icon}</div>
-                    <div class="text-xs font-bold text-[#fff6e5] truncate mt-1">${def.th}</div>
-                  </button>
-                `;
-              }).join(''))
-        : r.tools.map(tid => {
-            const t = CARDS[tid];
-            return `
-              <div class="shrink-0 w-[86px] sm:w-[100px] rounded-xl p-1.5 sm:p-2 text-center wood-slot-active">
-                <div class="text-2xl sm:text-3xl leading-none my-1">${t.icon}</div>
-                <div class="text-xs font-bold text-[#fff6e5] truncate">${t.th}</div>
-                <div class="text-xs text-[#f7d98b]">ปลดล็อกแล้ว</div>
-              </div>
-            `;
-          }).join('');
-
-      const selectedCard = r.hand.find(c => c.uid === r.selectedHandUid);
-      const cardInfoBanner = selectedCard
-        ? `<div class="px-2 pt-1 text-xs text-[#ffebb8] flex items-center justify-between gap-2">
-            <span class="truncate">${CARDS[selectedCard.cardId].icon} <b>${CARDS[selectedCard.cardId].th}</b>: ${CARDS[selectedCard.cardId].desc}</span>
-            <button data-action="clear-hand-sel" class="shrink-0 text-[#f7d98b] font-bold cursor-pointer">✕</button>
-          </div>`
-        : '';
-
       return `
-        <footer class="wood-dock rounded-t-3xl lg:rounded-t-none relative z-20 pt-2.5 pb-3 px-3 sm:px-4 space-y-2">
-          <!-- Dock Top Tabs + Next Week Action -->
-          <div class="flex flex-wrap items-center justify-between gap-1.5">
-            <div class="flex items-center gap-1.5">
-              <button data-dock-tab="hand" class="px-2.5 sm:px-3 py-1 rounded-xl text-xs font-bold cursor-pointer ${isHandTab ? 'wood-btn-amber' : 'wood-slot text-[#e5caa5]'}">
-                🃏 การ์ด (${r.hand.length})
+        <footer class="wood-dock rounded-t-3xl lg:rounded-t-none relative z-20 py-2.5 px-3 sm:px-4">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <button data-action="open-bag" class="px-3.5 py-2 rounded-xl wood-btn-amber text-xs sm:text-sm font-bold cursor-pointer flex items-center gap-1.5">
+                <span>🎒</span>
+                <span>กระเป๋า (${r.hand.length})</span>
               </button>
-              <button data-dock-tab="tools" class="px-2.5 sm:px-3 py-1 rounded-xl text-xs font-bold cursor-pointer ${!isHandTab ? 'wood-btn-amber' : 'wood-slot text-[#e5caa5]'}">
-                🧰 ทักษะ (${r.tools.length})
-              </button>
-              <button data-action="forage" ${r.foragedThisTurn ? 'disabled' : ''} title="เก็บสมุนไพรป่าฟรี 1/สัปดาห์" class="px-2.5 py-1 rounded-xl text-xs font-bold ${r.foragedThisTurn ? 'wood-slot opacity-45 cursor-not-allowed' : 'wood-pill cursor-pointer'}">
-                🌿 <span class="hidden sm:inline">เก็บของป่า</span>
+              <button data-action="forage" ${r.foragedThisTurn ? 'disabled' : ''} title="เก็บสมุนไพรป่าฟรี 1/สัปดาห์" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1 ${r.foragedThisTurn ? 'wood-slot opacity-45 cursor-not-allowed' : 'wood-pill cursor-pointer'}">
+                <span>🌿</span>
+                <span class="hidden sm:inline">เก็บของป่า</span>
               </button>
             </div>
-            <button data-action="end-turn" class="px-3.5 sm:px-5 py-1.5 rounded-xl wood-btn-green text-xs sm:text-sm font-bold cursor-pointer shrink-0">
+            <button data-action="end-turn" class="px-4 sm:px-5 py-2 rounded-xl wood-btn-green text-xs sm:text-sm font-bold cursor-pointer shrink-0">
               ${r.turn >= MAX_TURNS ? '⚖️ คิดบัญชี' : '⏭️ จบสัปดาห์'}
             </button>
-          </div>
-
-          ${cardInfoBanner}
-
-          <!-- Miniature Carved Wooden Card Tray -->
-          <div class="flex gap-2 overflow-x-auto no-scrollbar pb-0.5">
-            ${cardsRow}
           </div>
         </footer>
       `;
@@ -1810,9 +1978,6 @@
       app.querySelectorAll('[data-tab]').forEach(btn => {
         btn.onclick = () => { state.run.activeTab = btn.dataset.tab; render(); };
       });
-      app.querySelectorAll('[data-dock-tab]').forEach(btn => {
-        btn.onclick = () => { state.run.dockTab = btn.dataset.dockTab; render(); };
-      });
       app.querySelectorAll('[data-station]').forEach(el => {
         el.onclick = (e) => {
           if (e.target.closest('[data-collect]')) return;
@@ -1824,33 +1989,19 @@
       app.querySelectorAll('[data-collect]').forEach(btn => {
         btn.onclick = (e) => { e.stopPropagation(); collectStation(btn.dataset.collect); };
       });
-      app.querySelectorAll('[data-hand-card]').forEach(btn => {
-        btn.onclick = () => {
-          const uid = btn.dataset.handCard;
-          state.run.selectedHandUid = state.run.selectedHandUid === uid ? null : uid;
-          render();
-        };
+      app.querySelectorAll('[data-open-npc]').forEach(btn => {
+        btn.onclick = () => showNpcModal(btn.dataset.openNpc);
       });
-      app.querySelectorAll('[data-offer]').forEach(btn => { btn.onclick = () => toggleOfferCard(btn.dataset.offer); });
-      app.querySelectorAll('[data-cart]').forEach(btn => { btn.onclick = () => toggleCartIndex(Number(btn.dataset.cart)); });
-      app.querySelectorAll('[data-select-gift]').forEach(btn => {
-        btn.onclick = () => {
-          const uid = btn.dataset.selectGift;
-          state.run.giftCardUid = state.run.giftCardUid === uid ? null : uid;
-          render();
-        };
-      });
-      app.querySelectorAll('[data-gift-npc]').forEach(btn => { btn.onclick = () => giftToNpc(btn.dataset.giftNpc); });
       app.querySelectorAll('[data-buy-meta]').forEach(btn => { btn.onclick = () => buyMetaUpgrade(btn.dataset.buyMeta); });
       app.querySelectorAll('[data-select-deck]').forEach(btn => { btn.onclick = () => selectOrUnlockDeck(btn.dataset.selectDeck); });
 
       const act = (name, fn) => { const el = app.querySelector(`[data-action="${name}"]`); if (el) el.onclick = fn; };
       act('end-turn', endTurn);
       act('forage', forageWildHerb);
-      act('confirm-trade', executeBarterTrade);
+      act('open-bag', () => showBagModal('hand'));
+      act('open-market', showMarketModal);
       act('open-save', showSaveModal);
       act('open-guide', showRecipeBookModal);
-      act('clear-hand-sel', () => { state.run.selectedHandUid = null; render(); });
       act('go-sanctuary', goToSanctuary);
       act('start-next-cycle', startNextCycle);
     }
