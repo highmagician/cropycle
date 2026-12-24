@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cropycle-pwa-v10';
+const CACHE_NAME = 'cropycle-pwa-v11';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -12,6 +12,11 @@ const CORE_ASSETS = [
   './assets/diorama-village-bg.jpg',
   './assets/diorama-village-autumn.jpg',
   './assets/diorama-village-winter.jpg',
+  './assets/npc-grandpa.jpg',
+  './assets/npc-somsri.jpg',
+  './assets/npc-kamphon.jpg',
+  './assets/npc-tom.jpg',
+  './assets/npc-mint.jpg',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',
