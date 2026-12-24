@@ -91,6 +91,9 @@
         background-repeat: no-repeat;
         border-right: 3px solid #9d6c40;
       }
+      .diorama-showcase.scene-village {
+        background-image: url('./assets/diorama-village-bg.jpg');
+      }
       .wood-workbench {
         background:
           repeating-linear-gradient(
@@ -101,6 +104,12 @@
             rgba(40, 22, 8, 0.06) 36px
           ),
           linear-gradient(180deg, #c69a6b 0%, #ad7f52 55%, #93673e 100%);
+      }
+    }
+
+    @media (max-width: 1023px) {
+      .diorama-stage.scene-village {
+        background-image: url('./assets/diorama-village-bg.jpg');
       }
     }
 
@@ -1404,18 +1413,21 @@
 
       const bottomDock = renderWoodenBottomDock();
 
+      const isVillageScene = r.activeTab === 'village' || r.activeTab === 'market';
+      const sceneClass = isVillageScene ? 'scene-village' : '';
+
       return `
-        <div class="diorama-stage lg:grid lg:grid-cols-12">
+        <div class="diorama-stage ${sceneClass} lg:grid lg:grid-cols-12">
           <!-- Mobile/Tablet Seasonal Tint -->
           <div class="absolute inset-0 pointer-events-none lg:hidden ${season.tint}"></div>
 
-          <!-- Left Showcase Pane (Desktop: Portrait Cottage Window | Mobile: Top HUD + Cottage Spacer) -->
-          <div class="diorama-showcase lg:col-span-5 relative flex flex-col justify-between">
+          <!-- Left Showcase Pane (Desktop: Portrait Cottage/Village Window | Mobile: Top HUD + Scene Spacer) -->
+          <div class="diorama-showcase ${sceneClass} lg:col-span-5 relative flex flex-col justify-between">
             <div class="hidden lg:block absolute inset-0 pointer-events-none ${season.tint}"></div>
             ${topHud}
-            <!-- Cottage Whispers: visible in Farm mode on mobile, ALWAYS visible on desktop showcase -->
-            <div class="px-3 ${r.activeTab === 'farm' ? 'min-h-[140px] sm:min-h-[210px] flex flex-col justify-center' : 'hidden lg:flex lg:flex-col lg:justify-end'} lg:flex-1 lg:pb-6 relative z-10">
-              ${whispersHtml}
+            <!-- Scene Showcase Space: Farm shows cottage + whispers; Village/Market shows miniature village peek on mobile and full showcase on desktop -->
+            <div class="px-3 ${r.activeTab === 'farm' ? 'min-h-[140px] sm:min-h-[210px] flex flex-col justify-center' : 'min-h-[92px] sm:min-h-[135px] flex flex-col justify-end'} lg:flex-1 lg:pb-6 relative z-10">
+              ${r.activeTab === 'farm' ? whispersHtml : `<div class="hidden lg:block">${whispersHtml}</div>`}
             </div>
           </div>
 
