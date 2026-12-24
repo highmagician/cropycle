@@ -673,6 +673,131 @@
       }
     ];
 
+    const QUEST_CHAINS = [
+      {
+        id: 'grandpa_jam',
+        title: 'สูตรแยมคุณปู่ที่หายไป',
+        icon: '🫙',
+        steps: [
+          {
+            npcId: 'somsri',
+            title: 'ช่วยป้าสมศรีค้นสมุดบันทึก',
+            desc: 'ป้าสมศรีจำได้ว่าเคยเก็บสมุดสูตรของคุณปู่ไว้หลังร้าน ขอผักสดไปจัดแผงหน่อยนะ',
+            reqs: [{ id: 'turnip', qty: 1 }, { id: 'wheat', qty: 1 }],
+            hearts: { somsri: 1 },
+            reward: { type: 'tool', id: 'milling', label: '🥣 ทักษะโรงสี (Milling Skill)' },
+            doneText: '“เจอแล้วจ้ะ! สมุดสูตรแยมของคุณปู่ แถมป้าสอนวิธีใช้โรงสีให้ด้วยนะ ลองเอาสมุดไปให้มิ้นท์ช่วยแกะลายมือดูสิ!”'
+          },
+          {
+            npcId: 'mint',
+            title: 'ให้มิ้นท์ช่วยถอดสูตรแยม',
+            desc: 'มิ้นท์ตื่นเต้นมากกับสูตรคุณปู่ ขอสตรอว์เบอร์รีสดไปทดลองวัดความหวาน',
+            reqs: [{ id: 'strawberry', qty: 2 }],
+            hearts: { mint: 1 },
+            reward: { type: 'card', id: 'strawberry_seed', qty: 2, label: '🍓 เมล็ดเบอร์รี ×2 + ปลดล็อกข่าวเมล็ดหิมะ' },
+            doneText: '“ถอดสูตรสำเร็จแล้วค่ะ! ใช้สตรอว์เบอร์รี + ข้าวสาลีปั่นในโรงสีได้เลย ลองทำแยมไปให้เสี่ยกำพลชิมดูนะคะ!”'
+          },
+          {
+            npcId: 'kamphon',
+            title: 'แยมรำลึกความหลัง',
+            desc: 'นำแยมเบอร์รีสูตรคุณปู่ไปให้เสี่ยกำพลชิม',
+            reqs: [{ id: 'berry_jam', qty: 1 }],
+            hearts: { kamphon: 2, somsri: 1 },
+            reward: { type: 'meta', id: 'artisan_seal', deck: 'miller', label: '🏅 ทักษะติดตัวถาวร: Artisan Seal (+1 มูลค่าแปรรูป) + ปลดล็อกเด็ค Miller' },
+            doneText: '“รสชาตินี้... เหมือนที่ปู่เอ็งเคยตักแบ่งให้ข้ากินตอนหนุ่มๆ เป๊ะเลย! เอาตราช่างฝีมือของปู่ไปติดตัวไว้เถอะ เอ็งคู่ควรแล้ว!”'
+          }
+        ]
+      },
+      {
+        id: 'winter_loom',
+        title: 'กี่ทอผ้าแห่งหุบเขา',
+        icon: '🧣',
+        steps: [
+          {
+            npcId: 'tom',
+            title: 'เสบียงสำหรับโรงตีเหล็ก',
+            desc: 'ช่างต้อมกำลังซ่อมฟันเฟืองเครื่องจักร ขอข้าวสาลีทำเสบียงหน่อย',
+            reqs: [{ id: 'wheat', qty: 2 }],
+            hearts: { tom: 1 },
+            reward: { type: 'tool', id: 'weaving', label: '🪡 ทักษะเย็บทอ (Weaving Skill)' },
+            doneText: '“ขอบใจมาก! พี่สอนพื้นฐานการทอผ้าให้เลย เดี๋ยวลองไปคุยกับมิ้นท์เรื่องสีย้อมผ้าธรรมชาติดูนะ!”'
+          },
+          {
+            npcId: 'mint',
+            title: 'ทดลองเส้นใยฝ้ายกับสีย้อมหิมะ',
+            desc: 'มิ้นท์อยากลองย้อมปุยฝ้ายด้วยสูตรสีทนหนาว ขอปุยฝ้ายสดมาทดลอง',
+            reqs: [{ id: 'cotton', qty: 2 }],
+            hearts: { mint: 1 },
+            reward: { type: 'tool', id: 'frost_craft', label: '🧊 ทักษะงานหนาว (Frost Craft)' },
+            doneText: '“สำเร็จค่ะ! มิ้นท์สอนทักษะงานหนาวให้แล้วนะ ต่อไปคุณทำแยมหิมะกับผ้าพันคอฤดูหนาวได้เลย เอาผ้าทอไปอวดช่างต้อมกัน!”'
+          },
+          {
+            npcId: 'tom',
+            title: 'ผ้าทอมือชั้นยอด',
+            desc: 'นำผ้าทอมือที่ทอเองไปให้ช่างต้อมช่วยตรวจสอบคุณภาพ',
+            reqs: [{ id: 'cloth', qty: 1 }],
+            hearts: { tom: 2, mint: 1 },
+            reward: { type: 'deck_and_legacy', deck: 'weaver', legacy: 8, label: '🧵 ปลดล็อกเด็ค Cozy Tailor + ✨ 8 Legacy' },
+            doneText: '“ฝีเข็มเนี้ยบสุดยอด! พี่จัดชุดเด็คช่างทอผ้าไว้ให้รอบหน้าเรียบร้อย พร้อมเงินทุนติดตัวอีกนิดหน่อย ลุยเลย!”'
+          }
+        ]
+      },
+      {
+        id: 'soup_festival',
+        title: 'เทศกาลซุปฟักทองหมู่บ้าน',
+        icon: '🍲',
+        steps: [
+          {
+            npcId: 'somsri',
+            title: 'เตรียมแป้งขนมปังงานเทศกาล',
+            desc: 'ป้าสมศรีอยากอบขนมปังกินคู่ซุปฟักทอง ขอแป้งสาลีชั้นดีจากโรงสีหน่อยจ้ะ',
+            reqs: [{ id: 'flour', qty: 1 }],
+            hearts: { somsri: 1 },
+            reward: { type: 'tool', id: 'soil_lore', label: '📘 ทักษะบำรุงดิน (Soil Mastery: เก็บเกี่ยว +1)' },
+            doneText: '“แป้งเนื้อเนียนมาก! ป้ามอบตำราบำรุงดินของคุณปู่ให้เลย ต่อไปปลูกผักจะได้ผลผลิตเพิ่มทุกแปลง! ฝากทำซุปฟักทองไปให้เสี่ยกำพลด้วยนะ”'
+          },
+          {
+            npcId: 'kamphon',
+            title: 'ซุปฟักทองอุ่นใจทั้งหมู่บ้าน',
+            desc: 'เสี่ยกำพลรับเป็นเจ้าภาพงานเลี้ยง ขอซุปฟักทองร้อนๆ จากฟาร์มเรา',
+            reqs: [{ id: 'pumpkin_soup', qty: 1 }],
+            hearts: { kamphon: 2, tom: 1 },
+            reward: { type: 'meta', id: 'quick_hoe', label: '✨ ทักษะติดตัวถาวร: Golden Hoe (ปลูกพืชเร็วขึ้น -1 สัปดาห์)' },
+            doneText: '“ฮ่าๆ ชาวบ้านชมซุปฟักทองเอ็งกันไม่ขาดปากเลย! ข้าขอคืน ‘จอบทองคำ’ ของปู่เอ็งให้เอาไว้ใช้ติดตัวไปทุกปีเลยละกัน!”'
+          }
+        ]
+      }
+    ];
+
+    const SHORT_QUEST_POOL = {
+      somsri: [
+        { id: 'sq_somsri_1', title: 'ผักสดหน้าร้านป้าสมศรี', reqs: [{ id: 'turnip', qty: 2 }], reward: { type: 'card', id: 'strawberry_seed', qty: 1, label: '🍓 เมล็ดเบอร์รี ×1' } },
+        { id: 'sq_somsri_2', title: 'เมล็ดพันธุ์ทดลอง', reqs: [{ id: 'wheat', qty: 2 }], reward: { type: 'card', id: 'cotton_seed', qty: 1, label: '☁️ เมล็ดฝ้าย ×1' } }
+      ],
+      tom: [
+        { id: 'sq_tom_1', title: 'มื้อเที่ยงช่างตีเหล็ก', reqs: [{ id: 'turnip', qty: 2 }], reward: { type: 'card', id: 'wheat_seed', qty: 2, label: '🌾 เมล็ดข้าวสาลี ×2' } },
+        { id: 'sq_tom_2', title: 'แป้งทำขนมปังช่างต้อม', reqs: [{ id: 'flour', qty: 1 }], reward: { type: 'legacy', legacy: 5, label: '✨ +5 Legacy' } }
+      ],
+      mint: [
+        { id: 'sq_mint_1', title: 'ตัวอย่างผลไม้วิจัย', reqs: [{ id: 'strawberry', qty: 1 }], reward: { type: 'card', id: 'pumpkin_seed', qty: 1, label: '🎃 เมล็ดฟักทอง ×1' } },
+        { id: 'sq_mint_2', title: 'เส้นใยธรรมชาติ', reqs: [{ id: 'cotton', qty: 1 }], reward: { type: 'card', id: 'frostberry_seed', qty: 1, label: '🫐 เมล็ดหิมะ ×1' } }
+      ],
+      kamphon: [
+        { id: 'sq_kamphon_1', title: 'ตรวจคุณภาพผลผลิต', reqs: [{ id: 'strawberry', qty: 1 }, { id: 'turnip', qty: 1 }], reward: { type: 'legacy', legacy: 4, label: '✨ +4 Legacy' } },
+        { id: 'sq_kamphon_2', title: 'ของฝากเจ้าหนี้', reqs: [{ id: 'pumpkin', qty: 1 }], reward: { type: 'legacy', legacy: 6, label: '✨ +6 Legacy' } }
+      ]
+    };
+
+    function generateShortQuests(seasonIdx) {
+      const out = {};
+      Object.keys(SHORT_QUEST_POOL).forEach(npcId => {
+        const list = SHORT_QUEST_POOL[npcId];
+        const pick = list[seasonIdx % list.length];
+        out[npcId] = { ...pick, completed: false };
+      });
+      return out;
+    }
+
     // =========================================================================
     // 2. STATE & PERSISTENCE (100% compatible with cropycle_save_v1)
     // =========================================================================
@@ -688,6 +813,8 @@
         victories: 0,
         bestAssetValue: 0,
         npcHearts: { kamphon: 0, somsri: 0, tom: 0, mint: 0 },
+        questProgress: {}, // { [chainId]: stepIndex }
+        completedShortQuestIds: [],
         unlockedUpgrades: [],
         unlockedDecks: ['classic'],
         selectedDeck: 'classic'
@@ -704,11 +831,9 @@
     };
 
     function rollVillageVisitors(turn) {
-      // Shopkeeper (somsri) is always stationed at her stall; roaming NPCs randomly visit each week
       const pool = shuffle(ROAMING_NPC_IDS);
       const count = Math.random() < 0.25 ? 3 : (Math.random() < 0.65 ? 2 : 1);
       const chosen = pool.slice(0, count);
-      // Tycoon Kamphon always visits on season starts or the final week
       if ((turn === 1 || turn === 13 || turn === 25 || turn === 37 || turn === MAX_TURNS) && !chosen.includes('kamphon')) {
         chosen[0] = 'kamphon';
       }
@@ -731,15 +856,14 @@
         discardPile: [],
         marketStock: [],
         villageVisitors: rollVillageVisitors(1),
+        shortQuests: generateShortQuests(0),
         foragedThisTurn: false,
-        giftedThisTurn: false,
-        activeTab: 'farm', // 'farm' | 'village'
+        activeTab: 'farm',
         dockTab: 'hand',
         selectedStationUid: null,
         selectedHandUid: null,
         tradeOfferUids: [],
         tradeCartIndices: [],
-        giftCardUid: null,
         phase: 'playing',
         seenIntro: false,
         lastSeasonNotified: 0
@@ -758,8 +882,11 @@
     let storageAvailable = true;
     let lastSavedAt = null;
     let state = loadState();
+    if (!state.meta.questProgress) state.meta.questProgress = {};
+    if (!Array.isArray(state.meta.completedShortQuestIds)) state.meta.completedShortQuestIds = [];
     if (!state.run.dockTab) state.run.dockTab = 'hand';
     if (!Array.isArray(state.run.villageVisitors)) state.run.villageVisitors = rollVillageVisitors(state.run.turn || 1);
+    if (!state.run.shortQuests) state.run.shortQuests = generateShortQuests(getSeasonIndex(state.run.turn || 1));
 
     function formatTime(ts) {
       if (!ts) return 'ยังไม่บันทึก';
@@ -1033,39 +1160,145 @@
       render();
     }
 
-    function giftToNpc(npcId) {
-      if (state.run.giftedThisTurn) { toast('สัปดาห์นี้มอบของขวัญไปแล้ว รอสัปดาห์หน้านะ!', 'info'); return; }
-      if (!state.run.giftCardUid) { toast('แตะเลือกการ์ดจากมือด้านบนก่อนมอบของขวัญนะ', 'info'); return; }
-      const cardObj = state.run.hand.find(c => c.uid === state.run.giftCardUid);
-      if (!cardObj) return;
+    function addNpcHearts(heartsMap) {
+      const gainedNotes = [];
+      for (const [npcId, gain] of Object.entries(heartsMap || {})) {
+        const oldH = state.meta.npcHearts[npcId] || 0;
+        const newH = Math.min(5, oldH + gain);
+        state.meta.npcHearts[npcId] = newH;
+        gainedNotes.push(`${NPCS[npcId].avatar} ${NPCS[npcId].name} +${gain}❤️`);
 
-      const npc = NPCS[npcId];
-      const isFav = npc.favItems.includes(cardObj.cardId);
-      const gain = isFav ? 2 : 1;
-      state.run.hand = state.run.hand.filter(c => c.uid !== cardObj.uid);
-      state.run.giftCardUid = null;
-      state.run.giftedThisTurn = true;
+        if (npcId === 'somsri' && newH >= 3 && !state.meta.unlockedDecks.includes('miller')) {
+          state.meta.unlockedDecks.push('miller');
+        }
+        if (npcId === 'tom' && newH >= 4 && !state.meta.unlockedDecks.includes('weaver')) {
+          state.meta.unlockedDecks.push('weaver');
+        }
+        if (npcId === 'somsri' && oldH < 2 && newH >= 2) {
+          state.run.marketStock = generateMarketStock(getSeasonIndex(state.run.turn), state.meta, state.run.tools);
+        }
+      }
+      return gainedNotes;
+    }
 
-      const oldH = state.meta.npcHearts[npcId] || 0;
-      const newH = Math.min(5, oldH + gain);
-      state.meta.npcHearts[npcId] = newH;
+    function canFulfillReqs(reqs) {
+      return reqs.every(req => countInHand(req.id) >= req.qty);
+    }
 
-      if (npcId === 'somsri' && newH >= 3 && !state.meta.unlockedDecks.includes('miller')) {
-        state.meta.unlockedDecks.push('miller');
-        toast('ปลดล็อกเด็คใหม่: Artisan Miller!', 'success');
+    function consumeReqs(reqs) {
+      for (const req of reqs) {
+        let toRemove = req.qty;
+        state.run.hand = state.run.hand.filter(card => {
+          if (toRemove > 0 && card.cardId === req.id) { toRemove--; return false; }
+          return true;
+        });
       }
-      if (npcId === 'tom' && newH >= 4 && !state.meta.unlockedDecks.includes('weaver')) {
-        state.meta.unlockedDecks.push('weaver');
-        toast('ปลดล็อกเด็คใหม่: Cozy Tailor!', 'success');
+    }
+
+    function grantQuestReward(reward) {
+      if (!reward) return '';
+      if (reward.type === 'tool') {
+        if (!state.run.tools.includes(reward.id)) {
+          state.run.tools.push(reward.id);
+          state.run.marketStock = state.run.marketStock.filter(m => !(CARDS[m.id].type === 'tool' && state.run.tools.includes(m.id)));
+          return `ได้รับทักษะ: ${reward.label}`;
+        }
+        state.meta.legacyPoints += 5;
+        return `มีทักษะนี้แล้ว — รับ ✨ +5 Legacy แทน!`;
       }
-      if (npcId === 'somsri' && oldH < 2 && newH >= 2) {
-        state.run.marketStock = generateMarketStock(getSeasonIndex(state.run.turn), state.meta, state.run.tools);
+      if (reward.type === 'card') {
+        for (let i = 0; i < (reward.qty || 1); i++) state.run.hand.push({ uid: uid(), cardId: reward.id });
+        return `ได้รับ: ${reward.label}`;
       }
+      if (reward.type === 'legacy') {
+        state.meta.legacyPoints += reward.legacy || 0;
+        return `ได้รับ: ${reward.label}`;
+      }
+      if (reward.type === 'meta') {
+        if (!state.meta.unlockedUpgrades.includes(reward.id)) state.meta.unlockedUpgrades.push(reward.id);
+        if (reward.deck && !state.meta.unlockedDecks.includes(reward.deck)) state.meta.unlockedDecks.push(reward.deck);
+        return `ปลดล็อกถาวร: ${reward.label}`;
+      }
+      if (reward.type === 'deck_and_legacy') {
+        if (reward.deck && !state.meta.unlockedDecks.includes(reward.deck)) state.meta.unlockedDecks.push(reward.deck);
+        state.meta.legacyPoints += reward.legacy || 0;
+        return `ได้รับ: ${reward.label}`;
+      }
+      return '';
+    }
+
+    function getNpcActiveQuests(npcId) {
+      const chainSteps = [];
+      for (const chain of QUEST_CHAINS) {
+        const idx = state.meta.questProgress[chain.id] || 0;
+        if (idx < chain.steps.length) {
+          const step = chain.steps[idx];
+          if (step.npcId === npcId) {
+            chainSteps.push({ chain, step, stepIdx: idx, totalSteps: chain.steps.length, ready: canFulfillReqs(step.reqs) });
+          }
+        }
+      }
+      const sq = state.run.shortQuests && state.run.shortQuests[npcId];
+      const shortQuest = (sq && !sq.completed) ? { ...sq, ready: canFulfillReqs(sq.reqs) } : null;
+      return { chainSteps, shortQuest };
+    }
+
+    function completeChainStep(chainId) {
+      const chain = QUEST_CHAINS.find(c => c.id === chainId);
+      if (!chain) return;
+      const idx = state.meta.questProgress[chainId] || 0;
+      const step = chain.steps[idx];
+      if (!step || !canFulfillReqs(step.reqs)) {
+        toast('ยังไม่มีการ์ดสินค้าครบตามที่ภารกิจต้องการ!', 'error');
+        return;
+      }
+
+      consumeReqs(step.reqs);
+      state.meta.questProgress[chainId] = idx + 1;
+      const heartNotes = addNpcHearts(step.hearts);
+      const rewardNote = grantQuestReward(step.reward);
+      const nextStep = chain.steps[idx + 1];
+      const nextHint = nextStep
+        ? `\n\n➡️ ขั้นต่อไป (${idx + 2}/${chain.steps.length}): ไปคุยกับ ${NPCS[nextStep.npcId].avatar} ${NPCS[nextStep.npcId].name}`
+        : `\n\n🎉 สำเร็จภารกิจต่อเนื่อง "${chain.title}" ครบทุกขั้นตอนแล้ว!`;
 
       saveState();
-      showStoryModal(npc.avatar, `${npc.name} (${isFav ? 'ของโปรด! +' + gain + ' ♥' : '+' + gain + ' ♥'})`,
-        npc.dialogues[Math.min(npc.dialogues.length - 1, newH)],
-        `ความสนิท: ${'❤️'.repeat(newH)}${'🤍'.repeat(5 - newH)} (คงอยู่ข้ามรอบ!)`);
+      const npc = NPCS[step.npcId];
+      showStoryModal(
+        npc.avatar,
+        `${chain.icon} ${step.title} — สำเร็จ!`,
+        `${step.doneText}${nextHint}`,
+        `ความสนิท: ${heartNotes.join(' · ')}\n🎁 ${rewardNote}`
+      );
+      render();
+    }
+
+    function completeShortQuest(npcId) {
+      const sq = state.run.shortQuests && state.run.shortQuests[npcId];
+      if (!sq || sq.completed) return;
+      if (!canFulfillReqs(sq.reqs)) {
+        toast('ยังไม่มีการ์ดสินค้าครบตามคำขอ!', 'error');
+        return;
+      }
+      consumeReqs(sq.reqs);
+      sq.completed = true;
+      const isFirstTime = !state.meta.completedShortQuestIds.includes(sq.id);
+      let heartLine = 'ความสนิท: (ภารกิจวนซ้ำนี้เคยทำแล้ว — ไม่เพิ่มหัวใจซ้ำ)';
+      if (isFirstTime) {
+        state.meta.completedShortQuestIds.push(sq.id);
+        const heartNotes = addNpcHearts({ [npcId]: 1 });
+        heartLine = `ความสนิท (ครั้งแรก!): ${heartNotes.join(' · ')}`;
+      }
+      const rewardNote = grantQuestReward(sq.reward);
+      const npc = NPCS[npcId];
+      const hearts = state.meta.npcHearts[npcId] || 0;
+      saveState();
+      showStoryModal(
+        npc.avatar,
+        `✅ ${sq.title} — สำเร็จ!`,
+        npc.dialogues[Math.min(npc.dialogues.length - 1, hearts)],
+        `${heartLine}\n🎁 ${rewardNote}`
+      );
       render();
     }
 
@@ -1086,12 +1319,10 @@
       r.turn += 1;
       r.villageVisitors = rollVillageVisitors(r.turn);
       r.foragedThisTurn = false;
-      r.giftedThisTurn = false;
       r.selectedStationUid = null;
       r.selectedHandUid = null;
       r.tradeOfferUids = [];
       r.tradeCartIndices = [];
-      r.giftCardUid = null;
 
       drawCards(r, getHandSize(state.meta));
 
@@ -1105,6 +1336,7 @@
       if (newSeasonIdx !== r.lastSeasonNotified) {
         r.lastSeasonNotified = newSeasonIdx;
         r.marketStock = generateMarketStock(newSeasonIdx, state.meta, r.tools);
+        r.shortQuests = generateShortQuests(newSeasonIdx);
         const s = SEASONS[newSeasonIdx];
         let mintBonus = '';
         if (state.meta.npcHearts.mint >= 2) {
@@ -1547,9 +1779,58 @@
     function showNpcModal(npcId) {
       const npc = NPCS[npcId];
       if (!npc) return;
-      const r = state.run;
       const hearts = state.meta.npcHearts[npcId] || 0;
-      const favNames = npc.favItems.map(id => `${CARDS[id].icon} ${CARDS[id].th}`).join(', ');
+      const { chainSteps, shortQuest } = getNpcActiveQuests(npcId);
+
+      const renderReqPills = (reqs) => reqs.map(req => {
+        const have = countInHand(req.id);
+        const ok = have >= req.qty;
+        return `<span class="px-2 py-0.5 rounded-lg border font-semibold ${ok ? 'bg-emerald-700/15 border-emerald-700/40 text-emerald-900' : 'bg-rose-700/15 border-rose-700/40 text-rose-900'}">${CARDS[req.id].icon} ${CARDS[req.id].th} (${have}/${req.qty})</span>`;
+      }).join('');
+
+      const chainHtml = chainSteps.map(({ chain, step, stepIdx, totalSteps, ready }) => {
+        const heartsText = Object.entries(step.hearts).map(([id, g]) => `${NPCS[id].name} +${g}❤️`).join(', ');
+        return `
+          <div class="parchment-card rounded-2xl p-3 space-y-2 border-2 border-[#d49a3a]">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-xs sm:text-sm">${chain.icon} ${chain.title}</span>
+              <span class="px-2 py-0.5 rounded-full wood-pill text-xs font-mono">ขั้น ${stepIdx + 1}/${totalSteps}</span>
+            </div>
+            <div class="font-bold text-xs text-[#59351a]">${step.title}</div>
+            <div class="text-xs text-[#72543d]">${step.desc}</div>
+            <div class="flex flex-wrap gap-1">${renderReqPills(step.reqs)}</div>
+            <div class="text-xs space-y-0.5 bg-white/60 rounded-xl p-2 border border-[#d6bc96]">
+              <div><b>❤️ ความสนิท:</b> ${heartsText}</div>
+              <div><b>🎁 รางวัล:</b> ${step.reward.label}</div>
+            </div>
+            <button data-complete-chain="${chain.id}" ${ready ? '' : 'disabled'} class="w-full py-2 rounded-xl text-xs font-bold ${ready ? 'wood-btn-green cursor-pointer' : 'bg-[#d8c7ab] text-[#7c664f] cursor-not-allowed'}">
+              ${ready ? '✅ ส่งภารกิจต่อเนื่อง' : 'ยังไม่มีของในมือครบตามรายการ'}
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      let shortHtml = '';
+      if (shortQuest) {
+        const isFirst = !state.meta.completedShortQuestIds.includes(shortQuest.id);
+        shortHtml = `
+          <div class="parchment-card rounded-2xl p-3 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-xs sm:text-sm">📋 ${shortQuest.title}</span>
+              <span class="px-2 py-0.5 rounded-full bg-amber-800/15 text-amber-900 font-bold text-xs">${isFirst ? '+1❤️ ครั้งแรก!' : 'วนซ้ำ (รับเฉพาะรางวัล)'}</span>
+            </div>
+            <div class="flex flex-wrap gap-1">${renderReqPills(shortQuest.reqs)}</div>
+            <div class="text-xs text-[#72543d]"><b>🎁 รางวัล:</b> ${shortQuest.reward.label}</div>
+            <button data-complete-short="${npcId}" ${shortQuest.ready ? '' : 'disabled'} class="w-full py-2 rounded-xl text-xs font-bold ${shortQuest.ready ? 'wood-btn-amber cursor-pointer' : 'bg-[#d8c7ab] text-[#7c664f] cursor-not-allowed'}">
+              ${shortQuest.ready ? '📦 ส่งของตามคำขอ' : 'ยังไม่มีของในมือครบ'}
+            </button>
+          </div>
+        `;
+      }
+
+      const emptyQuestsHtml = (!chainHtml && !shortHtml)
+        ? `<div class="wood-slot rounded-2xl p-3 text-center text-xs text-[#d6ba95]">ตอนนี้ยังไม่มีภารกิจใหม่จาก ${npc.name} (คำขอสั้นจะรีเฟรชทุกต้นฤดูใหม่ และลองคุยกับชาวบ้านคนอื่นเพื่อเดินเรื่องภารกิจต่อเนื่อง!)</div>`
+        : '';
 
       const root = document.getElementById('modal-root');
       root.innerHTML = `
@@ -1572,53 +1853,97 @@
                 ${npc.dialogues[Math.min(npc.dialogues.length - 1, hearts)]}
               </div>
 
-              <div class="parchment-card rounded-2xl p-3 space-y-1">
-                <div class="text-[#72543d]"><b>🎁 ของโปรด (+2♥):</b> ${favNames}</div>
-                <div class="text-emerald-900 font-semibold">✨ ${npc.perkText}</div>
+              <div class="parchment-card rounded-2xl p-2.5 text-emerald-900 font-semibold">
+                ✨ สิทธิพิเศษเมื่อสนิท: ${npc.perkText}
               </div>
 
-              <div class="space-y-2">
-                <div class="font-bold text-[#ffebb8]">🎁 เลือกของขวัญจากกระเป๋า (1 ครั้ง/สัปดาห์ · ❤️ คงอยู่ข้ามรอบ)</div>
-                ${r.giftedThisTurn
-                  ? `<div class="wood-slot rounded-xl p-2.5 text-center text-[#d6ba95]">สัปดาห์นี้มอบของขวัญให้ชาวบ้านไปแล้ว รอสัปดาห์หน้านะ!</div>`
-                  : r.hand.length === 0
-                  ? `<div class="wood-slot rounded-xl p-2.5 text-center text-[#d6ba95]">ไม่มีการ์ดในมือสำหรับมอบเป็นของขวัญ</div>`
-                  : `
-                    <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
-                      ${r.hand.map(c => {
-                        const def = CARDS[c.cardId];
-                        const sel = r.giftCardUid === c.uid;
-                        return `
-                          <button data-modal-gift-card="${c.uid}" class="shrink-0 px-2.5 py-2 rounded-xl text-xs font-bold cursor-pointer ${sel ? 'wood-btn-amber' : 'wood-slot text-[#fff6e5]'}">
-                            ${def.icon} ${def.th}
-                          </button>
-                        `;
-                      }).join('')}
-                    </div>
-                    <button id="modal-send-gift" ${r.giftCardUid ? '' : 'disabled'} class="w-full py-2.5 rounded-xl text-xs sm:text-sm font-bold ${r.giftCardUid ? 'wood-btn-green cursor-pointer' : 'wood-slot text-[#a98b6c] cursor-not-allowed'}">
-                      ${r.giftCardUid ? '🎁 มอบของขวัญให้ ' + npc.name : 'แตะเลือกการ์ดด้านบนก่อนมอบของขวัญ'}
-                    </button>
-                  `
-                }
+              <div class="space-y-2.5">
+                <div class="font-bold text-[#ffebb8]">📜 ภารกิจจาก ${npc.name}</div>
+                ${chainHtml}
+                ${shortHtml}
+                ${emptyQuestsHtml}
               </div>
             </div>
           </div>
         </div>
       `;
 
-      document.getElementById('modal-close-btn').onclick = () => {
-        state.run.giftCardUid = null;
-        closeModal();
-      };
-      root.querySelectorAll('[data-modal-gift-card]').forEach(btn => {
-        btn.onclick = () => {
-          const id = btn.dataset.modalGiftCard;
-          state.run.giftCardUid = state.run.giftCardUid === id ? null : id;
-          showNpcModal(npcId);
-        };
+      document.getElementById('modal-close-btn').onclick = closeModal;
+      root.querySelectorAll('[data-complete-chain]').forEach(btn => {
+        btn.onclick = () => completeChainStep(btn.dataset.completeChain);
       });
-      const sendBtn = document.getElementById('modal-send-gift');
-      if (sendBtn) sendBtn.onclick = () => giftToNpc(npcId);
+      root.querySelectorAll('[data-complete-short]').forEach(btn => {
+        btn.onclick = () => completeShortQuest(btn.dataset.completeShort);
+      });
+    }
+
+    function showQuestLogModal() {
+      const chainsHtml = QUEST_CHAINS.map(chain => {
+        const idx = state.meta.questProgress[chain.id] || 0;
+        const done = idx >= chain.steps.length;
+        const cur = done ? null : chain.steps[idx];
+        return `
+          <div class="parchment-card rounded-2xl p-3 space-y-1.5 text-xs">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-sm">${chain.icon} ${chain.title}</span>
+              <span class="px-2 py-0.5 rounded-full font-bold ${done ? 'bg-emerald-700/15 text-emerald-900' : 'wood-pill'}">${done ? '✓ สำเร็จครบแล้ว' : `ขั้น ${idx + 1}/${chain.steps.length}`}</span>
+            </div>
+            ${done
+              ? `<div class="text-emerald-900 font-semibold">ปลดล็อกเรื่องราวและรางวัลของสายภารกิจนี้ครบทั้งหมดแล้ว!</div>`
+              : `
+                <div class="font-bold text-[#59351a]">${cur.title}</div>
+                <div class="text-[#72543d]">ไปพบ: <b>${NPCS[cur.npcId].avatar} ${NPCS[cur.npcId].name}</b> · ต้องการ: ${cur.reqs.map(rq => `${CARDS[rq.id].icon} ${CARDS[rq.id].th} ×${rq.qty}`).join(' + ')}</div>
+                <div class="text-emerald-900 font-semibold">🎁 ${cur.reward.label}</div>
+              `
+            }
+          </div>
+        `;
+      }).join('');
+
+      const shortList = Object.entries(state.run.shortQuests || {}).map(([npcId, sq]) => {
+        const npc = NPCS[npcId];
+        const isFirst = !state.meta.completedShortQuestIds.includes(sq.id);
+        return `
+          <div class="parchment-card rounded-xl p-2.5 flex items-center justify-between gap-2 text-xs">
+            <div class="min-w-0">
+              <div class="font-bold">${npc.avatar} ${npc.name}: ${sq.title}</div>
+              <div class="text-[#72543d]">ต้องการ: ${sq.reqs.map(rq => `${CARDS[rq.id].icon}${CARDS[rq.id].th}×${rq.qty}`).join(' + ')} · 🎁 ${sq.reward.label}</div>
+            </div>
+            <span class="shrink-0 px-2 py-0.5 rounded-lg font-bold ${sq.completed ? 'bg-emerald-700/15 text-emerald-900' : 'bg-amber-800/15 text-amber-900'}">
+              ${sq.completed ? '✓ ส่งแล้ว' : (isFirst ? '+1❤️' : 'วนซ้ำ')}
+            </span>
+          </div>
+        `;
+      }).join('');
+
+      const root = document.getElementById('modal-root');
+      root.innerHTML = `
+        <div class="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-2 sm:p-4">
+          <div class="wood-panel rounded-3xl max-w-lg w-full max-h-[86dvh] flex flex-col">
+            <div class="p-3.5 border-b border-[#a97648]/60 flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="text-2xl">📜</span>
+                <div>
+                  <h3 class="font-bold text-sm sm:text-base">สมุดภารกิจหมู่บ้าน (Quest Journal)</h3>
+                  <p class="text-xs text-[#e5caa5]">ทำภารกิจเพื่อเพิ่มความสนิท ❤️ ปลดล็อกทักษะและเครื่องมือ</p>
+                </div>
+              </div>
+              <button id="modal-close-btn" class="px-3 py-1 rounded-xl wood-pill text-xs font-bold cursor-pointer">ปิด</button>
+            </div>
+            <div class="p-3 overflow-y-auto space-y-3">
+              <div class="space-y-2">
+                <div class="text-xs font-bold text-[#ffebb8]">🌟 ภารกิจต่อเนื่อง (ความคืบหน้าคงอยู่ข้ามรอบ)</div>
+                ${chainsHtml}
+              </div>
+              <div class="space-y-2">
+                <div class="text-xs font-bold text-[#ffebb8]">📋 คำขอสั้นประจำฤดู (ได้ ❤️ เฉพาะครั้งแรกที่ทำ)</div>
+                ${shortList}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      document.getElementById('modal-close-btn').onclick = closeModal;
     }
 
     function showBagModal(tab = 'hand') {
@@ -1877,10 +2202,19 @@
       const visitors = Array.isArray(r.villageVisitors) ? r.villageVisitors : [];
       const shopNpc = NPCS[SHOPKEEPER_NPC_ID];
 
+      const questBadgeFor = (npcId) => {
+        const { chainSteps, shortQuest } = getNpcActiveQuests(npcId);
+        const anyReady = chainSteps.some(q => q.ready) || (shortQuest && shortQuest.ready);
+        const anyActive = chainSteps.length > 0 || !!shortQuest;
+        if (anyReady) return '<span class="absolute -top-2.5 -right-2 text-sm drop-shadow animate-bounce">⭐</span>';
+        if (anyActive) return '<span class="absolute -top-2.5 -right-2 text-xs px-1 rounded-full bg-amber-400 text-[#382213] font-black border border-[#6b4226] shadow">!</span>';
+        return '';
+      };
+
       const makeFigurine = (npc, opts) => `
         <button data-open-npc="${npc.id}" style="${opts.posStyle || ''}" title="คุยกับ ${npc.name}" class="mini-figurine ${opts.strollClass || ''}">
           <div class="mini-doll ${opts.bobClass}">
-            <div class="mini-head">${npc.avatar}</div>
+            <div class="mini-head">${npc.avatar}${questBadgeFor(npc.id)}</div>
             <div class="mini-body" style="background: ${NPC_COLORS[npc.id] || '#6b4226'}"></div>
             <div class="mini-pedestal"></div>
           </div>
@@ -1888,14 +2222,12 @@
         </button>
       `;
 
-      // Shopkeeper is ALWAYS stationed at the market stall
       const shopkeeperFig = makeFigurine(shopNpc, {
         posStyle: 'right: 10%; bottom: 44%;',
         bobClass: 'bob-idle',
         tagPrefix: '🏪 '
       });
 
-      // Roaming villagers stroll smoothly around the village paths
       const roamingFigs = visitors.map((npcId, idx) => {
         const npc = NPCS[npcId];
         if (!npc) return '';
@@ -2038,18 +2370,22 @@
       const r = state.run;
       return `
         <footer class="wood-dock rounded-t-3xl lg:rounded-t-none relative z-20 py-2.5 px-3 sm:px-4">
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-              <button data-action="open-bag" class="px-3.5 py-2 rounded-xl wood-btn-amber text-xs sm:text-sm font-bold cursor-pointer flex items-center gap-1.5">
+          <div class="flex items-center justify-between gap-1.5 sm:gap-2">
+            <div class="flex items-center gap-1.5 sm:gap-2">
+              <button data-action="open-bag" class="px-3 py-2 rounded-xl wood-btn-amber text-xs sm:text-sm font-bold cursor-pointer flex items-center gap-1">
                 <span>🎒</span>
                 <span>กระเป๋า (${r.hand.length})</span>
               </button>
-              <button data-action="forage" ${r.foragedThisTurn ? 'disabled' : ''} title="เก็บสมุนไพรป่าฟรี 1/สัปดาห์" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1 ${r.foragedThisTurn ? 'wood-slot opacity-45 cursor-not-allowed' : 'wood-pill cursor-pointer'}">
+              <button data-action="open-quests" title="สมุดภารกิจหมู่บ้าน" class="px-3 py-2 rounded-xl wood-pill text-xs sm:text-sm font-bold cursor-pointer flex items-center gap-1">
+                <span>📜</span>
+                <span class="hidden sm:inline">ภารกิจ</span>
+              </button>
+              <button data-action="forage" ${r.foragedThisTurn ? 'disabled' : ''} title="เก็บสมุนไพรป่าฟรี 1/สัปดาห์" class="px-2.5 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1 ${r.foragedThisTurn ? 'wood-slot opacity-45 cursor-not-allowed' : 'wood-pill cursor-pointer'}">
                 <span>🌿</span>
-                <span class="hidden sm:inline">เก็บของป่า</span>
+                <span class="hidden md:inline">เก็บของป่า</span>
               </button>
             </div>
-            <button data-action="end-turn" class="px-4 sm:px-5 py-2 rounded-xl wood-btn-green text-xs sm:text-sm font-bold cursor-pointer shrink-0">
+            <button data-action="end-turn" class="px-3.5 sm:px-5 py-2 rounded-xl wood-btn-green text-xs sm:text-sm font-bold cursor-pointer shrink-0">
               ${r.turn >= MAX_TURNS ? '⚖️ คิดบัญชี' : '⏭️ จบสัปดาห์'}
             </button>
           </div>
@@ -2199,6 +2535,7 @@
       act('end-turn', endTurn);
       act('forage', forageWildHerb);
       act('open-bag', () => showBagModal('hand'));
+      act('open-quests', showQuestLogModal);
       act('open-market', showMarketModal);
       act('open-save', showSaveModal);
       act('open-guide', showRecipeBookModal);
