@@ -46,7 +46,7 @@
       position: relative;
       display: flex;
       flex-direction: column;
-      background-image: url('./assets/diorama-bg.jpg');
+      background-image: var(--scene-bg, url('./assets/diorama-farm-spring.jpg'));
       background-size: cover;
       background-position: top center;
       background-repeat: no-repeat;
@@ -85,14 +85,11 @@
         overflow: hidden;
       }
       .diorama-showcase {
-        background-image: url('./assets/diorama-bg.jpg');
+        background-image: var(--scene-bg, url('./assets/diorama-farm-spring.jpg'));
         background-size: cover;
         background-position: center top;
         background-repeat: no-repeat;
         border-right: 3px solid #9d6c40;
-      }
-      .diorama-showcase.scene-village {
-        background-image: url('./assets/diorama-village-bg.jpg');
       }
       .wood-workbench {
         background:
@@ -107,10 +104,27 @@
       }
     }
 
-    @media (max-width: 1023px) {
-      .diorama-stage.scene-village {
-        background-image: url('./assets/diorama-village-bg.jpg');
-      }
+    /* Festival Decoration Overlay Layer */
+    @keyframes lanternSway {
+      0%, 100% { transform: rotate(-6deg); }
+      50% { transform: rotate(6deg); }
+    }
+    @keyframes particleDrift {
+      0%   { transform: translateY(-12px) translateX(0px) rotate(0deg); opacity: 0; }
+      15%  { opacity: 0.95; }
+      85%  { opacity: 0.9; }
+      100% { transform: translateY(240px) translateX(26px) rotate(180deg); opacity: 0; }
+    }
+    .festival-lantern {
+      transform-origin: top center;
+      animation: lanternSway 3.2s ease-in-out infinite;
+      filter: drop-shadow(0 0 8px rgba(255, 210, 95, 0.85));
+    }
+    .festival-particle {
+      position: absolute;
+      top: 0;
+      pointer-events: none;
+      animation: particleDrift linear infinite;
     }
 
     /* Subtle seasonal atmospheric overlay */
@@ -421,6 +435,32 @@
       { id: 'autumn', name: 'Autumn', th: 'ฤดูใบไม้ร่วง', icon: '🍂', tint: 'season-tint-autumn', desc: 'พืชฤดูใบไม้ร่วงได้ผลผลิตโบนัส +1 (Pumpkin, Cotton, Wheat)' },
       { id: 'winter', name: 'Winter', th: 'ฤดูหนาว', icon: '❄️', tint: 'season-tint-winter', desc: 'หิมะตก! แปลงปกติปลูกได้เฉพาะ Frostberry (เว้นแต่มี Greenhouse)' }
     ];
+
+    const SEASON_BACKGROUNDS = {
+      farm: {
+        spring: './assets/diorama-farm-spring.jpg',
+        summer: './assets/diorama-bg.jpg',
+        autumn: './assets/diorama-farm-autumn.jpg',
+        winter: './assets/diorama-farm-winter.jpg'
+      },
+      village: {
+        spring: './assets/diorama-village-spring.jpg',
+        summer: './assets/diorama-village-bg.jpg',
+        autumn: './assets/diorama-village-autumn.jpg',
+        winter: './assets/diorama-village-winter.jpg'
+      }
+    };
+
+    const FESTIVALS = {
+      6:  { name: 'เทศกาลดอกซากุระ', icon: '🌸', lantern: '🏮', particle: '🌸', colors: ['#f9a8d4', '#fde68a', '#fbcfe8', '#ffffff'], desc: 'ชาวบ้านทุกคนออกมาชมดอกไม้ที่จัตุรัสหมู่บ้าน!' },
+      18: { name: 'เทศกาลโคมไฟฤดูร้อน', icon: '🏮', lantern: '🏮', particle: '✨', colors: ['#fbbf24', '#f87171', '#fef08a', '#fb923c'], desc: 'โคมไฟสว่างไสวทั่วหมู่บ้าน ชาวบ้านรวมตัวกันครบทุกคน!' },
+      30: { name: 'เทศกาลเก็บเกี่ยวฟักทอง', icon: '🎃', lantern: '🎃', particle: '🍁', colors: ['#f97316', '#dc2626', '#facc15', '#fb923c'], desc: 'กลิ่นซุปฟักทองหอมฟุ้ง ชาวบ้านทุกคนออกมาฉลองฤดูเก็บเกี่ยว!' },
+      42: { name: 'เทศกาลหิมะและแสงดาว', icon: '🌟', lantern: '🌟', particle: '❄️', colors: ['#93c5fd', '#fde68a', '#e0f2fe', '#ffffff'], desc: 'ค่ำคืนแห่งดวงดาวกลางฤดูหนาว ชาวบ้านทุกคนมารวมตัวกัน!' }
+    };
+
+    function getActiveFestival(turn) {
+      return FESTIVALS[turn] || null;
+    }
 
     const DEBT_TARGET = 120;
     const MAX_TURNS = 48;
@@ -832,6 +872,7 @@
     };
 
     function rollVillageVisitors(turn) {
+      if (getActiveFestival(turn)) return [...ROAMING_NPC_IDS];
       const pool = shuffle(ROAMING_NPC_IDS);
       const count = Math.random() < 0.25 ? 3 : (Math.random() < 0.65 ? 2 : 1);
       const chosen = pool.slice(0, count);
@@ -2241,18 +2282,56 @@
     function getDynamicWhispers() {
       const r = state.run;
       const season = getSeason(r.turn);
+      const fest = getActiveFestival(r.turn);
       const readyCount = r.stations.filter(s => s.job && s.job.remaining === 0).length;
-      const w1 = readyCount > 0
+      const w1 = fest
+        ? `🎉 สัปดาห์นี้มี ${fest.icon} ${fest.name}! แวะไปที่หมู่บ้านสิ`
+        : readyCount > 0
         ? `🧺 มีผลผลิตสุกพร้อมเก็บเกี่ยว ${readyCount} กระบะแล้ว!`
         : `คำใบ้: ${season.desc}`;
       const tips = [
-        'ซุบซิบ: ป้าสมศรีชอบสตรอว์เบอร์รีมาก!',
+        'ซุบซิบ: กด 📜 ภารกิจ เพื่อดูสายเควสต์ปลดล็อกทักษะฟรี!',
         'ซุบซิบ: แปรรูปข้าวสาลีในโรงสีได้มูลค่าเพิ่มเกือบเท่าตัว!',
         'ซุบซิบ: ช่างต้อมลดราคาเครื่องจักรให้ถ้าสนิทกันถึง ♥2',
-        'ซุบซิบ: เสี่ยกำพลแอบชอบซุปฟักทองอุ่นๆ นะ!'
+        'ซุบซิบ: เสี่ยกำพลลดหนี้ให้ 10 แต้มถ้าสนิทกันถึง ♥3!'
       ];
-      const w2 = tips[r.turn % tips.length];
+      const w2 = fest ? fest.desc : tips[r.turn % tips.length];
       return [w1, w2];
+    }
+
+    function renderFestivalOverlay(fest) {
+      if (!fest) return '';
+      const flags = Array.from({ length: 9 }, (_, i) => {
+        const x = 14 + i * 44;
+        const y = 8 + Math.round(Math.sin((i / 8) * Math.PI) * 16);
+        const color = fest.colors[i % fest.colors.length];
+        return `<polygon points="${x - 12},${y} ${x + 12},${y} ${x},${y + 22}" fill="${color}" stroke="#59351a" stroke-width="1.2" />`;
+      }).join('');
+
+      const particles = Array.from({ length: 8 }, (_, i) => {
+        const left = 6 + i * 12;
+        const dur = (5.5 + (i % 4) * 1.4).toFixed(1);
+        const delay = (i * 0.7).toFixed(1);
+        return `<span class="festival-particle text-sm sm:text-base" style="left:${left}%; animation-duration:${dur}s; animation-delay:-${delay}s;">${fest.particle}</span>`;
+      }).join('');
+
+      return `
+        <div class="absolute inset-0 pointer-events-none overflow-hidden z-[12]">
+          <!-- Decorative Festival Bunting Pennant Garland -->
+          <svg viewBox="0 0 380 56" preserveAspectRatio="none" class="w-full h-12 opacity-95 drop-shadow">
+            <path d="M0,8 Q190,34 380,8" fill="none" stroke="#59351a" stroke-width="2" />
+            ${flags}
+          </svg>
+          <!-- Swaying Hanging Lanterns -->
+          <div class="flex justify-between px-4 -mt-3 text-xl sm:text-2xl">
+            <span class="festival-lantern" style="animation-delay:0s">${fest.lantern}</span>
+            <span class="festival-lantern" style="animation-delay:-1.1s">${fest.lantern}</span>
+            <span class="festival-lantern" style="animation-delay:-2.2s">${fest.lantern}</span>
+          </div>
+          <!-- Drifting Seasonal Festival Particles -->
+          ${particles}
+        </div>
+      `;
     }
 
     function renderPlayingView() {
@@ -2260,15 +2339,19 @@
       if (r.activeTab !== 'farm' && r.activeTab !== 'village') r.activeTab = 'village';
       const m = state.meta;
       const season = getSeason(r.turn);
+      const activeFestival = getActiveFestival(r.turn);
       const weeksLeft = getWeeksUntilNextSeason(r.turn);
       const assets = getTotalAssetValue();
       const debt = getDebtTarget(m);
       const pct = Math.min(100, Math.round((assets.total / debt) * 100));
 
       const isFarm = r.activeTab === 'farm';
-      const nextSceneLabel = isFarm ? 'หมู่บ้าน' : 'กลับที่นา';
-      const nextSceneIcon = isFarm ? '🏘️' : '🏡';
+      const nextSceneLabel = isFarm ? (activeFestival ? '🎉 เทศกาล!' : 'หมู่บ้าน') : 'กลับที่นา';
+      const nextSceneIcon = isFarm ? (activeFestival ? activeFestival.icon : '🏘️') : '🏡';
       const nextSceneTarget = isFarm ? 'village' : 'farm';
+
+      const sceneBgUrl = (SEASON_BACKGROUNDS[r.activeTab] && SEASON_BACKGROUNDS[r.activeTab][season.id]) || './assets/diorama-farm-spring.jpg';
+      const sceneBgStyle = `--scene-bg: url('${sceneBgUrl}');`;
 
       const [w1, w2] = getDynamicWhispers();
       const whispersHtml = `
@@ -2284,7 +2367,7 @@
 
       // TOP HUD (Carved wooden pills on left + Main Menu & Scene Switcher on right)
       const topHud = `
-        <header class="px-3 pt-3 pb-1 flex items-start justify-between gap-2 relative z-10">
+        <header class="px-3 pt-3 pb-1 flex items-start justify-between gap-2 relative z-20">
           <!-- Left: 4 Stacked Wooden Status Pills -->
           <div class="flex-1 min-w-0 space-y-1.5">
             <div class="wood-pill rounded-xl px-2.5 py-1 flex items-center gap-1.5 text-xs sm:text-sm font-bold">
@@ -2302,7 +2385,7 @@
               <span class="font-mono text-[#f7d98b] shrink-0">${pct}%</span>
             </div>
             <div class="wood-pill rounded-xl px-2.5 py-1 flex items-center justify-between gap-1 text-xs font-semibold">
-              <span class="truncate">📅 ${r.turn > 36 ? 'คิดบัญชี:' : 'เปลี่ยนฤดู:'} อีก ${r.turn > 36 ? (MAX_TURNS - r.turn) : weeksLeft} เทิร์น</span>
+              <span class="truncate">📅 ${activeFestival ? `🎉 ${activeFestival.name}!` : `${r.turn > 36 ? 'คิดบัญชี:' : 'เปลี่ยนฤดู:'} อีก ${r.turn > 36 ? (MAX_TURNS - r.turn) : weeksLeft} เทิร์น`}</span>
               <span class="font-mono text-[#f7d98b] shrink-0">🃏${r.drawPile.length}</span>
             </div>
           </div>
@@ -2332,7 +2415,7 @@
           <div class="flex items-center gap-2">
             ${[
               { id: 'farm', label: '🏡 ที่นา (Farm)' },
-              { id: 'village', label: '🏘️ หมู่บ้าน (Village)' }
+              { id: 'village', label: activeFestival ? `🎉 หมู่บ้าน (${activeFestival.name})` : '🏘️ หมู่บ้าน (Village)' }
             ].map(t => `
               <button data-tab="${t.id}" class="px-4 py-1.5 rounded-full text-xs font-bold transition cursor-pointer ${r.activeTab === t.id ? 'wood-btn-amber' : 'wood-pill opacity-85 hover:opacity-100'}">
                 ${t.label}
@@ -2347,25 +2430,31 @@
 
       const centerBody = isFarm ? renderFarmDioramaBody() : renderVillageDioramaBody();
       const bottomDock = renderWoodenBottomDock();
-      const sceneClass = isFarm ? '' : 'scene-village';
-      const showcaseMiddle = isFarm ? whispersHtml : renderVillageMiniatureStage();
+      const festivalLayer = (!isFarm && activeFestival) ? renderFestivalOverlay(activeFestival) : '';
+      const festivalBanner = (!isFarm && activeFestival)
+        ? `<div class="mx-3 mb-1 px-3 py-1.5 rounded-xl wood-panel wood-panel-gold text-center text-xs font-bold text-[#ffebb8] relative z-20">
+             ${activeFestival.icon} ${activeFestival.name} — ${activeFestival.desc}
+           </div>`
+        : '';
+      const showcaseMiddle = isFarm ? whispersHtml : `${festivalBanner}${renderVillageMiniatureStage()}`;
 
       return `
-        <div class="diorama-stage ${sceneClass} lg:grid lg:grid-cols-12">
+        <div class="diorama-stage lg:grid lg:grid-cols-12" style="${sceneBgStyle}">
           <!-- Mobile/Tablet Seasonal Tint -->
           <div class="absolute inset-0 pointer-events-none lg:hidden ${season.tint}"></div>
 
           <!-- Left Showcase Pane (Desktop: Portrait Cottage/Village Window | Mobile: Top HUD + Diorama View) -->
-          <div class="diorama-showcase ${sceneClass} lg:col-span-5 relative flex flex-col justify-between">
+          <div class="diorama-showcase lg:col-span-5 relative flex flex-col justify-between" style="${sceneBgStyle}">
             <div class="hidden lg:block absolute inset-0 pointer-events-none ${season.tint}"></div>
+            ${festivalLayer}
             ${topHud}
-            <div class="px-3 ${isFarm ? 'min-h-[165px] sm:min-h-[225px] flex flex-col justify-center lg:justify-end' : 'flex flex-col justify-end'} lg:flex-1 lg:pb-4 relative z-10">
+            <div class="px-3 ${isFarm ? 'min-h-[165px] sm:min-h-[225px] flex flex-col justify-center lg:justify-end' : 'flex flex-col justify-end'} lg:flex-1 lg:pb-4 relative z-20">
               ${showcaseMiddle}
             </div>
           </div>
 
           <!-- Right Workbench Pane (Desktop: Herringbone Table | Mobile: Lower Area + Compact Bottom Bar) -->
-          <div class="wood-workbench lg:col-span-7 flex-1 flex flex-col justify-between min-w-0 relative z-10">
+          <div class="wood-workbench lg:col-span-7 flex-1 flex flex-col justify-between min-w-0 relative z-20">
             ${desktopSceneTabs}
             <main class="flex-1 flex flex-col justify-end lg:justify-start px-3 sm:px-4 pb-2.5 lg:overflow-y-auto">
               ${centerBody}
