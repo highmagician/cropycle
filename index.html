@@ -1049,7 +1049,7 @@
         id: 'classic', name: 'Grandpa’s Farm', th: 'เด็คไร่คุณปู่ (มาตรฐาน)', icon: '🌱',
         unlockedByDefault: true, unlockHint: 'ปลดล็อกตั้งแต่เริ่มต้น',
         stations: ['farm_plot', 'farm_plot'], tools: ['hoe'],
-        deck: ['turnip_seed', 'turnip_seed', 'wheat_seed', 'wheat_seed', 'strawberry_seed', 'turnip', 'wheat']
+        deck: []
       },
       {
         id: 'miller', name: 'Artisan Miller', th: 'เด็คโรงสีแปรรูป', icon: '⚙️',
@@ -1484,32 +1484,18 @@
     function completeTutorial() {
       state.run.tutorialStep = null;
       state.meta.tutorialDone = true;
+      state.meta.tutorialRewardClaimed = true;
       clearTutorialSpotlight();
-      const firstTime = !state.meta.tutorialRewardClaimed;
       const rewardText = L(
-        'คุณเรียนรู้การเก็บของป่า แลกเปลี่ยน ปลูกพืช ผ่านสัปดาห์ และเก็บเกี่ยวครบแล้ว!',
-        'You learned how to forage, barter, plant crops, advance weeks, and harvest!'
+        'เยี่ยมมากหลาน! คุณเรียนรู้การเก็บของป่า แลกเปลี่ยน ปลูกพืช ผ่านสัปดาห์ และเก็บเกี่ยว 🌾 ข้าวสาลี ×2 ชุดแรกเข้ากระเป๋าเรียบร้อยแล้ว!',
+        'Well done, kiddo! You learned how to forage, barter, plant crops, advance weeks, and harvest your first 🌾 Wheat ×2!'
       );
-      let footerText = L(
+      const footerText = L(
         'สามารถกดเล่น Tutorial ซ้ำได้ตลอดเวลาที่ ⚙️ เมนูหลัก',
         'You can replay the Tutorial anytime from ⚙️ Settings'
       );
-      if (firstTime) {
-        state.meta.tutorialRewardClaimed = true;
-        state.run.hand.push({ uid: uid(), cardId: 'wheat', quality: 'normal' });
-        state.run.hand.push({ uid: uid(), cardId: 'wheat', quality: 'normal' });
-        footerText = L(
-          '🎁 รางวัลผ่าน Tutorial: ได้รับ 🌾 ข้าวสาลี (Wheat) ×2 เข้ากระเป๋าแล้ว!',
-          '🎁 Tutorial Reward: Received 🌾 Wheat ×2 in your Bag!'
-        );
-      } else {
-        footerText = L(
-          'ผ่าน Tutorial ซ้ำเรียบร้อย! (รับรางวัล 🌾 ข้าวสาลีไปแล้วในครั้งแรก)',
-          'Tutorial replayed! (First-time 🌾 Wheat reward already claimed)'
-        );
-      }
       saveState();
-      showStoryModal('🎓', L('ผ่าน Tutorial เรียบร้อยแล้ว!', 'Tutorial Complete!'), rewardText, footerText);
+      showStoryModal(NPC_PORTRAITS.grandpa, L('ผ่าน Tutorial เรียบร้อยแล้ว!', 'Tutorial Complete!'), rewardText, footerText);
       render();
     }
 
@@ -1692,8 +1678,8 @@
         return {
           stepNum: 6, totalSteps: 6, npcId: 'grandpa',
           npcNameTh: 'คุณปู่', npcNameEn: 'Grandpa',
-          storyTh: '“ดูสิหลาน ข้าวสาลีออกรวงเหลืองอร่ามพร้อมเก็บแล้ว! แตะปุ่ม **🧺 เก็บ!** เพื่อเก็บเกี่ยวผลผลิตแรกของเรากันเลย ปู่มีของขวัญเล็กๆ น้อยๆ ให้ด้วยนะ!”',
-          storyEn: '“Look at that — golden Wheat ready to harvest! Tap **🧺 Harvest!** to gather your first crop, and I’ve got a little gift for you too!”',
+          storyTh: '“ดูสิหลาน ข้าวสาลีออกรวงเหลืองอร่ามพร้อมเก็บแล้ว! แตะปุ่ม **🧺 เก็บ!** เพื่อเก็บเกี่ยวผลผลิตแรกของเรากันเลย!”',
+          storyEn: '“Look at that — golden Wheat ready to harvest! Tap **🧺 Harvest!** to gather your first crop!”',
           hintTh: 'แตะปุ่ม 🧺 เก็บ! บนแปลงข้าวสาลี', hintEn: 'Tap 🧺 Harvest! on the Wheat plot',
           findTarget: () => findVisibleEl('[data-collect]')
         };
@@ -2927,7 +2913,7 @@
               <div class="parchment-card rounded-2xl p-3 space-y-1.5">
                 <div class="flex items-center justify-between gap-2">
                   <span class="font-bold">🎓 ${L('ฝึกเล่น (Tutorial)', 'Tutorial')}</span>
-                  <span class="text-[#72543d]">${state.meta.tutorialRewardClaimed ? L('รับรางวัลแล้ว', 'Reward claimed') : L('รางวัล: 🌾 ข้าวสาลี ×2', 'Reward: 🌾 Wheat ×2')}</span>
+                  <span class="text-[#72543d]">${state.meta.tutorialDone ? L('ผ่านแล้ว', 'Completed') : L('แนะนำ 6 ขั้นตอน', '6-step guide')}</span>
                 </div>
                 <button id="replay-tutorial-btn" class="w-full py-2 rounded-xl wood-btn-amber font-bold cursor-pointer">🎓 ${L('เล่น Tutorial อีกครั้ง', 'Replay Tutorial')}</button>
               </div>
@@ -4183,16 +4169,6 @@
         <section class="pt-3 pb-1 space-y-2.5">
           <div id="farm-station-grid" class="relative grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-3">
             ${plantersHtml}
-            <div id="player-work-avatar" class="player-work-avatar player-avatar opacity-0" style="left: 8px; top: 8px;">
-              <div class="mini-doll bob-idle" data-work-doll>
-                <div class="mini-chibi-wrap">
-                  <img src="${NPC_CHIBIS.player}" alt="${L('คุณ', 'You')}" class="mini-chibi mini-chibi-work" />
-                  <span data-work-badge class="hidden absolute -top-2 -right-1.5 text-sm drop-shadow"></span>
-                </div>
-                <div class="mini-shadow"></div>
-              </div>
-              <div class="mini-label text-[10px]" data-work-label>${L('กำลังทำงาน', 'Working')}</div>
-            </div>
           </div>
         </section>
       `;
@@ -4407,8 +4383,8 @@
             'You returned to inherit your Grandpa’s cozy cottage and farm — but Mr. Kamphon immediately arrives with a debt contract!\n\n“Your grandpa owed me 120 pts! You have 1 full year (48 weeks / 4 seasons) to grow crops, craft goods, and barter for assets. When the year ends, I’ll be back to settle the account!”'
           ),
           L(
-            'เคล็ดลับ: คุณปู่และชาวบ้านจะคอยแนะนำทีละขั้นตอนเพื่อช่วยคุณเริ่มต้นฟาร์มและรับรางวัล 🌾 ข้าวสาลี ×2!',
-            'Tip: Grandpa and the villagers will guide you step-by-step to start your farm and earn 🌾 Wheat ×2!'
+            'เคล็ดลับ: คุณปู่และชาวบ้านจะคอยแนะนำทีละขั้นตอนเพื่อช่วยคุณเริ่มต้นฟาร์ม!',
+            'Tip: Grandpa and the villagers will guide you step-by-step to start your farm!'
           ),
           { showLangSwitch: true, onLangChange: openIntroModal }
         );
@@ -4663,13 +4639,8 @@
           const uid = el.dataset.station;
           const st = state.run.stations.find(s => s.uid === uid);
           if (!st) return;
-          const isPlot = st.cardId === 'farm_plot' || st.cardId === 'greenhouse';
-          const emoji = isPlot ? '🌱' : '⚙️';
-          const label = isPlot ? L('ทำแปลง', 'Planting') : L('ใช้เครื่อง', 'Crafting');
           if (!st.job) {
-            walkPlayerToStation(uid, emoji, label, () => showStationRecipeModal(uid));
-          } else {
-            walkPlayerToStation(uid, emoji, L('กำลังดูแล', 'Tending'), null);
+            showStationRecipeModal(uid);
           }
         };
       });
@@ -4677,7 +4648,7 @@
         btn.onclick = (e) => {
           e.stopPropagation();
           const uid = btn.dataset.collect;
-          walkPlayerToStation(uid, '🧺', L('เก็บเกี่ยว!', 'Harvest!'), () => collectStation(uid));
+          collectStation(uid);
         };
       });
       app.querySelectorAll('[data-open-npc]').forEach(btn => {
@@ -4735,13 +4706,11 @@
       act('start-next-cycle', startNextCycle);
 
       syncStageAvatarPosition();
-      if (state.run.activeTab === 'farm') syncWorkAvatarPosition();
       syncTutorialSpotlight();
     }
 
     window.addEventListener('resize', () => {
       syncStageAvatarPosition();
-      if (state.run.activeTab === 'farm') syncWorkAvatarPosition();
       syncTutorialSpotlight();
     });
 
