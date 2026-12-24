@@ -968,11 +968,12 @@
     function uid() { return Math.random().toString(36).slice(2, 9); }
 
     const TUTORIAL_STEPS = [
-      { id: 'go_village',     text: 'ขั้นที่ 1/5: แตะปุ่ม "หมู่บ้าน" (เปลี่ยนฉาก) เพื่อไปร้านค้าหมู่บ้าน' },
-      { id: 'buy_wheat_seed', text: 'ขั้นที่ 2/5: แตะ "ร้านค้าหมู่บ้าน" → กด + ขายของในมือ (≥ 2 แต้ม) และกด + ซื้อ "🌾 เมล็ดข้าวสาลี" แล้วกด 🤝 แลกเปลี่ยน' },
-      { id: 'plant_wheat',    text: 'ขั้นที่ 3/5: กลับไปที่ "🏡 ที่นา" → แตะกระบะ "แปลงปลูก" ที่ว่าง → เลือกปลูก "🌾 ข้าวสาลี"' },
-      { id: 'next_week',      text: 'ขั้นที่ 4/5: กดปุ่ม "⏭️ จบสัปดาห์" ด้านล่างเพื่อให้เวลา ⏳ นับถอยหลังจนข้าวสาลีสุก' },
-      { id: 'harvest_wheat',  text: 'ขั้นที่ 5/5: แตะปุ่ม "🧺 เก็บ!" บนแปลงข้าวสาลีเพื่อเก็บเกี่ยวและรับรางวัล Tutorial!' }
+      { id: 'forage_herb',    text: 'ขั้นที่ 1/6: แตะปุ่ม "🌿 เก็บ" ด้านล่างเพื่อเก็บสมุนไพรป่าฟรี ไว้รวมแต้มแลกซื้อเมล็ด' },
+      { id: 'go_village',     text: 'ขั้นที่ 2/6: แตะปุ่ม "หมู่บ้าน" (เปลี่ยนฉาก) เพื่อไปร้านค้าหมู่บ้าน' },
+      { id: 'buy_wheat_seed', text: 'ขั้นที่ 3/6: แตะ "ร้านค้าหมู่บ้าน" → กด + ขายสมุนไพร/ของในมือ (≥ 2 แต้ม) และกด + ซื้อ "🌾 เมล็ดข้าวสาลี" แล้วกด 🤝 แลกเปลี่ยน' },
+      { id: 'plant_wheat',    text: 'ขั้นที่ 4/6: กลับไปที่ "🏡 ที่นา" → แตะกระบะ "แปลงปลูก" ที่ว่าง → เลือกปลูก "🌾 ข้าวสาลี"' },
+      { id: 'next_week',      text: 'ขั้นที่ 5/6: กดปุ่ม "⏭️ จบสัปดาห์" ด้านล่างเพื่อให้เวลา ⏳ นับถอยหลังจนข้าวสาลีสุก' },
+      { id: 'harvest_wheat',  text: 'ขั้นที่ 6/6: แตะปุ่ม "🧺 เก็บ!" บนแปลงข้าวสาลีเพื่อเก็บเกี่ยวและรับรางวัล Tutorial!' }
     ];
 
     function defaultMeta() {
@@ -1082,13 +1083,14 @@
       if (!r.marketStock.some(m => m.id === 'wheat_seed')) {
         r.marketStock.unshift({ id: 'wheat_seed', stockTag: 'เมล็ด' });
       }
-      // Ensure player has at least 2 sell value in bag so they can complete the barter step
+      // Ensure player can forage in Step 1 and will have at least 2 sell value after foraging
+      if (r.foragedThisTurn) r.foragedThisTurn = false;
       const totalSell = r.hand.reduce((sum, c) => sum + getSellValue(c.cardId, getCardQuality(c)), 0);
-      if (totalSell < getBuyValue('wheat_seed')) {
-        r.hand.push({ uid: uid(), cardId: 'turnip', quality: 'normal' });
-        toast('ป้าสมศรีให้ 🥬 หัวไชเท้า ×1 สำหรับฝึกแลกเปลี่ยน!', 'info');
+      if (totalSell + getSellValue('wild_herb', 'normal') < getBuyValue('wheat_seed')) {
+        r.hand.push({ uid: uid(), cardId: 'wild_herb', quality: 'normal' });
+        toast('ป้าสมศรีให้ 🌿 สมุนไพรป่า ×1 สำหรับฝึกแลกเปลี่ยน!', 'info');
       }
-      r.tutorialStep = (r.activeTab === 'village') ? 1 : 0;
+      r.tutorialStep = 0;
       if (fromSettings) closeModal();
       saveState();
       toast('🎓 เริ่ม Tutorial ฝึกแลกซื้อและปลูกข้าวสาลีแล้ว!', 'info');
@@ -1517,7 +1519,7 @@
       const isWinterBlocked =
         season.id === 'winter' && station.cardId === 'farm_plot' &&
         !recipe.winterHardy && !state.meta.unlockedUpgrades.includes('winter_glass') &&
-        !(recipe.id === 'grow_wheat' && state.run.tutorialStep === 2);
+        !(recipe.id === 'grow_wheat' && state.run.tutorialStep === 3);
 
       let hasAllInputs = true;
       const inputChecks = recipe.inputs.map(inp => {
@@ -1569,8 +1571,8 @@
       station.job = { recipeId: recipe.id, outputId: recipe.output, qty: check.qty, remaining: check.turns, total: check.turns };
       state.run.selectedStationUid = null;
       state.run.tradeOfferUids = [];
-      if (state.run.tutorialStep === 2 && recipeId === 'grow_wheat') {
-        state.run.tutorialStep = 3;
+      if (state.run.tutorialStep === 3 && recipeId === 'grow_wheat') {
+        state.run.tutorialStep = 4;
       }
       closeModal();
       saveState();
@@ -1588,7 +1590,7 @@
       saveState();
       const c = CARDS[outputId];
       toast(`เก็บเกี่ยวสำเร็จ! รับ ${c.icon} ${c.th} ×${qty} เข้ามือ`, 'success');
-      if (state.run.tutorialStep === 4 && outputId === 'wheat') {
+      if (state.run.tutorialStep === 5 && outputId === 'wheat') {
         completeTutorial();
         return;
       }
@@ -1662,8 +1664,8 @@
       }
 
       let tutorialAdvanced = false;
-      if (state.run.tutorialStep === 1 && boughtWheatSeed) {
-        state.run.tutorialStep = 2;
+      if (state.run.tutorialStep === 2 && boughtWheatSeed) {
+        state.run.tutorialStep = 3;
         tutorialAdvanced = true;
       }
 
@@ -1684,6 +1686,9 @@
       state.run.foragedThisTurn = true;
       const qty = state.meta.unlockedUpgrades.includes('extra_hand') ? 2 : 1;
       for (let i = 0; i < qty; i++) state.run.hand.push({ uid: uid(), cardId: 'wild_herb', quality: 'normal' });
+      if (state.run.tutorialStep === 0) {
+        state.run.tutorialStep = (state.run.activeTab === 'village') ? 2 : 1;
+      }
       saveState();
       toast(`เก็บ 🌿 สมุนไพรป่า ×${qty} เข้ากระเป๋าแล้ว!`, 'info');
       render();
@@ -1843,8 +1848,8 @@
         }
       }
 
-      if (r.tutorialStep === 3 && r.stations.some(s => s.job && s.job.outputId === 'wheat' && s.job.remaining === 0)) {
-        r.tutorialStep = 4;
+      if (r.tutorialStep === 4 && r.stations.some(s => s.job && s.job.outputId === 'wheat' && s.job.remaining === 0)) {
+        r.tutorialStep = 5;
       }
 
       r.turn += 1;
@@ -3241,8 +3246,8 @@
       app.querySelectorAll('[data-tab]').forEach(btn => {
         btn.onclick = () => {
           state.run.activeTab = btn.dataset.tab;
-          if (state.run.tutorialStep === 0 && btn.dataset.tab === 'village') {
-            state.run.tutorialStep = 1;
+          if (state.run.tutorialStep === 1 && btn.dataset.tab === 'village') {
+            state.run.tutorialStep = 2;
             saveState();
           }
           render();
