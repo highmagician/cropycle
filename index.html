@@ -2318,6 +2318,8 @@
       const canTrade = cartCount > 0 && offerSum >= cartSum;
 
       const root = document.getElementById('modal-root');
+      const prevScrollEl = document.getElementById('market-modal-scroll');
+      const savedScrollTop = prevScrollEl ? prevScrollEl.scrollTop : 0;
       root.innerHTML = `
         <div class="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-2 sm:p-4">
           <div class="wood-panel rounded-3xl max-w-lg w-full max-h-[88dvh] flex flex-col">
@@ -2345,7 +2347,7 @@
               </div>
             </div>
 
-            <div class="p-3 overflow-y-auto space-y-3">
+            <div id="market-modal-scroll" class="p-3 overflow-y-auto space-y-3">
               <!-- 1. Sell from Hand (Stacked by item + quality, with - / + steppers) -->
               <div class="space-y-1.5">
                 <div class="text-xs font-bold text-[#ffebb8]">1. เลือกการ์ดในมือที่จะขาย (Sell Value)</div>
@@ -2417,6 +2419,9 @@
           </div>
         </div>
       `;
+
+      const newScrollEl = document.getElementById('market-modal-scroll');
+      if (newScrollEl && savedScrollTop > 0) newScrollEl.scrollTop = savedScrollTop;
 
       document.getElementById('modal-close-btn').onclick = () => {
         clearTradeSelection();
@@ -2803,9 +2808,6 @@
       const season = getSeason(r.turn);
       const activeFestival = getActiveFestival(r.turn);
       const weeksLeft = getWeeksUntilNextSeason(r.turn);
-      const assets = getTotalAssetValue();
-      const debt = getDebtTarget(m);
-      const pct = Math.min(100, Math.round((assets.total / debt) * 100));
 
       const isFarm = r.activeTab === 'farm';
       const nextSceneLabel = isFarm ? (activeFestival ? '🎉 เทศกาล!' : 'หมู่บ้าน') : 'กลับที่นา';
@@ -2830,21 +2832,11 @@
       // TOP HUD (Carved wooden pills on left + Main Menu & Scene Switcher on right)
       const topHud = `
         <header class="landscape-hud px-3 pt-3 pb-1 flex items-start justify-between gap-2 relative z-20">
-          <!-- Left: 4 Stacked Wooden Status Pills -->
+          <!-- Left: Stacked Wooden Status Pills -->
           <div class="landscape-pills flex-1 min-w-0 flex flex-col gap-1.5">
             <div class="wood-pill rounded-xl px-2.5 py-1 flex items-center gap-1.5 text-xs sm:text-sm font-bold">
-              <span class="text-sm">🪙</span>
-              <span class="truncate">ทรัพย์สิน: ${assets.total} / ${debt} แต้ม</span>
-            </div>
-            <div class="wood-pill rounded-xl px-2.5 py-1 flex items-center gap-1.5 text-xs font-semibold">
               <span class="text-sm">⏳</span>
               <span class="truncate">ปี ${m.cycle} / ${season.th} / สัปดาห์ ${r.turn}</span>
-            </div>
-            <div class="wood-pill rounded-xl px-2.5 py-1 flex items-center gap-1.5 text-xs font-semibold">
-              <span class="text-sm">⛓️</span>
-              <span class="shrink-0">หนี้สิน:</span>
-              <span class="flex items-center gap-[2px] shrink-0">${buildSegmentedBar(pct)}</span>
-              <span class="font-mono text-[#f7d98b] shrink-0">${pct}%</span>
             </div>
             <div class="wood-pill rounded-xl px-2.5 py-1 flex items-center justify-between gap-1 text-xs font-semibold">
               <span class="truncate">📅 ${activeFestival ? `🎉 ${activeFestival.name}!` : `${r.turn > 36 ? 'คิดบัญชี:' : 'เปลี่ยนฤดู:'} อีก ${r.turn > 36 ? (MAX_TURNS - r.turn) : weeksLeft} เทิร์น`}</span>
