@@ -1158,6 +1158,14 @@
       mint:    './assets/npc-mint.jpg'
     };
 
+    const NPC_BANNERS = {
+      grandpa: './assets/banner-npc-grandpa.jpg',
+      somsri:  './assets/banner-npc-somsri.jpg',
+      kamphon: './assets/banner-npc-kamphon.jpg',
+      tom:     './assets/banner-npc-tom.jpg',
+      mint:    './assets/banner-npc-mint.jpg'
+    };
+
     function rollVillageVisitors(turn) {
       if (getActiveFestival(turn)) return [...ROAMING_NPC_IDS];
       const pool = shuffle(ROAMING_NPC_IDS);
@@ -3014,45 +3022,51 @@
         : '';
 
       const portraitSrc = NPC_PORTRAITS[npcId];
+      const bannerSrc = NPC_BANNERS[npcId] || portraitSrc;
       const portraitHtml = portraitSrc
-        ? `<img src="${portraitSrc}" alt="${npc.name}" class="w-full h-full object-cover" />`
+        ? `<img src="${portraitSrc}" alt="${npcName(npc)}" class="w-full h-full object-cover" />`
         : `<span class="text-3xl">${npc.avatar}</span>`;
 
       const root = document.getElementById('modal-root');
       root.innerHTML = `
         <div class="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-2 sm:p-4">
-          <div class="wood-panel rounded-3xl max-w-md w-full max-h-[86dvh] flex flex-col">
-            <div class="p-3.5 border-b border-[#a97648]/60 flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-11 h-11 rounded-2xl border-2 border-[#f5c969] overflow-hidden parchment-card flex items-center justify-center shrink-0 shadow">${portraitHtml}</div>
-                <div class="min-w-0">
-                  <h3 class="font-bold text-base text-[#fff6e5] truncate">${npcName(npc)}</h3>
-                  <p class="text-xs text-[#e5caa5] truncate">${npcRole(npc)}</p>
-                  <div class="text-xs mt-0.5">${'❤️'.repeat(hearts)}${'🤍'.repeat(5 - hearts)}</div>
-                </div>
-              </div>
-              <button id="modal-close-btn" class="px-3 py-1 rounded-xl wood-pill text-xs font-bold cursor-pointer shrink-0">${L('ปิด', 'Close')}</button>
-            </div>
-
-            <div class="p-3.5 overflow-y-auto space-y-3 text-xs">
-              <div class="parchment-card rounded-2xl p-2.5 flex items-start gap-3">
-                <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl border-2 border-[#a97648] overflow-hidden bg-[#f5e6c8] shrink-0 shadow-md flex items-center justify-center">
-                  ${portraitHtml}
-                </div>
-                <div class="font-story flex-1 min-w-0 py-0.5 text-xs sm:text-sm leading-relaxed text-[#382213] font-medium">
+          <div class="max-w-md w-full max-h-[90dvh] flex flex-col gap-2">
+            <!-- Top 16:9 Character Scene Banner with Overlaid Dialogue -->
+            <div class="relative rounded-3xl overflow-hidden border-2 border-[#c89862] shadow-2xl shrink-0 aspect-[16/9] bg-[#3a2212]">
+              <img src="${bannerSrc}" alt="${npcName(npc)}" class="w-full h-full object-cover object-right" />
+              <div class="absolute inset-0 bg-gradient-to-r from-black/25 via-transparent to-transparent pointer-events-none"></div>
+              <div class="absolute inset-y-0 left-0 w-[61%] sm:w-[58%] p-2.5 sm:p-3 flex items-center">
+                <div class="w-full max-h-full overflow-y-auto rounded-2xl bg-[#fbf4e4]/92 backdrop-blur-[2px] border-2 border-[#b98552] p-2.5 sm:p-3 shadow-lg font-story text-xs sm:text-sm leading-relaxed text-[#382213] font-medium">
                   ${npcDialogue(npc, hearts)}
                 </div>
               </div>
+            </div>
 
-              <div class="parchment-card rounded-2xl p-2.5 text-emerald-900 font-semibold">
-                ✨ ${L('สิทธิพิเศษเมื่อสนิท', 'Friendship Perk')}: ${npcPerk(npc)}
+            <!-- Bottom Wooden Info & Quests Panel -->
+            <div class="wood-panel rounded-3xl flex flex-col min-h-0 flex-1">
+              <div class="p-3 border-b border-[#a97648]/60 flex items-center justify-between gap-2 shrink-0">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="w-11 h-11 rounded-2xl border-2 border-[#f5c969] overflow-hidden parchment-card flex items-center justify-center shrink-0 shadow">${portraitHtml}</div>
+                  <div class="min-w-0">
+                    <h3 class="font-bold text-base text-[#fff6e5] truncate">${npcName(npc)}</h3>
+                    <p class="text-xs text-[#e5caa5] truncate">${npcRole(npc)}</p>
+                    <div class="text-xs mt-0.5">${'❤️'.repeat(hearts)}${'🤍'.repeat(5 - hearts)}</div>
+                  </div>
+                </div>
+                <button id="modal-close-btn" class="px-3 py-1 rounded-xl wood-pill text-xs font-bold cursor-pointer shrink-0">${L('ปิด', 'Close')}</button>
               </div>
 
-              <div class="space-y-2.5">
-                <div class="font-bold text-[#ffebb8]">📜 ${L(`ภารกิจจาก ${npcName(npc)}`, `Quests from ${npcName(npc)}`)}</div>
-                ${chainHtml}
-                ${shortHtml}
-                ${emptyQuestsHtml}
+              <div class="p-3 overflow-y-auto space-y-2.5 text-xs">
+                <div class="parchment-card rounded-2xl p-2.5 text-emerald-900 font-semibold">
+                  ✨ ${L('สิทธิพิเศษเมื่อสนิท', 'Friendship Perk')}: ${npcPerk(npc)}
+                </div>
+
+                <div class="space-y-2.5">
+                  <div class="font-bold text-[#ffebb8]">📜 ${L(`ภารกิจจาก ${npcName(npc)}`, `Quests from ${npcName(npc)}`)}</div>
+                  ${chainHtml}
+                  ${shortHtml}
+                  ${emptyQuestsHtml}
+                </div>
               </div>
             </div>
           </div>
@@ -3441,30 +3455,36 @@
       const root = document.getElementById('modal-root');
       root.innerHTML = `
         <div class="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-2 sm:p-4">
-          <div class="wood-panel rounded-3xl max-w-md w-full flex flex-col">
-            <div class="p-3.5 border-b border-[#a97648]/60 flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2.5">
-                <div class="w-11 h-11 rounded-2xl border-2 border-[#f5c969] overflow-hidden parchment-card shrink-0 shadow">${portraitHtml}</div>
-                <div>
-                  <h3 class="font-bold text-sm sm:text-base">${L('คุณปู่', 'Grandpa')}</h3>
-                  <p class="text-xs text-[#e5caa5]">${L(`คำแนะนำประจำสัปดาห์ที่ ${state.run.turn}`, `Weekly Tip · Week ${state.run.turn}`)}</p>
-                </div>
-              </div>
-              <button id="modal-close-btn" class="px-3 py-1 rounded-xl wood-pill text-xs font-bold cursor-pointer">${L('ปิด', 'Close')}</button>
-            </div>
-            <div class="p-3.5 space-y-3 text-xs">
-              <div class="parchment-card rounded-2xl p-2.5 flex items-start gap-3">
-                <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl border-2 border-[#a97648] overflow-hidden bg-[#f5e6c8] shrink-0 shadow-md">
-                  ${portraitHtml}
-                </div>
-                <div class="font-story flex-1 min-w-0 py-0.5 text-xs sm:text-sm text-[#382213] leading-relaxed font-medium">
+          <div class="max-w-md w-full max-h-[90dvh] flex flex-col gap-2">
+            <!-- Top 16:9 Grandpa Scene Banner with Overlaid Weekly Quote -->
+            <div class="relative rounded-3xl overflow-hidden border-2 border-[#c89862] shadow-2xl shrink-0 aspect-[16/9] bg-[#3a2212]">
+              <img src="${NPC_BANNERS.grandpa}" alt="${L('คุณปู่', 'Grandpa')}" class="w-full h-full object-cover object-right" />
+              <div class="absolute inset-0 bg-gradient-to-r from-black/25 via-transparent to-transparent pointer-events-none"></div>
+              <div class="absolute inset-y-0 left-0 w-[61%] sm:w-[58%] p-2.5 sm:p-3 flex items-center">
+                <div class="w-full max-h-full overflow-y-auto rounded-2xl bg-[#fbf4e4]/92 backdrop-blur-[2px] border-2 border-[#b98552] p-2.5 sm:p-3 shadow-lg font-story text-xs sm:text-sm leading-relaxed text-[#382213] font-medium">
                   ${quote}
                 </div>
               </div>
-              ${!isEn() ? `<div class="parchment-card font-story rounded-2xl p-2.5 text-xs text-[#59351a]">🌾 <b>สถานการณ์ฟาร์มสัปดาห์นี้:</b> ${w1}</div>` : ''}
-              <div class="flex items-center justify-end gap-2">
-                <button id="grandpa-guide-btn" class="px-3 py-1.5 rounded-xl wood-pill text-xs font-bold cursor-pointer">📖 ${L('ดูสมุดสูตร', 'Recipe Book')}</button>
-                <button id="grandpa-ok-btn" class="px-3.5 py-1.5 rounded-xl wood-btn-green text-xs font-bold cursor-pointer">${L('ครับ/ค่ะ คุณปู่!', 'Thanks, Grandpa!')}</button>
+            </div>
+
+            <!-- Bottom Wooden Panel -->
+            <div class="wood-panel rounded-3xl flex flex-col">
+              <div class="p-3 border-b border-[#a97648]/60 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-11 h-11 rounded-2xl border-2 border-[#f5c969] overflow-hidden parchment-card shrink-0 shadow">${portraitHtml}</div>
+                  <div>
+                    <h3 class="font-bold text-sm sm:text-base">${L('คุณปู่', 'Grandpa')}</h3>
+                    <p class="text-xs text-[#e5caa5]">${L(`คำแนะนำประจำสัปดาห์ที่ ${state.run.turn}`, `Weekly Tip · Week ${state.run.turn}`)}</p>
+                  </div>
+                </div>
+                <button id="modal-close-btn" class="px-3 py-1 rounded-xl wood-pill text-xs font-bold cursor-pointer">${L('ปิด', 'Close')}</button>
+              </div>
+              <div class="p-3 space-y-2.5 text-xs">
+                ${!isEn() ? `<div class="parchment-card font-story rounded-2xl p-2.5 text-xs text-[#59351a]">🌾 <b>สถานการณ์ฟาร์มสัปดาห์นี้:</b> ${w1}</div>` : ''}
+                <div class="flex items-center justify-end gap-2">
+                  <button id="grandpa-guide-btn" class="px-3 py-1.5 rounded-xl wood-pill text-xs font-bold cursor-pointer">📖 ${L('ดูสมุดสูตร', 'Recipe Book')}</button>
+                  <button id="grandpa-ok-btn" class="px-3.5 py-1.5 rounded-xl wood-btn-green text-xs font-bold cursor-pointer">${L('ครับ/ค่ะ คุณปู่!', 'Thanks, Grandpa!')}</button>
+                </div>
               </div>
             </div>
           </div>
