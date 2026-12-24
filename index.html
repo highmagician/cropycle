@@ -2148,7 +2148,6 @@
     }
 
     function showSaveModal() {
-      const code = exportSaveCode();
       const cs = cloudSync;
       const syncStatusText =
         !cs.configured ? 'ยังไม่ใส่ค่า Firebase Config ใน firebase-config.js' :
@@ -2190,46 +2189,22 @@
           <div class="wood-panel rounded-3xl max-w-[410px] w-full max-h-[85dvh] flex flex-col">
             <div class="p-3.5 border-b border-[#a97648]/60 flex items-center justify-between">
               <div>
-                <h3 class="font-bold text-sm">⚙️ เมนูหลัก & บันทึกเกม</h3>
-                <p class="text-xs text-[#e5caa5]">localStorage + Firebase Cloud Auto-Sync</p>
+                <h3 class="font-bold text-sm">⚙️ เมนูหลัก & ตั้งค่า</h3>
+                <p class="text-xs text-[#e5caa5]">บันทึกอัตโนมัติ + Firebase Cloud Auto-Sync</p>
               </div>
               <button id="modal-close-btn" class="px-3 py-1 rounded-xl wood-pill text-xs font-bold cursor-pointer">ปิด</button>
             </div>
             <div class="p-3.5 overflow-y-auto space-y-3 text-xs">
               ${cloudCardHtml}
 
-              <div class="parchment-card rounded-2xl p-3 space-y-2">
+              <div class="parchment-card rounded-2xl p-3 space-y-1.5">
                 <div class="flex items-center justify-between">
                   <span class="font-bold ${storageAvailable ? 'text-emerald-800' : 'text-amber-800'}">
-                    ${storageAvailable ? '● localStorage พร้อมใช้งาน' : '● โหมดพรีวิว (แนะนำสำรองไฟล์)'}
+                    ${storageAvailable ? '● บันทึกอัตโนมัติพร้อมใช้งาน' : '● โหมดพรีวิว'}
                   </span>
                   <span class="font-mono text-[#72543d]">${formatTime(lastSavedAt)}</span>
                 </div>
                 <div class="text-[#72543d]">ปีที่ ${state.meta.cycle} · สัปดาห์ ${state.run.turn}/${MAX_TURNS} · ✨ ${state.meta.legacyPoints} Legacy</div>
-                <button id="manual-save-btn" class="w-full py-2 rounded-xl wood-btn-green font-bold cursor-pointer">💾 บันทึกลงเครื่องทันที</button>
-              </div>
-
-              <div class="parchment-card rounded-2xl p-3 space-y-2">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="font-bold">📤 สำรองเซฟ (Export)</span>
-                  <div class="flex gap-1.5">
-                    <button id="download-save-btn" class="px-2.5 py-1 rounded-lg wood-pill text-xs cursor-pointer">⬇️ .json</button>
-                    <button id="copy-save-btn" class="px-2.5 py-1 rounded-lg wood-pill text-xs cursor-pointer">📋 Copy</button>
-                  </div>
-                </div>
-                <textarea id="export-save-box" readonly rows="2" class="w-full p-2 rounded-lg bg-white/75 border border-[#c6a172] font-mono text-xs select-all">${code}</textarea>
-              </div>
-
-              <div class="parchment-card rounded-2xl p-3 space-y-2">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="font-bold">📥 กู้คืนเซฟ (Import)</span>
-                  <label class="px-2.5 py-1 rounded-lg wood-pill text-xs cursor-pointer">
-                    📂 ไฟล์ .json
-                    <input id="upload-save-input" type="file" accept=".json,application/json,text/plain" class="hidden" />
-                  </label>
-                </div>
-                <textarea id="import-save-box" rows="2" placeholder="วาง Save Code ที่นี่..." class="w-full p-2 rounded-lg bg-white/75 border border-[#c6a172] font-mono text-xs"></textarea>
-                <button id="import-save-btn" class="w-full py-2 rounded-xl wood-btn-amber font-bold cursor-pointer">📥 โหลดเซฟจากโค้ดนี้</button>
               </div>
 
               <div class="parchment-card rounded-2xl p-3 space-y-1.5">
@@ -2240,11 +2215,14 @@
                 <button id="replay-tutorial-btn" class="w-full py-2 rounded-xl wood-btn-amber font-bold cursor-pointer">🎓 เล่น Tutorial อีกครั้ง</button>
               </div>
 
-              <div class="flex items-center justify-between pt-1">
-                ${(deferredInstallPrompt || (isIosBrowser && !isStandalonePwa)) ? `
-                  <button id="modal-install-btn" class="px-3 py-1.5 rounded-xl wood-btn-green text-xs font-bold cursor-pointer">📲 ติดตั้งแอป</button>
-                ` : '<span></span>'}
-                <button id="reset-save-btn" class="px-3 py-1.5 rounded-xl bg-rose-900/70 border border-rose-400/50 text-rose-100 text-xs font-bold cursor-pointer">🗑️ รีเซ็ตเซฟ</button>
+              <div class="flex items-center justify-between gap-2 pt-1">
+                <div class="flex items-center gap-1.5">
+                  ${(deferredInstallPrompt || (isIosBrowser && !isStandalonePwa)) ? `
+                    <button id="modal-install-btn" class="px-3 py-1.5 rounded-xl wood-btn-green text-xs font-bold cursor-pointer">📲 ติดตั้งแอป</button>
+                  ` : ''}
+                  <button id="reset-save-btn" class="px-3 py-1.5 rounded-xl bg-rose-900/70 border border-rose-400/50 text-rose-100 text-xs font-bold cursor-pointer">🗑️ รีเซ็ตเซฟ</button>
+                </div>
+                <button id="open-debug-btn" title="เปิดเมนู Debug" class="px-2 py-1 rounded-lg bg-black/35 border border-[#a97648]/60 text-[#d6ba95] text-[11px] font-mono cursor-pointer hover:bg-black/55">🛠️ Debug</button>
               </div>
             </div>
           </div>
@@ -2263,38 +2241,332 @@
         toast('☁️ ซิงก์ข้อมูลคลาวด์เรียบร้อยแล้ว!', 'success');
         showSaveModal();
       };
-      document.getElementById('manual-save-btn').onclick = () => { saveState(true); render(); showSaveModal(); };
-      document.getElementById('download-save-btn').onclick = () => {
-        const blob = new Blob([JSON.stringify({ meta: state.meta, run: state.run, savedAt: Date.now() }, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url; a.download = `cropycle-y${state.meta.cycle}-w${state.run.turn}.json`; a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-        toast('ดาวน์โหลดไฟล์เซฟ .json แล้ว!', 'success');
-      };
-      document.getElementById('upload-save-input').onchange = (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          if (importSaveCode(String(reader.result || ''))) { closeModal(); toast('โหลดเซฟจากไฟล์สำเร็จ!', 'success'); render(); }
-          else toast('ไฟล์เซฟไม่ถูกต้อง', 'error');
-        };
-        reader.readAsText(file);
-      };
-      document.getElementById('copy-save-btn').onclick = async () => {
-        const box = document.getElementById('export-save-box'); box.select();
-        try { await navigator.clipboard.writeText(box.value); } catch (e) { document.execCommand('copy'); }
-        toast('คัดลอก Save Code แล้ว!', 'success');
-      };
-      document.getElementById('import-save-btn').onclick = () => {
-        if (importSaveCode(document.getElementById('import-save-box').value)) { closeModal(); toast('โหลดเซฟสำเร็จ!', 'success'); render(); }
-        else toast('Save Code ไม่ถูกต้อง', 'error');
-      };
       document.getElementById('replay-tutorial-btn').onclick = () => startTutorial(true);
       const installBtn = document.getElementById('modal-install-btn');
       if (installBtn) installBtn.onclick = () => { closeModal(); triggerInstallPwa(); };
       document.getElementById('reset-save-btn').onclick = resetAllProgress;
+      document.getElementById('open-debug-btn').onclick = () => showDebugModal();
+    }
+
+    function debugSetTurn(targetTurn) {
+      const r = state.run;
+      const nextTurn = Math.max(1, Math.min(MAX_TURNS, Number(targetTurn) || 1));
+      const oldSeasonIdx = getSeasonIndex(r.turn);
+      const newSeasonIdx = getSeasonIndex(nextTurn);
+      r.turn = nextTurn;
+      r.lastSeasonNotified = newSeasonIdx;
+      r.villageVisitors = rollVillageVisitors(nextTurn);
+      r.foragedThisTurn = false;
+      if (oldSeasonIdx !== newSeasonIdx) {
+        r.marketStock = generateMarketStock(newSeasonIdx, state.meta, r.tools);
+        r.shortQuests = generateShortQuests(newSeasonIdx);
+      }
+      saveState();
+      render();
+      showDebugModal();
+    }
+
+    let debugSelectedGoodId = 'wheat_seed';
+
+    function showDebugModal() {
+      const r = state.run;
+      const m = state.meta;
+      const season = getSeason(r.turn);
+      const goodCards = Object.values(CARDS).filter(c => c.type === 'good');
+      const stationCards = Object.values(CARDS).filter(c => c.type === 'station');
+      const toolCards = Object.values(CARDS).filter(c => c.type === 'tool');
+      const bagStacks = groupCardsIntoStacks(r.hand);
+
+      const root = document.getElementById('modal-root');
+      const prevScrollEl = document.getElementById('debug-modal-scroll');
+      const savedScrollTop = prevScrollEl ? prevScrollEl.scrollTop : 0;
+
+      root.innerHTML = `
+        <div class="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-2 sm:p-4">
+          <div class="wood-panel rounded-3xl max-w-lg w-full max-h-[88dvh] flex flex-col">
+            <div class="p-3.5 border-b border-[#a97648]/60 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <button id="debug-back-btn" class="px-2.5 py-1 rounded-xl wood-slot text-xs font-bold text-[#ffebb8] cursor-pointer">◀ กลับ</button>
+                <div>
+                  <h3 class="font-bold text-sm">🛠️ Debug Menu</h3>
+                  <p class="text-xs text-[#e5caa5]">ปรับค่าเกมสำหรับทดสอบ & Force Save</p>
+                </div>
+              </div>
+              <button id="modal-close-btn" class="px-3 py-1 rounded-xl wood-pill text-xs font-bold cursor-pointer">ปิด</button>
+            </div>
+
+            <div id="debug-modal-scroll" class="p-3.5 overflow-y-auto space-y-3 text-xs">
+              <!-- 1. Force Save localStorage -->
+              <div class="parchment-card rounded-2xl p-3 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold">💾 Force Save (localStorage)</span>
+                  <span class="font-mono text-[#72543d]">${formatTime(lastSavedAt)}</span>
+                </div>
+                <button id="debug-force-save-btn" class="w-full py-1.5 rounded-xl wood-btn-green font-bold cursor-pointer">💾 Force Save localStorage ทันที</button>
+              </div>
+
+              <!-- 2. Turn / Week -->
+              <div class="parchment-card rounded-2xl p-3 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold">⏳ Turn / สัปดาห์</span>
+                  <span class="font-mono font-bold text-[#59351a]">${season.icon} ${season.th} · สัปดาห์ ${r.turn}/${MAX_TURNS}</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button id="dbg-turn-dec" class="px-2.5 py-1 rounded-lg wood-pill font-bold cursor-pointer">−1w</button>
+                  <button id="dbg-turn-inc" class="px-2.5 py-1 rounded-lg wood-pill font-bold cursor-pointer">+1w</button>
+                  <button id="dbg-turn-season" class="px-2.5 py-1 rounded-lg wood-btn-amber font-bold cursor-pointer">+12w (ฤดูถัดไป)</button>
+                  <div class="flex items-center gap-1 ml-auto">
+                    <input id="dbg-turn-input" type="number" min="1" max="${MAX_TURNS}" value="${r.turn}" class="w-14 px-2 py-1 rounded-lg bg-white/85 border border-[#c6a172] font-mono text-center text-[#382213]" />
+                    <button id="dbg-turn-set" class="px-2.5 py-1 rounded-lg wood-btn-green font-bold cursor-pointer">ตั้งค่า</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 3. Bag Items -->
+              <div class="parchment-card rounded-2xl p-3 space-y-2">
+                <div class="font-bold">🎒 เพิ่ม / ทิ้ง Item ในกระเป๋า (${r.hand.length} ชิ้น)</div>
+                <div class="flex items-center gap-1.5">
+                  <select id="dbg-good-select" class="flex-1 min-w-0 px-2 py-1.5 rounded-lg bg-white/85 border border-[#c6a172] text-[#382213] font-semibold">
+                    ${goodCards.map(c => `<option value="${c.id}" ${c.id === debugSelectedGoodId ? 'selected' : ''}>${c.icon} ${c.th} (${c.id})</option>`).join('')}
+                  </select>
+                  <button id="dbg-add-good-1" class="px-2.5 py-1.5 rounded-lg wood-btn-green font-bold cursor-pointer shrink-0">+1</button>
+                  <button id="dbg-add-good-5" class="px-2.5 py-1.5 rounded-lg wood-btn-amber font-bold cursor-pointer shrink-0">+5</button>
+                </div>
+                ${bagStacks.length === 0
+                  ? `<div class="text-[#72543d] text-center py-1">ไม่มีไอเทมในกระเป๋า</div>`
+                  : `<div class="space-y-1 max-h-40 overflow-y-auto pr-0.5">
+                      ${bagStacks.map(st => {
+                        const def = CARDS[st.cardId];
+                        return `
+                          <div class="flex items-center justify-between gap-2 px-2 py-1 rounded-lg bg-white/65 border border-[#d6b78d]">
+                            <span class="truncate font-semibold text-[#382213]">${def.icon} ${def.th} <b class="font-mono">×${st.count}</b></span>
+                            <div class="flex items-center gap-1 shrink-0">
+                              <button data-dbg-rm-one="${st.key}" class="px-2 py-0.5 rounded bg-amber-900/20 text-[#59351a] font-bold cursor-pointer">−1</button>
+                              <button data-dbg-rm-all="${st.key}" class="px-2 py-0.5 rounded bg-rose-700/80 text-white font-bold cursor-pointer">ทิ้งหมด</button>
+                            </div>
+                          </div>
+                        `;
+                      }).join('')}
+                    </div>`
+                }
+              </div>
+
+              <!-- 4. Stations (Plots & Machines) -->
+              <div class="parchment-card rounded-2xl p-3 space-y-2">
+                <div class="font-bold">🏡 แปลงปลูก & เครื่องจักร (รวม ${r.stations.length} ช่อง)</div>
+                <div class="grid grid-cols-2 gap-1.5">
+                  ${stationCards.map(sc => {
+                    const count = r.stations.filter(s => s.cardId === sc.id).length;
+                    return `
+                      <div class="flex items-center justify-between gap-1 px-2 py-1.5 rounded-xl bg-white/65 border border-[#d6b78d]">
+                        <span class="truncate font-semibold text-[#382213]">${sc.icon} ${sc.th}</span>
+                        <div class="flex items-center gap-1 shrink-0">
+                          <button data-dbg-st-dec="${sc.id}" ${count <= 0 ? 'disabled' : ''} class="w-6 h-6 rounded-md font-bold ${count > 0 ? 'wood-pill cursor-pointer' : 'bg-black/10 text-[#9b846b] cursor-not-allowed'}">−</button>
+                          <span class="font-mono font-bold w-4 text-center">${count}</span>
+                          <button data-dbg-st-inc="${sc.id}" class="w-6 h-6 rounded-md wood-btn-green font-bold cursor-pointer">+</button>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+
+              <!-- 5. Skills / Tools -->
+              <div class="parchment-card rounded-2xl p-3 space-y-2">
+                <div class="font-bold">🛠️ ทักษะ / เครื่องมือที่ปลดล็อก (แตะเพื่อสลับ)</div>
+                <div class="flex flex-wrap gap-1.5">
+                  ${toolCards.map(tc => {
+                    const owned = r.tools.includes(tc.id);
+                    return `
+                      <button data-dbg-toggle-tool="${tc.id}" class="px-2.5 py-1.5 rounded-xl font-bold cursor-pointer transition ${owned ? 'wood-btn-green' : 'bg-black/15 text-[#72543d] border border-[#c6a172]'}">
+                        ${owned ? '✅' : '🔒'} ${tc.icon} ${tc.th}
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+
+              <!-- 6. NPC Hearts & Quest Progress -->
+              <div class="parchment-card rounded-2xl p-3 space-y-2.5">
+                <div class="font-bold">❤️ ความสัมพันธ์ชาวบ้าน (0–5 หัวใจ)</div>
+                <div class="grid grid-cols-2 gap-1.5">
+                  ${Object.values(NPCS).map(npc => {
+                    const h = m.npcHearts[npc.id] || 0;
+                    return `
+                      <div class="flex items-center justify-between gap-1 px-2 py-1.5 rounded-xl bg-white/65 border border-[#d6b78d]">
+                        <span class="truncate font-semibold text-[#382213]">${npc.avatar} ${npc.name}</span>
+                        <div class="flex items-center gap-1 shrink-0">
+                          <button data-dbg-heart-dec="${npc.id}" ${h <= 0 ? 'disabled' : ''} class="w-6 h-6 rounded-md font-bold ${h > 0 ? 'wood-pill cursor-pointer' : 'bg-black/10 text-[#9b846b] cursor-not-allowed'}">−</button>
+                          <span class="font-mono font-bold text-rose-700 w-5 text-center">♥${h}</span>
+                          <button data-dbg-heart-inc="${npc.id}" ${h >= 5 ? 'disabled' : ''} class="w-6 h-6 rounded-md font-bold ${h < 5 ? 'wood-btn-amber cursor-pointer' : 'bg-black/10 text-[#9b846b] cursor-not-allowed'}">+</button>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+
+                <div class="pt-1 border-t border-[#d6b78d] space-y-1.5">
+                  <div class="font-bold">📜 ความคืบหน้าภารกิจเนื้อเรื่อง (Quest Chains)</div>
+                  ${QUEST_CHAINS.map(chain => {
+                    const step = m.questProgress[chain.id] || 0;
+                    const maxStep = chain.steps.length;
+                    const statusLabel = step >= maxStep ? 'จบสายแล้ว' : `ขั้น ${step + 1}: ${chain.steps[step].title}`;
+                    return `
+                      <div class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-xl bg-white/65 border border-[#d6b78d]">
+                        <div class="min-w-0">
+                          <div class="font-bold text-[#382213] truncate">${chain.icon} ${chain.title}</div>
+                          <div class="text-[11px] text-[#72543d] truncate">${statusLabel}</div>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                          <button data-dbg-quest-dec="${chain.id}" ${step <= 0 ? 'disabled' : ''} class="w-6 h-6 rounded-md font-bold ${step > 0 ? 'wood-pill cursor-pointer' : 'bg-black/10 text-[#9b846b] cursor-not-allowed'}">−</button>
+                          <span class="font-mono font-bold w-7 text-center">${step}/${maxStep}</span>
+                          <button data-dbg-quest-inc="${chain.id}" ${step >= maxStep ? 'disabled' : ''} class="w-6 h-6 rounded-md font-bold ${step < maxStep ? 'wood-btn-green cursor-pointer' : 'bg-black/10 text-[#9b846b] cursor-not-allowed'}">+</button>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const newScrollEl = document.getElementById('debug-modal-scroll');
+      if (newScrollEl && savedScrollTop > 0) newScrollEl.scrollTop = savedScrollTop;
+
+      document.getElementById('modal-close-btn').onclick = closeModal;
+      document.getElementById('debug-back-btn').onclick = showSaveModal;
+      document.getElementById('debug-force-save-btn').onclick = () => {
+        saveState(true);
+        render();
+        showDebugModal();
+      };
+
+      document.getElementById('dbg-turn-dec').onclick = () => debugSetTurn(state.run.turn - 1);
+      document.getElementById('dbg-turn-inc').onclick = () => debugSetTurn(state.run.turn + 1);
+      document.getElementById('dbg-turn-season').onclick = () => debugSetTurn(state.run.turn + 12);
+      document.getElementById('dbg-turn-set').onclick = () => {
+        const val = Number(document.getElementById('dbg-turn-input').value);
+        debugSetTurn(val);
+      };
+
+      const goodSel = document.getElementById('dbg-good-select');
+      goodSel.onchange = () => { debugSelectedGoodId = goodSel.value; };
+      const addGood = (qty) => {
+        debugSelectedGoodId = goodSel.value;
+        for (let i = 0; i < qty; i++) state.run.hand.push({ uid: uid(), cardId: debugSelectedGoodId, quality: 'normal' });
+        saveState();
+        render();
+        showDebugModal();
+      };
+      document.getElementById('dbg-add-good-1').onclick = () => addGood(1);
+      document.getElementById('dbg-add-good-5').onclick = () => addGood(5);
+
+      root.querySelectorAll('[data-dbg-rm-one]').forEach(btn => {
+        btn.onclick = () => {
+          const st = bagStacks.find(s => s.key === btn.dataset.dbgRmOne);
+          if (!st || !st.uids.length) return;
+          const dropUid = st.uids[st.uids.length - 1];
+          state.run.hand = state.run.hand.filter(c => c.uid !== dropUid);
+          saveState();
+          render();
+          showDebugModal();
+        };
+      });
+      root.querySelectorAll('[data-dbg-rm-all]').forEach(btn => {
+        btn.onclick = () => {
+          const st = bagStacks.find(s => s.key === btn.dataset.dbgRmAll);
+          if (!st) return;
+          const dropSet = new Set(st.uids);
+          state.run.hand = state.run.hand.filter(c => !dropSet.has(c.uid));
+          saveState();
+          render();
+          showDebugModal();
+        };
+      });
+
+      root.querySelectorAll('[data-dbg-st-inc]').forEach(btn => {
+        btn.onclick = () => {
+          state.run.stations.push({ uid: uid(), cardId: btn.dataset.dbgStInc, job: null });
+          saveState();
+          render();
+          showDebugModal();
+        };
+      });
+      root.querySelectorAll('[data-dbg-st-dec]').forEach(btn => {
+        btn.onclick = () => {
+          const cid = btn.dataset.dbgStDec;
+          let idx = -1;
+          for (let i = state.run.stations.length - 1; i >= 0; i--) {
+            if (state.run.stations[i].cardId === cid && !state.run.stations[i].job) { idx = i; break; }
+          }
+          if (idx === -1) {
+            for (let i = state.run.stations.length - 1; i >= 0; i--) {
+              if (state.run.stations[i].cardId === cid) { idx = i; break; }
+            }
+          }
+          if (idx !== -1) state.run.stations.splice(idx, 1);
+          saveState();
+          render();
+          showDebugModal();
+        };
+      });
+
+      root.querySelectorAll('[data-dbg-toggle-tool]').forEach(btn => {
+        btn.onclick = () => {
+          const tid = btn.dataset.dbgToggleTool;
+          if (state.run.tools.includes(tid)) {
+            state.run.tools = state.run.tools.filter(t => t !== tid);
+          } else {
+            state.run.tools.push(tid);
+          }
+          state.run.marketStock = generateMarketStock(getSeasonIndex(state.run.turn), state.meta, state.run.tools);
+          saveState();
+          render();
+          showDebugModal();
+        };
+      });
+
+      root.querySelectorAll('[data-dbg-heart-inc]').forEach(btn => {
+        btn.onclick = () => {
+          const nid = btn.dataset.dbgHeartInc;
+          state.meta.npcHearts[nid] = Math.min(5, (state.meta.npcHearts[nid] || 0) + 1);
+          saveState();
+          render();
+          showDebugModal();
+        };
+      });
+      root.querySelectorAll('[data-dbg-heart-dec]').forEach(btn => {
+        btn.onclick = () => {
+          const nid = btn.dataset.dbgHeartDec;
+          state.meta.npcHearts[nid] = Math.max(0, (state.meta.npcHearts[nid] || 0) - 1);
+          saveState();
+          render();
+          showDebugModal();
+        };
+      });
+
+      root.querySelectorAll('[data-dbg-quest-inc]').forEach(btn => {
+        btn.onclick = () => {
+          const cid = btn.dataset.dbgQuestInc;
+          const chain = QUEST_CHAINS.find(q => q.id === cid);
+          if (!chain) return;
+          state.meta.questProgress[cid] = Math.min(chain.steps.length, (state.meta.questProgress[cid] || 0) + 1);
+          saveState();
+          render();
+          showDebugModal();
+        };
+      });
+      root.querySelectorAll('[data-dbg-quest-dec]').forEach(btn => {
+        btn.onclick = () => {
+          const cid = btn.dataset.dbgQuestDec;
+          state.meta.questProgress[cid] = Math.max(0, (state.meta.questProgress[cid] || 0) - 1);
+          saveState();
+          render();
+          showDebugModal();
+        };
+      });
     }
 
     function closeItemInfoPopup() {
