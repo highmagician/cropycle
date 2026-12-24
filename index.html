@@ -12,6 +12,9 @@
   <meta name="apple-mobile-web-app-title" content="Cropycle" />
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <script src="./firebase-config.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
@@ -32,11 +35,15 @@
     body {
       margin: 0;
       padding: 0;
-      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Thai", "Sarabun", sans-serif;
+      font-family: "Noto Sans Thai", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       background: radial-gradient(circle at top, #3b2617 0%, #1d120a 100%);
       color: var(--ink);
       -webkit-tap-highlight-color: transparent;
       min-height: 100dvh;
+    }
+
+    .font-story {
+      font-family: "Mali", "Noto Sans Thai", cursive, sans-serif;
     }
 
     /* Responsive Diorama Stage: Mobile full-bleed -> Tablet -> Desktop 2-pane studio */
@@ -1005,13 +1012,116 @@
 
     function uid() { return Math.random().toString(36).slice(2, 9); }
 
+    const LANG_KEY = 'cropycle_lang_v1';
+    let currentLang = 'th';
+    try {
+      const savedLang = localStorage.getItem(LANG_KEY);
+      if (savedLang === 'en' || savedLang === 'th') currentLang = savedLang;
+    } catch (e) {}
+    document.documentElement.lang = currentLang;
+
+    const isEn = () => currentLang === 'en';
+    const L = (th, en) => isEn() ? en : th;
+    const cardName = (c) => c ? (isEn() ? (c.name || c.th) : (c.th || c.name)) : '';
+    const seasonName = (s) => s ? (isEn() ? s.name : s.th) : '';
+
+    const EN_NPCS = {
+      kamphon: {
+        name: 'Mr. Kamphon',
+        role: 'Village Creditor',
+        perkText: '♥3: Reduces target debt by 10 pts (120 → 110)',
+        dialogues: [
+          '“Your grandpa owed me 120 pts on this farm! You have 1 full year (48 weeks) to build enough assets — or we start over!”',
+          '“Hmph... bringing me something? Don’t think you can bribe me easily... though I appreciate the gesture.”',
+          '“Truth be told, your grandpa and I built up this valley together when we were young. He was stubborn — just like you.”',
+          '“Not bad at all! You’ve got a real eye for farming. Keep it up and I’ll shave 10 pts off your debt!”'
+        ]
+      },
+      somsri: {
+        name: 'Auntie Somsri',
+        role: 'Village Shopkeeper',
+        perkText: '♥2: Rare Frostberry Seeds · ♥4: -1 Seed Buy Cost',
+        dialogues: [
+          '“Welcome back to the valley, dear! Bring any herbs or crops here to barter for seeds and machines anytime.”',
+          '“Your produce is looking fresher every week! The villagers are already asking about your harvest.”',
+          '“I’ve set aside some rare Frostberry seeds for you in the shop. Come winter, they’ll be worth their weight in gold!”',
+          '“You’re like family to me now! From now on, I’ll give you a special discount on all seeds in my shop.”'
+        ]
+      },
+      tom: {
+        name: 'Carpenter Tom',
+        role: 'Carpenter & Blacksmith',
+        perkText: '♥2: -2 Station Buy Cost',
+        dialogues: [
+          '“Hey there! Need more farm plots, a Windmill, or a Loom? Good tools make all the difference!”',
+          '“Processing raw crops into Flour or Cloth boosts their value sky-high. Don’t sleep on crafting!”',
+          '“You’ve got a great work ethic! I’ll knock 2 pts off any plot or machine you buy from the shop.”',
+          '“This farm is starting to look better than I ever remember it. Grandpa would be proud!”'
+        ]
+      },
+      mint: {
+        name: 'Mint',
+        role: 'Village Botanist',
+        perkText: '♥2: Free seasonal seed every new season',
+        dialogues: [
+          '“Hi! I study the valley’s plants and seasons. Growing crops in their favorite season makes them grow faster!”',
+          '“Autumn gives a +1 harvest bonus to seasonal crops! Planning ahead for each season is super rewarding.”',
+          '“I collected some extra seasonal seeds for you! I’ll drop off a free packet every time a new season starts!”',
+          '“Your farm is practically a botanical paradise now! Let’s keep discovering new recipes together!”'
+        ]
+      }
+    };
+
+    const npcName = (npc) => npc ? (isEn() && EN_NPCS[npc.id] ? EN_NPCS[npc.id].name : npc.name) : '';
+    const npcRole = (npc) => npc ? (isEn() && EN_NPCS[npc.id] ? EN_NPCS[npc.id].role : npc.role) : '';
+    const npcPerk = (npc) => npc ? (isEn() && EN_NPCS[npc.id] ? EN_NPCS[npc.id].perkText : npc.perkText) : '';
+    const npcDialogue = (npc, hearts) => {
+      if (!npc) return '';
+      const arr = (isEn() && EN_NPCS[npc.id]) ? EN_NPCS[npc.id].dialogues : npc.dialogues;
+      return arr[Math.min(arr.length - 1, hearts)];
+    };
+
+    function setLanguage(lang, reopenModal = null) {
+      if (lang !== 'th' && lang !== 'en') return;
+      currentLang = lang;
+      document.documentElement.lang = lang;
+      try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
+      if (typeof weeklyGrandpaCache !== 'undefined') weeklyGrandpaCache.key = null;
+      render();
+      if (reopenModal === 'settings') showSaveModal();
+    }
+
     const TUTORIAL_STEPS = [
-      { id: 'forage_herb',    text: 'ขั้นที่ 1/6: แตะปุ่ม "🌿 เก็บ" ด้านล่างเพื่อเก็บสมุนไพรป่าฟรี ไว้รวมแต้มแลกซื้อเมล็ด' },
-      { id: 'go_village',     text: 'ขั้นที่ 2/6: แตะปุ่ม "หมู่บ้าน" (เปลี่ยนฉาก) เพื่อไปร้านค้าหมู่บ้าน' },
-      { id: 'buy_wheat_seed', text: 'ขั้นที่ 3/6: แตะ "ร้านค้าหมู่บ้าน" → กด + ขาย "🌿 สมุนไพรป่า" (1 แต้ม) และกด + ซื้อ "🌾 เมล็ดข้าวสาลี" (1 แต้ม) แล้วกด 🤝 แลกเปลี่ยน' },
-      { id: 'plant_wheat',    text: 'ขั้นที่ 4/6: กลับไปที่ "🏡 ที่นา" → แตะกระบะ "แปลงปลูก" ที่ว่าง → เลือกปลูก "🌾 ข้าวสาลี"' },
-      { id: 'next_week',      text: 'ขั้นที่ 5/6: กดปุ่ม "⏭️ จบสัปดาห์" ด้านล่างเพื่อให้เวลา ⏳ นับถอยหลังจนข้าวสาลีสุก' },
-      { id: 'harvest_wheat',  text: 'ขั้นที่ 6/6: แตะปุ่ม "🧺 เก็บ!" บนแปลงข้าวสาลีเพื่อเก็บเกี่ยวและรับรางวัล Tutorial!' }
+      {
+        id: 'forage_herb',
+        th: 'ขั้นที่ 1/6: แตะปุ่ม "🌿 เก็บ" ด้านล่างเพื่อเก็บสมุนไพรป่าฟรี ไว้รวมแต้มแลกซื้อเมล็ด',
+        en: 'Step 1/6: Tap "🌿 Forage" below to gather a free Wild Herb to barter for seeds'
+      },
+      {
+        id: 'go_village',
+        th: 'ขั้นที่ 2/6: แตะปุ่ม "หมู่บ้าน" (เปลี่ยนฉาก) เพื่อไปร้านค้าหมู่บ้าน',
+        en: 'Step 2/6: Tap "Village" (Switch Scene) to visit the Village Barter Shop'
+      },
+      {
+        id: 'buy_wheat_seed',
+        th: 'ขั้นที่ 3/6: แตะ "ร้านค้าหมู่บ้าน" → กด + ขาย "🌿 สมุนไพรป่า" (1 แต้ม) และกด + ซื้อ "🌾 เมล็ดข้าวสาลี" (1 แต้ม) แล้วกด 🤝 แลกเปลี่ยน',
+        en: 'Step 3/6: Open "Barter Shop" → tap + to sell "🌿 Wild Herb" (1 pt) & + to buy "🌾 Wheat Seed" (1 pt), then tap 🤝 Barter'
+      },
+      {
+        id: 'plant_wheat',
+        th: 'ขั้นที่ 4/6: กลับไปที่ "🏡 ที่นา" → แตะกระบะ "แปลงปลูก" ที่ว่าง → เลือกปลูก "🌾 ข้าวสาลี"',
+        en: 'Step 4/6: Return to "🏡 Farm" → tap an empty "Farm Plot" → plant "🌾 Wheat"'
+      },
+      {
+        id: 'next_week',
+        th: 'ขั้นที่ 5/6: กดปุ่ม "⏭️ จบสัปดาห์" ด้านล่างเพื่อให้เวลา ⏳ นับถอยหลังจนข้าวสาลีสุก',
+        en: 'Step 5/6: Tap "⏭️ End Week" below to advance ⏳ turns until Wheat is ready'
+      },
+      {
+        id: 'harvest_wheat',
+        th: 'ขั้นที่ 6/6: แตะปุ่ม "🧺 เก็บ!" บนแปลงข้าวสาลีเพื่อเก็บเกี่ยวและรับรางวัล Tutorial!',
+        en: 'Step 6/6: Tap "🧺 Harvest!" on the Wheat plot to harvest and claim your Tutorial reward!'
+      }
     ];
 
     function defaultMeta() {
@@ -1155,18 +1265,30 @@
       state.run.tutorialStep = null;
       state.meta.tutorialDone = true;
       const firstTime = !state.meta.tutorialRewardClaimed;
-      let rewardText = 'คุณเรียนรู้การแลกเปลี่ยน ปลูกพืช ผ่านสัปดาห์ และเก็บเกี่ยวครบแล้ว!';
-      let footerText = 'สามารถกดเล่น Tutorial ซ้ำได้ตลอดเวลาที่ ⚙️ เมนูหลัก';
+      const rewardText = L(
+        'คุณเรียนรู้การเก็บของป่า แลกเปลี่ยน ปลูกพืช ผ่านสัปดาห์ และเก็บเกี่ยวครบแล้ว!',
+        'You learned how to forage, barter, plant crops, advance weeks, and harvest!'
+      );
+      let footerText = L(
+        'สามารถกดเล่น Tutorial ซ้ำได้ตลอดเวลาที่ ⚙️ เมนูหลัก',
+        'You can replay the Tutorial anytime from ⚙️ Settings'
+      );
       if (firstTime) {
         state.meta.tutorialRewardClaimed = true;
         state.run.hand.push({ uid: uid(), cardId: 'wheat', quality: 'normal' });
         state.run.hand.push({ uid: uid(), cardId: 'wheat', quality: 'normal' });
-        footerText = '🎁 รางวัลผ่าน Tutorial: ได้รับ 🌾 ข้าวสาลี (Wheat) ×2 เข้ากระเป๋าแล้ว!';
+        footerText = L(
+          '🎁 รางวัลผ่าน Tutorial: ได้รับ 🌾 ข้าวสาลี (Wheat) ×2 เข้ากระเป๋าแล้ว!',
+          '🎁 Tutorial Reward: Received 🌾 Wheat ×2 in your Bag!'
+        );
       } else {
-        footerText = 'ผ่าน Tutorial ซ้ำเรียบร้อย! (รับรางวัล 🌾 ข้าวสาลีไปแล้วในครั้งแรก)';
+        footerText = L(
+          'ผ่าน Tutorial ซ้ำเรียบร้อย! (รับรางวัล 🌾 ข้าวสาลีไปแล้วในครั้งแรก)',
+          'Tutorial replayed! (First-time 🌾 Wheat reward already claimed)'
+        );
       }
       saveState();
-      showStoryModal('🎓', 'ผ่าน Tutorial เรียบร้อยแล้ว!', rewardText, footerText);
+      showStoryModal('🎓', L('ผ่าน Tutorial เรียบร้อยแล้ว!', 'Tutorial Complete!'), rewardText, footerText);
       render();
     }
 
@@ -1174,12 +1296,21 @@
       const stepIdx = state.run.tutorialStep;
       if (stepIdx === null || stepIdx === undefined || !TUTORIAL_STEPS[stepIdx]) return '';
       const step = TUTORIAL_STEPS[stepIdx];
+      const langToggleHtml = stepIdx === 0 ? `
+        <div class="shrink-0 flex items-center rounded-lg bg-black/35 p-0.5 border border-[#f5c969]/40">
+          <button data-set-lang="th" class="px-1.5 py-0.5 rounded-md text-[11px] font-bold cursor-pointer ${!isEn() ? 'bg-[#f5c969] text-[#3a1f0b]' : 'text-[#e5caa5]'}">TH</button>
+          <button data-set-lang="en" class="px-1.5 py-0.5 rounded-md text-[11px] font-bold cursor-pointer ${isEn() ? 'bg-[#f5c969] text-[#3a1f0b]' : 'text-[#e5caa5]'}">EN</button>
+        </div>
+      ` : '';
       return `
         <div class="mx-2.5 sm:mx-3 mt-1.5 px-3 py-2 rounded-2xl wood-panel wood-panel-gold flex items-center justify-between gap-2 relative z-20">
           <div class="text-xs font-bold text-[#ffebb8] leading-snug">
-            🎓 ${step.text}
+            🎓 ${isEn() ? step.en : step.th}
           </div>
-          <button data-action="skip-tutorial" class="shrink-0 px-2 py-1 rounded-lg bg-black/35 text-[#e5caa5] text-xs font-bold cursor-pointer hover:bg-black/55">ข้าม</button>
+          <div class="shrink-0 flex items-center gap-1.5">
+            ${langToggleHtml}
+            <button data-action="skip-tutorial" class="px-2 py-1 rounded-lg bg-black/35 text-[#e5caa5] text-xs font-bold cursor-pointer hover:bg-black/55">${L('ข้าม', 'Skip')}</button>
+          </div>
         </div>
       `;
     }
@@ -2016,27 +2147,42 @@
 
     function closeModal() { document.getElementById('modal-root').innerHTML = ''; }
 
-    function showStoryModal(avatar, title, body, footerNote = '') {
+    function showStoryModal(avatar, title, body, footerNote = '', opts = {}) {
       const root = document.getElementById('modal-root');
+      const langSwitchHtml = opts.showLangSwitch ? `
+        <div class="shrink-0 flex items-center rounded-lg bg-black/35 p-0.5 border border-[#f5c969]/40">
+          <button id="story-lang-th" class="px-2 py-0.5 rounded-md text-xs font-bold cursor-pointer ${!isEn() ? 'bg-[#f5c969] text-[#3a1f0b]' : 'text-[#e5caa5]'}">TH</button>
+          <button id="story-lang-en" class="px-2 py-0.5 rounded-md text-xs font-bold cursor-pointer ${isEn() ? 'bg-[#f5c969] text-[#3a1f0b]' : 'text-[#e5caa5]'}">EN</button>
+        </div>
+      ` : '';
       root.innerHTML = `
         <div class="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4">
           <div class="wood-panel rounded-3xl max-w-[390px] w-full p-4 space-y-3">
-            <div class="flex items-center gap-3">
-              <div class="w-12 h-12 rounded-2xl parchment-card flex items-center justify-center text-2xl shrink-0">${avatar}</div>
-              <div>
-                <h3 class="font-bold text-sm text-[#fff6e5]">${title}</h3>
-                <p class="text-xs text-[#e5caa5]">เรื่องราวแห่งหุบเขา Cropycle</p>
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-12 h-12 rounded-2xl parchment-card flex items-center justify-center text-2xl shrink-0">${avatar}</div>
+                <div class="min-w-0">
+                  <h3 class="font-bold text-sm text-[#fff6e5] truncate">${title}</h3>
+                  <p class="text-xs text-[#e5caa5]">${L('เรื่องราวแห่งหุบเขา Cropycle', 'Tales of Cropycle Valley')}</p>
+                </div>
               </div>
+              ${langSwitchHtml}
             </div>
-            <div class="parchment-card rounded-2xl p-3.5 text-xs sm:text-sm leading-relaxed whitespace-pre-line">${body}</div>
-            ${footerNote ? `<div class="text-xs px-3 py-2 rounded-xl bg-black/25 border border-[#a97648]/50 text-[#f7dca8]">${footerNote}</div>` : ''}
+            <div class="parchment-card font-story rounded-2xl p-3.5 text-xs sm:text-sm leading-relaxed whitespace-pre-line">${body}</div>
+            ${footerNote ? `<div class="font-story text-xs px-3 py-2 rounded-xl bg-black/25 border border-[#a97648]/50 text-[#f7dca8]">${footerNote}</div>` : ''}
             <button id="modal-close-btn" class="w-full py-2.5 rounded-xl wood-btn-green font-bold text-sm cursor-pointer">
-              เข้าใจแล้ว / ลุยต่อ!
+              ${L('เข้าใจแล้ว / ลุยต่อ!', 'Got it — Let’s go!')}
             </button>
           </div>
         </div>
       `;
       document.getElementById('modal-close-btn').onclick = closeModal;
+      if (opts.onLangChange) {
+        const thBtn = document.getElementById('story-lang-th');
+        const enBtn = document.getElementById('story-lang-en');
+        if (thBtn) thBtn.onclick = () => { setLanguage('th'); opts.onLangChange(); };
+        if (enBtn) enBtn.onclick = () => { setLanguage('en'); opts.onLangChange(); };
+      }
     }
 
     function showStationRecipeModal(stationUid) {
@@ -2197,40 +2343,51 @@
           <div class="wood-panel rounded-3xl max-w-[410px] w-full max-h-[85dvh] flex flex-col">
             <div class="p-3.5 border-b border-[#a97648]/60 flex items-center justify-between">
               <div>
-                <h3 class="font-bold text-sm">⚙️ เมนูหลัก & ตั้งค่า</h3>
-                <p class="text-xs text-[#e5caa5]">บันทึกอัตโนมัติ + Firebase Cloud Auto-Sync</p>
+                <h3 class="font-bold text-sm">⚙️ ${L('เมนูหลัก & ตั้งค่า', 'Main Menu & Settings')}</h3>
+                <p class="text-xs text-[#e5caa5]">${L('บันทึกอัตโนมัติ + Firebase Cloud Auto-Sync', 'Auto-Save + Firebase Cloud Auto-Sync')}</p>
               </div>
-              <button id="modal-close-btn" class="px-3 py-1 rounded-xl wood-pill text-xs font-bold cursor-pointer">ปิด</button>
+              <button id="modal-close-btn" class="px-3 py-1 rounded-xl wood-pill text-xs font-bold cursor-pointer">${L('ปิด', 'Close')}</button>
             </div>
             <div class="p-3.5 overflow-y-auto space-y-3 text-xs">
+              <div class="parchment-card rounded-2xl p-3 flex items-center justify-between gap-2">
+                <div>
+                  <div class="font-bold">🌐 ${L('ภาษา (Language)', 'Language (ภาษา)')}</div>
+                  <div class="text-[#72543d]">${L('เลือกภาษาที่ใช้แสดงในเกม', 'Choose display language')}</div>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button id="settings-lang-th" class="px-3 py-1.5 rounded-xl font-bold cursor-pointer ${!isEn() ? 'wood-btn-amber' : 'bg-black/15 text-[#59351a]'}">🇹🇭 TH</button>
+                  <button id="settings-lang-en" class="px-3 py-1.5 rounded-xl font-bold cursor-pointer ${isEn() ? 'wood-btn-amber' : 'bg-black/15 text-[#59351a]'}">🇬🇧 EN</button>
+                </div>
+              </div>
+
               ${cloudCardHtml}
 
               <div class="parchment-card rounded-2xl p-3 space-y-1.5">
                 <div class="flex items-center justify-between">
                   <span class="font-bold ${storageAvailable ? 'text-emerald-800' : 'text-amber-800'}">
-                    ${storageAvailable ? '● บันทึกอัตโนมัติพร้อมใช้งาน' : '● โหมดพรีวิว'}
+                    ${storageAvailable ? L('● บันทึกอัตโนมัติพร้อมใช้งาน', '● Auto-Save Ready') : L('● โหมดพรีวิว', '● Preview Mode')}
                   </span>
                   <span class="font-mono text-[#72543d]">${formatTime(lastSavedAt)}</span>
                 </div>
-                <div class="text-[#72543d]">ปีที่ ${state.meta.cycle} · สัปดาห์ ${state.run.turn}/${MAX_TURNS} · ✨ ${state.meta.legacyPoints} Legacy</div>
+                <div class="text-[#72543d]">${L(`ปีที่ ${state.meta.cycle} · สัปดาห์ ${state.run.turn}/${MAX_TURNS}`, `Year ${state.meta.cycle} · Week ${state.run.turn}/${MAX_TURNS}`)} · ✨ ${state.meta.legacyPoints} Legacy</div>
               </div>
 
               <div class="parchment-card rounded-2xl p-3 space-y-1.5">
                 <div class="flex items-center justify-between gap-2">
-                  <span class="font-bold">🎓 ฝึกเล่น (Tutorial)</span>
-                  <span class="text-[#72543d]">${state.meta.tutorialRewardClaimed ? 'รับรางวัลแล้ว' : 'รางวัล: 🌾 ข้าวสาลี ×2'}</span>
+                  <span class="font-bold">🎓 ${L('ฝึกเล่น (Tutorial)', 'Tutorial')}</span>
+                  <span class="text-[#72543d]">${state.meta.tutorialRewardClaimed ? L('รับรางวัลแล้ว', 'Reward claimed') : L('รางวัล: 🌾 ข้าวสาลี ×2', 'Reward: 🌾 Wheat ×2')}</span>
                 </div>
-                <button id="replay-tutorial-btn" class="w-full py-2 rounded-xl wood-btn-amber font-bold cursor-pointer">🎓 เล่น Tutorial อีกครั้ง</button>
+                <button id="replay-tutorial-btn" class="w-full py-2 rounded-xl wood-btn-amber font-bold cursor-pointer">🎓 ${L('เล่น Tutorial อีกครั้ง', 'Replay Tutorial')}</button>
               </div>
 
               <div class="flex items-center justify-between gap-2 pt-1">
                 <div class="flex items-center gap-1.5">
                   ${(deferredInstallPrompt || (isIosBrowser && !isStandalonePwa)) ? `
-                    <button id="modal-install-btn" class="px-3 py-1.5 rounded-xl wood-btn-green text-xs font-bold cursor-pointer">📲 ติดตั้งแอป</button>
+                    <button id="modal-install-btn" class="px-3 py-1.5 rounded-xl wood-btn-green text-xs font-bold cursor-pointer">📲 ${L('ติดตั้งแอป', 'Install App')}</button>
                   ` : ''}
-                  <button id="reset-save-btn" class="px-3 py-1.5 rounded-xl bg-rose-900/70 border border-rose-400/50 text-rose-100 text-xs font-bold cursor-pointer">🗑️ รีเซ็ตเซฟ</button>
+                  <button id="reset-save-btn" class="px-3 py-1.5 rounded-xl bg-rose-900/70 border border-rose-400/50 text-rose-100 text-xs font-bold cursor-pointer">🗑️ ${L('รีเซ็ตเซฟ', 'Reset Save')}</button>
                 </div>
-                <button id="open-debug-btn" title="เปิดเมนู Debug" class="px-2 py-1 rounded-lg bg-black/35 border border-[#a97648]/60 text-[#d6ba95] text-[11px] font-mono cursor-pointer hover:bg-black/55">🛠️ Debug</button>
+                <button id="open-debug-btn" title="Debug Menu" class="px-2 py-1 rounded-lg bg-black/35 border border-[#a97648]/60 text-[#d6ba95] text-[11px] font-mono cursor-pointer hover:bg-black/55">🛠️ Debug</button>
               </div>
             </div>
           </div>
@@ -2238,6 +2395,8 @@
       `;
 
       document.getElementById('modal-close-btn').onclick = closeModal;
+      document.getElementById('settings-lang-th').onclick = () => setLanguage('th', 'settings');
+      document.getElementById('settings-lang-en').onclick = () => setLanguage('en', 'settings');
       const signInBtn = document.getElementById('cloud-signin-btn');
       if (signInBtn) signInBtn.onclick = async () => { await cloudSync.signInGoogle(); showSaveModal(); };
       const signOutBtn = document.getElementById('cloud-signout-btn');
@@ -2587,15 +2746,15 @@
       if (!def) return;
       const q = QUALITIES[quality] || QUALITIES.normal;
       const typeLabel =
-        def.type === 'station' ? 'พื้นที่ / เครื่องจักร' :
-        def.type === 'tool' ? 'เครื่องมือ / ทักษะปลดล็อก' :
-        def.subtype === 'seed' ? 'เมล็ดพันธุ์' :
-        def.subtype === 'processed' ? 'สินค้าแปรรูป' : 'ผลผลิตดิบ';
+        def.type === 'station' ? L('พื้นที่ / เครื่องจักร', 'Plot / Machine') :
+        def.type === 'tool' ? L('เครื่องมือ / ทักษะปลดล็อก', 'Tool / Skill') :
+        def.subtype === 'seed' ? L('เมล็ดพันธุ์', 'Seed') :
+        def.subtype === 'processed' ? L('สินค้าแปรรูป', 'Processed Good') : L('ผลผลิตดิบ', 'Raw Crop');
 
       const usedIn = RECIPES.filter(r => r.inputs.some(i => i.id === cardId))
-        .map(r => `${CARDS[r.output].icon} ${CARDS[r.output].th}`);
+        .map(r => `${CARDS[r.output].icon} ${cardName(CARDS[r.output])}`);
       const madeFrom = RECIPES.filter(r => r.output === cardId)
-        .map(r => r.inputs.map(i => `${CARDS[i.id].icon}${CARDS[i.id].th}×${i.qty}`).join(' + '));
+        .map(r => r.inputs.map(i => `${CARDS[i.id].icon}${cardName(CARDS[i.id])}×${i.qty}`).join(' + '));
 
       const root = document.getElementById('item-info-root');
       root.innerHTML = `
@@ -2605,8 +2764,8 @@
               <div class="flex items-center gap-2.5 min-w-0">
                 <div class="w-12 h-12 rounded-2xl parchment-card flex items-center justify-center text-3xl shrink-0">${def.icon}</div>
                 <div class="min-w-0">
-                  <div class="font-bold text-sm text-[#fff6e5] truncate">${q.badge ? q.badge + ' ' : ''}${def.th}</div>
-                  <div class="text-xs text-[#e5caa5] truncate">${def.name}</div>
+                  <div class="font-bold text-sm text-[#fff6e5] truncate">${q.badge ? q.badge + ' ' : ''}${cardName(def)}</div>
+                  <div class="text-xs text-[#e5caa5] truncate">${isEn() ? def.th : def.name}</div>
                   <div class="text-xs text-[#f7d98b]">${typeLabel}${q.label ? ' · ' + q.label : ''}</div>
                 </div>
               </div>
@@ -2614,14 +2773,14 @@
             </div>
 
             <div class="parchment-card rounded-2xl p-3 space-y-2 text-xs">
-              <p class="leading-relaxed">${def.desc}</p>
+              <p class="font-story leading-relaxed">${def.desc}</p>
               <div class="flex flex-wrap gap-1.5 pt-1 border-t border-[#d6bc96]">
                 ${def.sellValue !== undefined ? `<span class="px-2 py-0.5 rounded-lg wood-pill font-mono">Sell ${getSellValue(cardId, quality)}</span>` : ''}
                 ${def.buyValue !== undefined ? `<span class="px-2 py-0.5 rounded-lg wood-pill font-mono">Buy ${getBuyValue(cardId)}</span>` : ''}
                 ${def.assetValue !== undefined ? `<span class="px-2 py-0.5 rounded-lg wood-pill font-mono">Asset ${def.assetValue}</span>` : ''}
               </div>
-              ${usedIn.length > 0 ? `<div class="text-[#59351a]"><b>🔨 ใช้ผลิต:</b> ${usedIn.join(', ')}</div>` : ''}
-              ${madeFrom.length > 0 ? `<div class="text-[#59351a]"><b>📦 ผลิตจาก:</b> ${madeFrom.join(' / ')}</div>` : ''}
+              ${usedIn.length > 0 ? `<div class="text-[#59351a]"><b>🔨 ${L('ใช้ผลิต', 'Used to craft')}:</b> ${usedIn.join(', ')}</div>` : ''}
+              ${madeFrom.length > 0 ? `<div class="text-[#59351a]"><b>📦 ${L('ผลิตจาก', 'Crafted from')}:</b> ${madeFrom.join(' / ')}</div>` : ''}
             </div>
           </div>
         </div>
@@ -2867,12 +3026,12 @@
               <div class="flex items-center gap-2.5 min-w-0">
                 <div class="w-11 h-11 rounded-2xl border-2 border-[#f5c969] overflow-hidden parchment-card flex items-center justify-center shrink-0 shadow">${portraitHtml}</div>
                 <div class="min-w-0">
-                  <h3 class="font-bold text-base text-[#fff6e5] truncate">${npc.name}</h3>
-                  <p class="text-xs text-[#e5caa5] truncate">${npc.role}</p>
+                  <h3 class="font-bold text-base text-[#fff6e5] truncate">${npcName(npc)}</h3>
+                  <p class="text-xs text-[#e5caa5] truncate">${npcRole(npc)}</p>
                   <div class="text-xs mt-0.5">${'❤️'.repeat(hearts)}${'🤍'.repeat(5 - hearts)}</div>
                 </div>
               </div>
-              <button id="modal-close-btn" class="px-3 py-1 rounded-xl wood-pill text-xs font-bold cursor-pointer shrink-0">ปิด</button>
+              <button id="modal-close-btn" class="px-3 py-1 rounded-xl wood-pill text-xs font-bold cursor-pointer shrink-0">${L('ปิด', 'Close')}</button>
             </div>
 
             <div class="p-3.5 overflow-y-auto space-y-3 text-xs">
@@ -2880,17 +3039,17 @@
                 <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl border-2 border-[#a97648] overflow-hidden bg-[#f5e6c8] shrink-0 shadow-md flex items-center justify-center">
                   ${portraitHtml}
                 </div>
-                <div class="flex-1 min-w-0 py-0.5 text-xs sm:text-sm leading-relaxed text-[#382213] font-medium">
-                  ${npc.dialogues[Math.min(npc.dialogues.length - 1, hearts)]}
+                <div class="font-story flex-1 min-w-0 py-0.5 text-xs sm:text-sm leading-relaxed text-[#382213] font-medium">
+                  ${npcDialogue(npc, hearts)}
                 </div>
               </div>
 
               <div class="parchment-card rounded-2xl p-2.5 text-emerald-900 font-semibold">
-                ✨ สิทธิพิเศษเมื่อสนิท: ${npc.perkText}
+                ✨ ${L('สิทธิพิเศษเมื่อสนิท', 'Friendship Perk')}: ${npcPerk(npc)}
               </div>
 
               <div class="space-y-2.5">
-                <div class="font-bold text-[#ffebb8]">📜 ภารกิจจาก ${npc.name}</div>
+                <div class="font-bold text-[#ffebb8]">📜 ${L(`ภารกิจจาก ${npcName(npc)}`, `Quests from ${npcName(npc)}`)}</div>
                 ${chainHtml}
                 ${shortHtml}
                 ${emptyQuestsHtml}
@@ -3140,7 +3299,7 @@
       const weeksLeft = getWeeksUntilNextSeason(r.turn);
 
       const isFarm = r.activeTab === 'farm';
-      const nextSceneLabel = isFarm ? (activeFestival ? '🎉 เทศกาล!' : 'หมู่บ้าน') : 'กลับที่นา';
+      const nextSceneLabel = isFarm ? (activeFestival ? L('🎉 เทศกาล!', '🎉 Festival!') : L('หมู่บ้าน', 'Village')) : L('กลับที่นา', 'To Farm');
       const nextSceneIcon = isFarm ? (activeFestival ? activeFestival.icon : '🏘️') : '🏡';
       const nextSceneTarget = isFarm ? 'village' : 'farm';
 
@@ -3154,10 +3313,10 @@
           <div class="landscape-pills flex-1 min-w-0 flex flex-col gap-1.5">
             <div class="wood-pill rounded-xl px-2.5 py-1 flex items-center gap-1.5 text-xs sm:text-sm font-bold">
               <span class="text-sm">⏳</span>
-              <span class="truncate">ปี ${m.cycle} / ${season.th} / สัปดาห์ ${r.turn}</span>
+              <span class="truncate">${L(`ปี ${m.cycle} / ${season.th} / สัปดาห์ ${r.turn}`, `Year ${m.cycle} / ${season.name} / Week ${r.turn}`)}</span>
             </div>
             <div class="wood-pill rounded-xl px-2.5 py-1 flex items-center justify-between gap-1 text-xs font-semibold">
-              <span class="truncate">📅 ${activeFestival ? `🎉 ${activeFestival.name}!` : `${r.turn > 36 ? 'คิดบัญชี:' : 'เปลี่ยนฤดู:'} อีก ${r.turn > 36 ? (MAX_TURNS - r.turn) : weeksLeft} เทิร์น`}</span>
+              <span class="truncate">📅 ${activeFestival ? `🎉 ${activeFestival.name}!` : L(`${r.turn > 36 ? 'คิดบัญชี:' : 'เปลี่ยนฤดู:'} อีก ${r.turn > 36 ? (MAX_TURNS - r.turn) : weeksLeft} เทิร์น`, `${r.turn > 36 ? 'Year-end:' : 'Next season:'} ${r.turn > 36 ? (MAX_TURNS - r.turn) : weeksLeft}w`)}</span>
               <span class="font-mono text-[#f7d98b] shrink-0">🎒${r.hand.length}</span>
             </div>
           </div>
@@ -3165,17 +3324,17 @@
           <!-- Right: 2 Stacked Wooden Emblem Cards -->
           <div class="landscape-menu w-[100px] sm:w-[114px] shrink-0 space-y-1.5">
             <div class="wood-panel rounded-2xl p-1.5 text-center space-y-1">
-              <div class="text-xs font-bold tracking-wide text-[#fff3dc]">เมนูหลัก</div>
+              <div class="text-xs font-bold tracking-wide text-[#fff3dc]">${L('เมนูหลัก', 'Menu')}</div>
               <div class="flex items-center justify-center gap-1.5">
-                <button data-action="open-save" title="ตั้งค่าและบันทึกเกม" class="w-8 h-8 sm:w-9 rounded-xl wood-slot flex items-center justify-center text-base cursor-pointer hover:border-[#f5c969]">⚙️</button>
-                <button data-action="open-guide" title="สมุดสูตรและคู่มือ" class="w-8 h-8 sm:w-9 rounded-xl wood-slot flex items-center justify-center text-base cursor-pointer hover:border-[#f5c969]">📖</button>
+                <button data-action="open-save" title="${L('ตั้งค่าและบันทึกเกม', 'Settings & Save')}" class="w-8 h-8 sm:w-9 rounded-xl wood-slot flex items-center justify-center text-base cursor-pointer hover:border-[#f5c969]">⚙️</button>
+                <button data-action="open-guide" title="${L('สมุดสูตรและคู่มือ', 'Recipe Book')}" class="w-8 h-8 sm:w-9 rounded-xl wood-slot flex items-center justify-center text-base cursor-pointer hover:border-[#f5c969]">📖</button>
               </div>
             </div>
 
             <button data-tab="${nextSceneTarget}" class="scene-switch-card w-full wood-panel wood-panel-gold rounded-2xl p-1.5 text-center cursor-pointer active:scale-95 transition">
               <div class="text-xs font-bold text-[#ffebb8]">${nextSceneLabel}</div>
               <div class="text-2xl leading-tight my-0.5">${nextSceneIcon}</div>
-              <div class="text-xs font-semibold text-[#f5d59c]">◀ เปลี่ยนฉาก</div>
+              <div class="text-xs font-semibold text-[#f5d59c]">◀ ${L('เปลี่ยนฉาก', 'Switch')}</div>
             </button>
           </div>
         </header>
@@ -3186,8 +3345,8 @@
         <div class="workbench-tabs hidden lg:flex px-4 pt-3 pb-1 items-center justify-between gap-2 relative z-10">
           <div class="flex items-center gap-1.5 sm:gap-2">
             ${[
-              { id: 'farm', label: '🏡 ที่นา' },
-              { id: 'village', label: activeFestival ? `🎉 ${activeFestival.name}` : '🏘️ หมู่บ้าน' }
+              { id: 'farm', label: L('🏡 ที่นา', '🏡 Farm') },
+              { id: 'village', label: activeFestival ? `🎉 ${activeFestival.name}` : L('🏘️ หมู่บ้าน', '🏘️ Village') }
             ].map(t => `
               <button data-tab="${t.id}" class="px-3.5 py-1 rounded-full text-xs font-bold transition cursor-pointer ${r.activeTab === t.id ? 'wood-btn-amber' : 'wood-pill opacity-85 hover:opacity-100'}">
                 ${t.label}
@@ -3195,7 +3354,7 @@
             `).join('')}
           </div>
           <span class="hidden xl:inline text-xs font-bold text-[#3f2512] bg-[#fbf4e4]/85 px-3 py-1 rounded-full border border-[#b98552]">
-            ${isFarm ? 'แตะกระบะว่างเพื่อลงปลูก/ผลิต' : 'แตะร้านค้าหรือชาวบ้านเพื่อเปิดเมนู'}
+            ${isFarm ? L('แตะกระบะว่างเพื่อลงปลูก/ผลิต', 'Tap an empty plot or machine to craft') : L('แตะร้านค้าหรือชาวบ้านเพื่อเปิดเมนู', 'Tap the shop or villagers to interact')}
           </span>
         </div>
       `;
@@ -3246,16 +3405,31 @@
       '“เห็นหลานกลับมาดูแลที่นาผืนนี้ ปู่ก็ดีใจแล้ว... เหนื่อยเมื่อไหร่ก็พักชมวิวรอบฟาร์มบ้างนะ”'
     ];
 
+    const EN_GRANDPA_QUOTES = [
+      '“Take it steady, kiddo... Forage a free Wild Herb, barter for a 1 G Wheat Seed, and plant it. The farm will bloom again!”',
+      '“Once you harvest plenty of Wheat or berries, try buying a Windmill or Loom to craft high-value goods!”',
+      '“Visit the village often! Auntie Somsri, Carpenter Tom, and Mint have quests that unlock handy skills for you.”',
+      '“Even when winter snow falls, 1 G Wheat and Frostberries can still grow right in the plots. You can always bounce back!”',
+      '“Seeing you bring this old farm back to life warms my heart... Don’t forget to enjoy the valley view!”'
+    ];
+
     let weeklyGrandpaCache = { key: null, quote: '' };
     function getWeeklyGrandpaQuote() {
-      const weekKey = `${state.meta.cycle}-${state.run.turn}`;
+      const weekKey = `${currentLang}-${state.meta.cycle}-${state.run.turn}`;
       if (weeklyGrandpaCache.key !== weekKey) {
-        const [w1, w2] = getDynamicWhispers();
-        const pool = [...GRANDPA_QUOTES, `“${w1}”`, `“${w2}”`];
-        weeklyGrandpaCache = {
-          key: weekKey,
-          quote: pool[Math.floor(Math.random() * pool.length)]
-        };
+        if (isEn()) {
+          weeklyGrandpaCache = {
+            key: weekKey,
+            quote: EN_GRANDPA_QUOTES[Math.floor(Math.random() * EN_GRANDPA_QUOTES.length)]
+          };
+        } else {
+          const [w1, w2] = getDynamicWhispers();
+          const pool = [...GRANDPA_QUOTES, `“${w1}”`, `“${w2}”`];
+          weeklyGrandpaCache = {
+            key: weekKey,
+            quote: pool[Math.floor(Math.random() * pool.length)]
+          };
+        }
       }
       return weeklyGrandpaCache.quote;
     }
@@ -3263,7 +3437,7 @@
     function showGrandpaModal() {
       const quote = getWeeklyGrandpaQuote();
       const [w1] = getDynamicWhispers();
-      const portraitHtml = `<img src="${NPC_PORTRAITS.grandpa}" alt="คุณปู่" class="w-full h-full object-cover" />`;
+      const portraitHtml = `<img src="${NPC_PORTRAITS.grandpa}" alt="${L('คุณปู่', 'Grandpa')}" class="w-full h-full object-cover" />`;
       const root = document.getElementById('modal-root');
       root.innerHTML = `
         <div class="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-2 sm:p-4">
@@ -3272,27 +3446,25 @@
               <div class="flex items-center gap-2.5">
                 <div class="w-11 h-11 rounded-2xl border-2 border-[#f5c969] overflow-hidden parchment-card shrink-0 shadow">${portraitHtml}</div>
                 <div>
-                  <h3 class="font-bold text-sm sm:text-base">คุณปู่</h3>
-                  <p class="text-xs text-[#e5caa5]">คำแนะนำประจำสัปดาห์ที่ ${state.run.turn}</p>
+                  <h3 class="font-bold text-sm sm:text-base">${L('คุณปู่', 'Grandpa')}</h3>
+                  <p class="text-xs text-[#e5caa5]">${L(`คำแนะนำประจำสัปดาห์ที่ ${state.run.turn}`, `Weekly Tip · Week ${state.run.turn}`)}</p>
                 </div>
               </div>
-              <button id="modal-close-btn" class="px-3 py-1 rounded-xl wood-pill text-xs font-bold cursor-pointer">ปิด</button>
+              <button id="modal-close-btn" class="px-3 py-1 rounded-xl wood-pill text-xs font-bold cursor-pointer">${L('ปิด', 'Close')}</button>
             </div>
             <div class="p-3.5 space-y-3 text-xs">
               <div class="parchment-card rounded-2xl p-2.5 flex items-start gap-3">
                 <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl border-2 border-[#a97648] overflow-hidden bg-[#f5e6c8] shrink-0 shadow-md">
                   ${portraitHtml}
                 </div>
-                <div class="flex-1 min-w-0 py-0.5 text-xs sm:text-sm text-[#382213] leading-relaxed font-medium">
+                <div class="font-story flex-1 min-w-0 py-0.5 text-xs sm:text-sm text-[#382213] leading-relaxed font-medium">
                   ${quote}
                 </div>
               </div>
-              <div class="parchment-card rounded-2xl p-2.5 text-xs text-[#59351a]">
-                🌾 <b>สถานการณ์ฟาร์มสัปดาห์นี้:</b> ${w1}
-              </div>
+              ${!isEn() ? `<div class="parchment-card font-story rounded-2xl p-2.5 text-xs text-[#59351a]">🌾 <b>สถานการณ์ฟาร์มสัปดาห์นี้:</b> ${w1}</div>` : ''}
               <div class="flex items-center justify-end gap-2">
-                <button id="grandpa-guide-btn" class="px-3 py-1.5 rounded-xl wood-pill text-xs font-bold cursor-pointer">📖 ดูสมุดสูตร</button>
-                <button id="grandpa-ok-btn" class="px-3.5 py-1.5 rounded-xl wood-btn-green text-xs font-bold cursor-pointer">ครับ/ค่ะ คุณปู่!</button>
+                <button id="grandpa-guide-btn" class="px-3 py-1.5 rounded-xl wood-pill text-xs font-bold cursor-pointer">📖 ${L('ดูสมุดสูตร', 'Recipe Book')}</button>
+                <button id="grandpa-ok-btn" class="px-3.5 py-1.5 rounded-xl wood-btn-green text-xs font-bold cursor-pointer">${L('ครับ/ค่ะ คุณปู่!', 'Thanks, Grandpa!')}</button>
               </div>
             </div>
           </div>
@@ -3311,7 +3483,7 @@
             <div class="mini-body" style="background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%)"></div>
             <div class="mini-pedestal"></div>
           </div>
-          <div class="mini-label" data-player-label>คุณ</div>
+          <div class="mini-label" data-player-label>${L('คุณ', 'You')}</div>
         </div>
       `;
     }
@@ -3319,13 +3491,13 @@
     function renderFarmMiniatureStage() {
       return `
         <div class="mini-stage my-1">
-          <button data-open-grandpa="1" title="ฟังคำแนะนำประจำสัปดาห์จากคุณปู่" class="mini-figurine stroll-grandpa">
+          <button data-open-grandpa="1" title="${L('ฟังคำแนะนำประจำสัปดาห์จากคุณปู่', 'Listen to Grandpa’s weekly tip')}" class="mini-figurine stroll-grandpa">
             <div class="mini-doll bob-walk">
               <div class="mini-head">👴<span class="absolute -top-2.5 -right-2 text-xs px-1 rounded-full bg-amber-300 text-[#382213] border border-[#6b4226] shadow">💬</span></div>
               <div class="mini-body" style="background: linear-gradient(180deg, #8b6f4e 0%, #5b432a 100%)"></div>
               <div class="mini-pedestal"></div>
             </div>
-            <div class="mini-label">👴 คุณปู่</div>
+            <div class="mini-label">👴 ${L('คุณปู่', 'Grandpa')}</div>
           </button>
           ${renderPlayerFigurineHtml('player-farm-avatar', 'left: 72%; bottom: 8%;')}
         </div>
@@ -3347,13 +3519,13 @@
       };
 
       const makeFigurine = (npc, opts) => `
-        <button data-open-npc="${npc.id}" style="${opts.posStyle || ''}" title="คุยกับ ${npc.name}" class="mini-figurine ${opts.strollClass || ''}">
+        <button data-open-npc="${npc.id}" style="${opts.posStyle || ''}" title="${L(`คุยกับ ${npc.name}`, `Talk to ${npcName(npc)}`)}" class="mini-figurine ${opts.strollClass || ''}">
           <div class="mini-doll ${opts.bobClass}">
             <div class="mini-head">${npc.avatar}${questBadgeFor(npc.id)}</div>
             <div class="mini-body" style="background: ${NPC_COLORS[npc.id] || '#6b4226'}"></div>
             <div class="mini-pedestal"></div>
           </div>
-          <div class="mini-label">${opts.tagPrefix || ''}${npc.name}</div>
+          <div class="mini-label">${opts.tagPrefix || ''}${npcName(npc)}</div>
         </button>
       `;
 
@@ -3402,9 +3574,9 @@
               ${miniIcons}
             </div>
             <div class="mt-1 flex items-center justify-between gap-1">
-              <span class="text-xs font-bold text-[#fff3dc] truncate drop-shadow">${out.th} ×${job.qty}</span>
+              <span class="text-xs font-bold text-[#fff3dc] truncate drop-shadow">${cardName(out)} ×${job.qty}</span>
               ${isReady
-                ? `<button data-collect="${st.uid}" class="px-2 py-0.5 rounded-full wood-btn-amber text-xs font-bold ready-glow cursor-pointer shrink-0">🧺 เก็บ!</button>`
+                ? `<button data-collect="${st.uid}" class="px-2 py-0.5 rounded-full wood-btn-amber text-xs font-bold ready-glow cursor-pointer shrink-0">🧺 ${L('เก็บ!', 'Harvest!')}</button>`
                 : `<span class="px-2 py-0.5 rounded-full wood-pill text-xs font-mono shrink-0">⏳ ${job.remaining}w</span>`
               }
             </div>
@@ -3414,7 +3586,7 @@
             <div class="py-3 sm:py-4 text-center space-y-1">
               <div class="text-2xl sm:text-3xl opacity-90">${hasTool ? def.icon : '🔒'}</div>
               <div class="text-xs font-bold ${st.cardId === 'greenhouse' ? 'text-emerald-950' : 'text-[#f3dec0]'}">
-                ${hasTool ? 'แตะเพื่อปลูก/ผลิต' : `ต้องมี ${CARDS[def.reqTool].th}`}
+                ${hasTool ? L('แตะเพื่อปลูก/ผลิต', 'Tap to plant / craft') : L(`ต้องมี ${CARDS[def.reqTool].th}`, `Requires ${cardName(CARDS[def.reqTool])}`)}
               </div>
             </div>
           `;
@@ -3423,7 +3595,7 @@
         return `
           <div data-station="${st.uid}" class="planter-box rounded-2xl p-2 pt-3 cursor-pointer ${isReady ? 'ring-2 ring-[#f5c969]' : ''}">
             <div class="wood-tag absolute -top-2.5 left-2 px-2 py-0.5 rounded-md text-xs leading-none z-10">
-              ${def.th}
+              ${cardName(def)}
             </div>
             <div class="${innerClass} rounded-xl p-2">
               ${innerContent}
@@ -3442,7 +3614,7 @@
                 <div class="mini-body" style="background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%)"></div>
                 <div class="mini-pedestal"></div>
               </div>
-              <div class="mini-label text-[10px]" data-work-label>กำลังทำงาน</div>
+              <div class="mini-label text-[10px]" data-work-label>${L('กำลังทำงาน', 'Working')}</div>
             </div>
           </div>
         </section>
@@ -3463,14 +3635,14 @@
         return `
           <button data-open-npc="${id}" class="planter-box rounded-2xl p-2 pt-3 text-left cursor-pointer active:scale-95 transition">
             <div class="wood-tag absolute -top-2.5 left-2 px-2 py-0.5 rounded-md text-xs leading-none z-10">
-              ${isShopkeeper ? '🏪 ' : '🚶 '}${npc.name}
+              ${isShopkeeper ? '🏪 ' : '🚶 '}${npcName(npc)}
             </div>
             <div class="parchment-card rounded-xl p-2.5 flex items-center gap-2.5">
               <div class="w-10 h-10 rounded-xl wood-panel flex items-center justify-center text-2xl shrink-0">${npc.avatar}</div>
               <div class="min-w-0 flex-1">
-                <div class="text-xs font-bold text-[#382213] truncate">${isShopkeeper ? 'ประจำร้านตลอด' : 'ออกมาเดินสัปดาห์นี้'}</div>
+                <div class="text-xs font-bold text-[#382213] truncate">${isShopkeeper ? L('ประจำร้านตลอด', 'Always at shop') : L('ออกมาเดินสัปดาห์นี้', 'Visiting this week')}</div>
                 <div class="text-xs mt-0.5 leading-none">${'❤️'.repeat(hearts)}${'🤍'.repeat(5 - hearts)}</div>
-                <div class="text-xs text-[#72543d] mt-1">💬 แตะเพื่อคุย</div>
+                <div class="text-xs text-[#72543d] mt-1">💬 ${L('แตะเพื่อคุย', 'Tap to talk')}</div>
               </div>
             </div>
           </button>
@@ -3482,25 +3654,25 @@
           <!-- Featured Village Barter Shop Stall -->
           <button data-action="open-market" class="w-full planter-box ring-2 ring-[#f5c969]/80 rounded-2xl p-2.5 pt-3 text-left cursor-pointer active:scale-[0.99] transition">
             <div class="wood-tag absolute -top-2.5 left-3 px-2.5 py-0.5 rounded-md text-xs leading-none z-10">
-              ร้านค้าหมู่บ้าน
+              ${L('ร้านค้าหมู่บ้าน', 'Village Shop')}
             </div>
             <div class="parchment-card rounded-xl p-3 flex items-center justify-between gap-3">
               <div class="flex items-center gap-3 min-w-0">
                 <div class="w-12 h-12 rounded-2xl wood-panel wood-panel-gold flex items-center justify-center text-2xl shrink-0">🏪</div>
                 <div class="min-w-0">
-                  <div class="font-bold text-sm text-[#382213]">เปิดร้านแลกเปลี่ยน (Barter Shop)</div>
-                  <div class="text-xs text-[#72543d] truncate">ซื้อเมล็ดพันธุ์ เครื่องจักร และทักษะ · มีสินค้า ${r.marketStock.length} รายการ</div>
+                  <div class="font-bold text-sm text-[#382213]">${L('เปิดร้านแลกเปลี่ยน (Barter Shop)', 'Open Barter Shop')}</div>
+                  <div class="text-xs text-[#72543d] truncate">${L(`ซื้อเมล็ดพันธุ์ เครื่องจักร และทักษะ · มีสินค้า ${r.marketStock.length} รายการ`, `Trade for seeds, stations & skills · ${r.marketStock.length} items`)}</div>
                 </div>
               </div>
-              <span class="px-3 py-1.5 rounded-xl wood-btn-amber text-xs font-bold shrink-0">เข้าร้าน</span>
+              <span class="px-3 py-1.5 rounded-xl wood-btn-amber text-xs font-bold shrink-0">${L('เข้าร้าน', 'Enter')}</span>
             </div>
           </button>
 
           <!-- Present Villagers This Week -->
           <div class="space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-1.5">
-              <span class="wood-pill px-2.5 py-0.5 rounded-full text-xs font-bold">🏘️ ชาวบ้านที่อยู่ในหมู่บ้านสัปดาห์นี้ (${presentIds.length})</span>
-              ${awayIds.length > 0 ? `<span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-black/35 text-[#f0dec2]">ไม่อยู่: ${awayIds.map(id => `${NPCS[id].avatar} ${NPCS[id].name}`).join(', ')}</span>` : ''}
+              <span class="wood-pill px-2.5 py-0.5 rounded-full text-xs font-bold">🏘️ ${L(`ชาวบ้านที่อยู่ในหมู่บ้านสัปดาห์นี้ (${presentIds.length})`, `Villagers in town this week (${presentIds.length})`)}</span>
+              ${awayIds.length > 0 ? `<span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-black/35 text-[#f0dec2]">${L('ไม่อยู่', 'Away')}: ${awayIds.map(id => `${NPCS[id].avatar} ${npcName(NPCS[id])}`).join(', ')}</span>` : ''}
             </div>
             <div class="grid grid-cols-2 gap-3">
               ${npcTiles}
@@ -3518,19 +3690,19 @@
             <div class="flex items-center gap-1.5 sm:gap-2">
               <button data-action="open-bag" class="px-3 py-2 rounded-xl wood-btn-amber text-xs sm:text-sm font-bold cursor-pointer flex items-center gap-1">
                 <span>🎒</span>
-                <span>กระเป๋า (${r.hand.length})</span>
+                <span>${L(`กระเป๋า (${r.hand.length})`, `Bag (${r.hand.length})`)}</span>
               </button>
-              <button data-action="open-quests" title="สมุดภารกิจหมู่บ้าน" class="px-3 py-2 rounded-xl wood-pill text-xs sm:text-sm font-bold cursor-pointer flex items-center gap-1">
+              <button data-action="open-quests" title="${L('สมุดภารกิจหมู่บ้าน', 'Village Quest Journal')}" class="px-3 py-2 rounded-xl wood-pill text-xs sm:text-sm font-bold cursor-pointer flex items-center gap-1">
                 <span>📜</span>
-                <span class="hidden sm:inline">ภารกิจ</span>
+                <span class="hidden sm:inline">${L('ภารกิจ', 'Quests')}</span>
               </button>
-              <button data-action="forage" ${r.foragedThisTurn ? 'disabled' : ''} title="เก็บสมุนไพรป่าฟรี 1/สัปดาห์" class="px-2.5 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1 ${r.foragedThisTurn ? 'wood-slot opacity-45 cursor-not-allowed' : 'wood-pill cursor-pointer'}">
+              <button data-action="forage" ${r.foragedThisTurn ? 'disabled' : ''} title="${L('เก็บสมุนไพรป่าฟรี 1/สัปดาห์', 'Forage free Wild Herb (1/week)')}" class="px-2.5 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1 ${r.foragedThisTurn ? 'wood-slot opacity-45 cursor-not-allowed' : 'wood-pill cursor-pointer'}">
                 <span>🌿</span>
-                <span class="hidden md:inline">เก็บของป่า</span>
+                <span class="hidden md:inline">${L('เก็บของป่า', 'Forage')}</span>
               </button>
             </div>
             <button data-action="end-turn" class="px-3.5 sm:px-5 py-2 rounded-xl wood-btn-green text-xs sm:text-sm font-bold cursor-pointer shrink-0">
-              ${r.turn >= MAX_TURNS ? '⚖️ คิดบัญชี' : '⏭️ จบสัปดาห์'}
+              ${r.turn >= MAX_TURNS ? L('⚖️ คิดบัญชี', '⚖️ Settle Year') : L('⏭️ จบสัปดาห์', '⏭️ End Week')}
             </button>
           </div>
         </footer>
@@ -3644,12 +3816,20 @@
       if (state.run.phase === 'playing' && !state.run.seenIntro) {
         state.run.seenIntro = true;
         saveState();
-        showStoryModal(
+        const openIntroModal = () => showStoryModal(
           '🎩',
-          'มรดกที่นาเก่าและหนี้ของคุณปู่',
-          'คุณเดินทางกลับมารับช่วงต่อบ้านไม้และที่นาเก่าของคุณปู่ แต่ยังไม่ทันได้พัก เสี่ยกำพลก็เดินเข้ามาพร้อมสัญญาหนี้!\n\n“ปู่เอ็งติดหนี้ข้าไว้ 120 แต้ม! ข้าให้เวลา 1 ปีเต็ม (48 สัปดาห์ / 4 ฤดู) สร้างฟาร์ม ผลิตสินค้า และแลกเปลี่ยนของให้ได้ทรัพย์สินมากที่สุด ครบปีเมื่อไหร่ข้าจะมาคิดบัญชี!”',
-          'เคล็ดลับ: แตะที่กระบะ "แปลงปลูก" บนโต๊ะไม้เพื่อลงเมล็ดพันธุ์ แล้วกด "จบสัปดาห์" ด้านล่าง!'
+          L('มรดกที่นาเก่าและหนี้ของคุณปู่', 'Grandpa’s Farm & Inherited Debt'),
+          L(
+            'คุณเดินทางกลับมารับช่วงต่อบ้านไม้และที่นาเก่าของคุณปู่ แต่ยังไม่ทันได้พัก เสี่ยกำพลก็เดินเข้ามาพร้อมสัญญาหนี้!\n\n“ปู่เอ็งติดหนี้ข้าไว้ 120 แต้ม! ข้าให้เวลา 1 ปีเต็ม (48 สัปดาห์ / 4 ฤดู) สร้างฟาร์ม ผลิตสินค้า และแลกเปลี่ยนของให้ได้ทรัพย์สินมากที่สุด ครบปีเมื่อไหร่ข้าจะมาคิดบัญชี!”',
+            'You returned to inherit your Grandpa’s cozy cottage and farm — but Mr. Kamphon immediately arrives with a debt contract!\n\n“Your grandpa owed me 120 pts! You have 1 full year (48 weeks / 4 seasons) to grow crops, craft goods, and barter for assets. When the year ends, I’ll be back to settle the account!”'
+          ),
+          L(
+            'เคล็ดลับ: ทำตามแถบ Tutorial สีทองด้านบน เริ่มจากกด "🌿 เก็บของป่า" เพื่อรับรางวัล 🌾 ข้าวสาลี ×2!',
+            'Tip: Follow the golden Tutorial bar at the top — start by tapping "🌿 Forage" to earn 🌾 Wheat ×2!'
+          ),
+          { showLangSwitch: true, onLangChange: openIntroModal }
         );
+        openIntroModal();
       }
     }
 
@@ -3821,6 +4001,9 @@
       });
       app.querySelectorAll('[data-open-grandpa]').forEach(btn => {
         btn.onclick = () => walkPlayerToFigurine('player-farm-avatar', btn, showGrandpaModal);
+      });
+      app.querySelectorAll('[data-set-lang]').forEach(btn => {
+        btn.onclick = () => setLanguage(btn.dataset.setLang);
       });
       app.querySelectorAll('[data-buy-meta]').forEach(btn => { btn.onclick = () => buyMetaUpgrade(btn.dataset.buyMeta); });
       app.querySelectorAll('[data-select-deck]').forEach(btn => { btn.onclick = () => selectOrUnlockDeck(btn.dataset.selectDeck); });
