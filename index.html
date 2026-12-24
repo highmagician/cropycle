@@ -405,6 +405,7 @@
   <div id="app"></div>
   <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none w-[90%] max-w-[390px]"></div>
   <div id="modal-root"></div>
+  <div id="item-info-root"></div>
 
   <script>
   (() => {
@@ -971,7 +972,36 @@
     function getHandSize(meta) { return 5 + (meta.unlockedUpgrades.includes('extra_hand') ? 1 : 0); }
     function getDebtTarget(meta) { return DEBT_TARGET - (meta.npcHearts.kamphon >= 3 ? 10 : 0); }
 
-    function getSellValue(cardId) {
+    const QUALITIES = {
+      normal: { id: 'normal', label: '', badge: '', mult: 1 },
+      silver: { id: 'silver', label: 'คุณภาพดี (Silver)', badge: '⭐', mult: 1.5 },
+      gold:   { id: 'gold',   label: 'คุณภาพเยี่ยม (Gold)', badge: '🌟', mult: 2 }
+    };
+
+    function getCardQuality(cardObj) {
+      return (cardObj && cardObj.quality && QUALITIES[cardObj.quality]) ? cardObj.quality : 'normal';
+    }
+
+    function getStackKey(cardId, quality = 'normal') {
+      return `${cardId}::${quality || 'normal'}`;
+    }
+
+    function groupCardsIntoStacks(cards) {
+      const map = new Map();
+      for (const c of cards) {
+        const quality = getCardQuality(c);
+        const key = getStackKey(c.cardId, quality);
+        if (!map.has(key)) {
+          map.set(key, { key, cardId: c.cardId, quality, count: 0, uids: [] });
+        }
+        const st = map.get(key);
+        st.count += 1;
+        st.uids.push(c.uid);
+      }
+      return Array.from(map.values());
+    }
+
+    function getSellValue(cardId, quality = 'normal') {
       const c = CARDS[cardId];
       if (!c) return 0;
       let v = c.sellValue || 0;
@@ -979,7 +1009,8 @@
         if (state.meta.unlockedUpgrades.includes('artisan_seal')) v += 1;
         if (state.meta.npcHearts.mint >= 4) v += 1;
       }
-      return v;
+      const mult = (QUALITIES[quality] || QUALITIES.normal).mult;
+      return Math.round(v * mult);
     }
 
     function getBuyValue(cardId) {
@@ -996,11 +1027,11 @@
       let stationsVal = 0, producingVal = 0;
       for (const s of r.stations) {
         stationsVal += CARDS[s.cardId]?.assetValue || 0;
-        if (s.job) producingVal += getSellValue(s.job.outputId) * s.job.qty;
+        if (s.job) producingVal += getSellValue(s.job.outputId, s.job.quality || 'normal') * s.job.qty;
       }
       let toolsVal = r.tools.reduce((sum, tid) => sum + (CARDS[tid]?.assetValue || 0), 0);
       const allCards = [...r.hand, ...r.drawPile, ...r.discardPile];
-      let goodsVal = allCards.reduce((sum, item) => sum + getSellValue(item.cardId), 0);
+      let goodsVal = allCards.reduce((sum, item) => sum + getSellValue(item.cardId, getCardQuality(item)), 0);
       return { stationsVal, toolsVal, goodsVal: goodsVal + producingVal, total: stationsVal + toolsVal + goodsVal + producingVal };
     }
 
@@ -1112,42 +1143,74 @@
       render();
     }
 
-    function toggleOfferCard(cardUid) {
-      const idx = state.run.tradeOfferUids.indexOf(cardUid);
-      if (idx >= 0) state.run.tradeOfferUids.splice(idx, 1);
-      else state.run.tradeOfferUids.push(cardUid);
-      render();
+    let tradeOfferQty = {}; // { [stackKey]: qty }
+    let tradeCartQty = {};  // { [stockIdx]: qty }
+
+    function clearTradeSelection() {
+      tradeOfferQty = {};
+      tradeCartQty = {};
     }
 
-    function toggleCartIndex(stockIdx) {
-      const idx = state.run.tradeCartIndices.indexOf(stockIdx);
-      if (idx >= 0) state.run.tradeCartIndices.splice(idx, 1);
-      else state.run.tradeCartIndices.push(stockIdx);
-      render();
+    function computeTradeTotals() {
+      const stacks = groupCardsIntoStacks(state.run.hand);
+      const stackMap = new Map(stacks.map(s => [s.key, s]));
+      let offerSum = 0;
+      let offerCount = 0;
+      for (const [key, qty] of Object.entries(tradeOfferQty)) {
+        const st = stackMap.get(key);
+        if (!st || qty <= 0) continue;
+        const clamped = Math.min(qty, st.count);
+        offerSum += getSellValue(st.cardId, st.quality) * clamped;
+        offerCount += clamped;
+      }
+
+      let cartSum = 0;
+      let cartCount = 0;
+      for (const [idxStr, qty] of Object.entries(tradeCartQty)) {
+        const item = state.run.marketStock[Number(idxStr)];
+        if (!item || qty <= 0) continue;
+        const maxQty = CARDS[item.id].type === 'tool' ? 1 : 99;
+        const clamped = Math.min(qty, maxQty);
+        cartSum += getBuyValue(item.id) * clamped;
+        cartCount += clamped;
+      }
+      return { offerSum, offerCount, cartSum, cartCount, stacks };
     }
 
     function executeBarterTrade() {
-      const offerCards = state.run.hand.filter(c => state.run.tradeOfferUids.includes(c.uid));
-      const cartItems = state.run.tradeCartIndices.map(i => state.run.marketStock[i]).filter(Boolean);
-      if (cartItems.length === 0) return;
-      const sellSum = offerCards.reduce((s, c) => s + getSellValue(c.cardId), 0);
-      const buySum = cartItems.reduce((s, item) => s + getBuyValue(item.id), 0);
-      if (sellSum < buySum) { toast('มูลค่าขายในมือยังไม่พอแลกกับรายการที่เลือก!', 'error'); return; }
+      const { offerSum, cartSum, cartCount, stacks } = computeTradeTotals();
+      if (cartCount === 0) return;
+      if (offerSum < cartSum) { toast('มูลค่าขายในมือยังไม่พอแลกกับรายการที่เลือก!', 'error'); return; }
 
-      state.run.hand = state.run.hand.filter(c => !state.run.tradeOfferUids.includes(c.uid));
-      const boughtNames = [];
-      for (const item of cartItems) {
-        const def = CARDS[item.id];
-        boughtNames.push(`${def.icon} ${def.th}`);
-        if (def.type === 'station') state.run.stations.push({ uid: uid(), cardId: def.id, job: null });
-        else if (def.type === 'tool') { if (!state.run.tools.includes(def.id)) state.run.tools.push(def.id); }
-        else state.run.hand.push({ uid: uid(), cardId: def.id });
+      // Remove exact offered quantities per (cardId, quality) stack from hand
+      const stackMap = new Map(stacks.map(s => [s.key, s]));
+      const uidsToRemove = new Set();
+      for (const [key, qty] of Object.entries(tradeOfferQty)) {
+        const st = stackMap.get(key);
+        if (!st || qty <= 0) continue;
+        st.uids.slice(0, Math.min(qty, st.count)).forEach(id => uidsToRemove.add(id));
       }
+      state.run.hand = state.run.hand.filter(c => !uidsToRemove.has(c.uid));
+
+      // Grant purchased quantities
+      const boughtNotes = [];
+      for (const [idxStr, qty] of Object.entries(tradeCartQty)) {
+        const item = state.run.marketStock[Number(idxStr)];
+        if (!item || qty <= 0) continue;
+        const def = CARDS[item.id];
+        const actualQty = def.type === 'tool' ? 1 : qty;
+        boughtNotes.push(`${def.icon} ${def.th}${actualQty > 1 ? ' ×' + actualQty : ''}`);
+        for (let q = 0; q < actualQty; q++) {
+          if (def.type === 'station') state.run.stations.push({ uid: uid(), cardId: def.id, job: null });
+          else if (def.type === 'tool') { if (!state.run.tools.includes(def.id)) state.run.tools.push(def.id); }
+          else state.run.hand.push({ uid: uid(), cardId: def.id, quality: 'normal' });
+        }
+      }
+
       state.run.marketStock = state.run.marketStock.filter(m => !(CARDS[m.id].type === 'tool' && state.run.tools.includes(m.id)));
-      state.run.tradeOfferUids = [];
-      state.run.tradeCartIndices = [];
+      clearTradeSelection();
       saveState();
-      toast(`แลกเปลี่ยนสำเร็จ! ได้รับ ${boughtNames.join(', ')}`, 'success');
+      toast(`แลกเปลี่ยนสำเร็จ! ได้รับ ${boughtNotes.join(', ')}`, 'success');
       render();
     }
 
@@ -1671,11 +1734,63 @@
       document.getElementById('reset-save-btn').onclick = resetAllProgress;
     }
 
+    function closeItemInfoPopup() {
+      const el = document.getElementById('item-info-root');
+      if (el) el.innerHTML = '';
+    }
+
+    function showItemInfoPopup(cardId, quality = 'normal') {
+      const def = CARDS[cardId];
+      if (!def) return;
+      const q = QUALITIES[quality] || QUALITIES.normal;
+      const typeLabel =
+        def.type === 'station' ? 'พื้นที่ / เครื่องจักร' :
+        def.type === 'tool' ? 'เครื่องมือ / ทักษะปลดล็อก' :
+        def.subtype === 'seed' ? 'เมล็ดพันธุ์' :
+        def.subtype === 'processed' ? 'สินค้าแปรรูป' : 'ผลผลิตดิบ';
+
+      const usedIn = RECIPES.filter(r => r.inputs.some(i => i.id === cardId))
+        .map(r => `${CARDS[r.output].icon} ${CARDS[r.output].th}`);
+      const madeFrom = RECIPES.filter(r => r.output === cardId)
+        .map(r => r.inputs.map(i => `${CARDS[i.id].icon}${CARDS[i.id].th}×${i.qty}`).join(' + '));
+
+      const root = document.getElementById('item-info-root');
+      root.innerHTML = `
+        <div id="item-info-backdrop" class="fixed inset-0 z-[60] bg-black/55 backdrop-blur-[1px] flex items-center justify-center p-4">
+          <div class="wood-panel rounded-3xl max-w-xs w-full p-4 space-y-3 shadow-2xl" onclick="event.stopPropagation()">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-12 h-12 rounded-2xl parchment-card flex items-center justify-center text-3xl shrink-0">${def.icon}</div>
+                <div class="min-w-0">
+                  <div class="font-bold text-sm text-[#fff6e5] truncate">${q.badge ? q.badge + ' ' : ''}${def.th}</div>
+                  <div class="text-xs text-[#e5caa5] truncate">${def.name}</div>
+                  <div class="text-xs text-[#f7d98b]">${typeLabel}${q.label ? ' · ' + q.label : ''}</div>
+                </div>
+              </div>
+              <button id="item-info-close" class="px-2.5 py-1 rounded-xl wood-pill text-xs font-bold cursor-pointer shrink-0">✕</button>
+            </div>
+
+            <div class="parchment-card rounded-2xl p-3 space-y-2 text-xs">
+              <p class="leading-relaxed">${def.desc}</p>
+              <div class="flex flex-wrap gap-1.5 pt-1 border-t border-[#d6bc96]">
+                ${def.sellValue !== undefined ? `<span class="px-2 py-0.5 rounded-lg wood-pill font-mono">Sell ${getSellValue(cardId, quality)}</span>` : ''}
+                ${def.buyValue !== undefined ? `<span class="px-2 py-0.5 rounded-lg wood-pill font-mono">Buy ${getBuyValue(cardId)}</span>` : ''}
+                ${def.assetValue !== undefined ? `<span class="px-2 py-0.5 rounded-lg wood-pill font-mono">Asset ${def.assetValue}</span>` : ''}
+              </div>
+              ${usedIn.length > 0 ? `<div class="text-[#59351a]"><b>🔨 ใช้ผลิต:</b> ${usedIn.join(', ')}</div>` : ''}
+              ${madeFrom.length > 0 ? `<div class="text-[#59351a]"><b>📦 ผลิตจาก:</b> ${madeFrom.join(' / ')}</div>` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+      document.getElementById('item-info-backdrop').onclick = closeItemInfoPopup;
+      document.getElementById('item-info-close').onclick = closeItemInfoPopup;
+    }
+
     function showMarketModal() {
       const r = state.run;
-      const offerSum = r.hand.filter(c => r.tradeOfferUids.includes(c.uid)).reduce((s, c) => s + getSellValue(c.cardId), 0);
-      const cartSum = r.tradeCartIndices.map(i => r.marketStock[i]).filter(Boolean).reduce((s, m) => s + getBuyValue(m.id), 0);
-      const canTrade = r.tradeCartIndices.length > 0 && offerSum >= cartSum;
+      const { offerSum, offerCount, cartSum, cartCount, stacks } = computeTradeTotals();
+      const canTrade = cartCount > 0 && offerSum >= cartSum;
 
       const root = document.getElementById('modal-root');
       root.innerHTML = `
@@ -1686,7 +1801,7 @@
                 <span class="text-2xl">🏪</span>
                 <div>
                   <h3 class="font-bold text-sm sm:text-base">ร้านค้าหมู่บ้าน (Barter Shop)</h3>
-                  <p class="text-xs text-[#e5caa5]">รวม Sell Value ในกระเป๋า ≥ Buy Value ของร้านเพื่อแลก</p>
+                  <p class="text-xs text-[#e5caa5]">กด + / − ซื้อ-ขายได้หลายชิ้น · กด ℹ️ เพื่อดูคำอธิบาย</p>
                 </div>
               </div>
               <button id="modal-close-btn" class="px-3 py-1 rounded-xl wood-pill text-xs font-bold cursor-pointer">ปิด</button>
@@ -1694,50 +1809,81 @@
 
             <div class="p-3 border-b border-[#a97648]/50 bg-black/20 flex flex-wrap items-center justify-between gap-2">
               <div class="text-xs font-mono flex items-center gap-3">
-                <span>เสนอขาย: <b class="${offerSum >= cartSum && cartSum > 0 ? 'text-emerald-300' : 'text-[#f7d98b]'}">${offerSum}</b></span>
-                <span>ราคาซื้อ: <b class="text-[#f7d98b]">${cartSum}</b></span>
+                <span>ขาย (${offerCount}): <b class="${offerSum >= cartSum && cartSum > 0 ? 'text-emerald-300' : 'text-[#f7d98b]'}">${offerSum}</b></span>
+                <span>ซื้อ (${cartCount}): <b class="text-[#f7d98b]">${cartSum}</b></span>
               </div>
-              <button id="modal-confirm-trade" ${canTrade ? '' : 'disabled'} class="px-4 py-1.5 rounded-xl text-xs font-bold ${canTrade ? 'wood-btn-green cursor-pointer' : 'wood-slot text-[#a98b6c] cursor-not-allowed'}">
-                🤝 ยืนยันแลกเปลี่ยน
-              </button>
+              <div class="flex items-center gap-1.5">
+                ${(offerCount > 0 || cartCount > 0) ? `<button id="modal-reset-trade" class="px-2.5 py-1.5 rounded-xl wood-slot text-xs font-bold text-[#e5caa5] cursor-pointer">ล้าง</button>` : ''}
+                <button id="modal-confirm-trade" ${canTrade ? '' : 'disabled'} class="px-3.5 py-1.5 rounded-xl text-xs font-bold ${canTrade ? 'wood-btn-green cursor-pointer' : 'wood-slot text-[#a98b6c] cursor-not-allowed'}">
+                  🤝 แลกเปลี่ยน
+                </button>
+              </div>
             </div>
 
             <div class="p-3 overflow-y-auto space-y-3">
+              <!-- 1. Sell from Hand (Stacked by item + quality, with - / + steppers) -->
               <div class="space-y-1.5">
                 <div class="text-xs font-bold text-[#ffebb8]">1. เลือกการ์ดในมือที่จะขาย (Sell Value)</div>
-                ${r.hand.length === 0
+                ${stacks.length === 0
                   ? `<div class="parchment-card rounded-xl p-3 text-center text-xs text-[#72543d]">ไม่มีการ์ดในมือ</div>`
-                  : `<div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
-                      ${r.hand.map(c => {
-                        const def = CARDS[c.cardId];
-                        const sel = r.tradeOfferUids.includes(c.uid);
+                  : `<div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                      ${stacks.map(st => {
+                        const def = CARDS[st.cardId];
+                        const q = QUALITIES[st.quality] || QUALITIES.normal;
+                        const qty = Math.min(tradeOfferQty[st.key] || 0, st.count);
+                        const unitVal = getSellValue(st.cardId, st.quality);
                         return `
-                          <button data-modal-offer="${c.uid}" class="shrink-0 w-[84px] p-2 rounded-xl text-center transition cursor-pointer ${sel ? 'wood-slot-active' : 'wood-slot'}">
-                            <div class="text-2xl">${def.icon}</div>
-                            <div class="text-xs font-bold truncate mt-0.5 text-[#fff6e5]">${def.th}</div>
-                            <div class="text-xs font-mono text-[#f7d98b]">Sell ${getSellValue(c.cardId)}</div>
-                          </button>
+                          <div title="${def.desc}" class="p-2 rounded-xl flex flex-col justify-between gap-1.5 transition ${qty > 0 ? 'wood-slot-active' : 'wood-slot'}">
+                            <div class="flex items-start justify-between gap-1">
+                              <span class="text-xl leading-none">${def.icon}</span>
+                              <div class="flex items-center gap-1">
+                                <span class="px-1.5 py-0.5 rounded bg-black/45 text-[#f7d98b] font-mono text-xs font-bold">×${st.count}</span>
+                                <button data-info-card="${st.cardId}" data-info-quality="${st.quality}" title="ดูรายละเอียด" class="w-5 h-5 rounded-full bg-black/40 text-[#ffebb8] text-xs flex items-center justify-center cursor-pointer hover:bg-black/65">i</button>
+                              </div>
+                            </div>
+                            <div class="min-w-0">
+                              <div class="text-xs font-bold truncate text-[#fff6e5]">${q.badge ? q.badge + ' ' : ''}${def.th}</div>
+                              <div class="text-xs font-mono text-[#f7d98b]">Sell ${unitVal}/ชิ้น</div>
+                            </div>
+                            <div class="flex items-center justify-between gap-1 pt-0.5">
+                              <button data-offer-dec="${st.key}" ${qty <= 0 ? 'disabled' : ''} class="w-7 h-7 rounded-lg font-bold text-sm flex items-center justify-center ${qty > 0 ? 'wood-pill cursor-pointer' : 'bg-black/25 text-[#8a6d52] cursor-not-allowed'}">−</button>
+                              <span class="font-mono text-xs font-bold ${qty > 0 ? 'text-emerald-300' : 'text-[#d6ba95]'}">${qty}/${st.count}</span>
+                              <button data-offer-inc="${st.key}" data-offer-max="${st.count}" ${qty >= st.count ? 'disabled' : ''} class="w-7 h-7 rounded-lg font-bold text-sm flex items-center justify-center ${qty < st.count ? 'wood-btn-amber cursor-pointer' : 'bg-black/25 text-[#8a6d52] cursor-not-allowed'}">+</button>
+                            </div>
+                          </div>
                         `;
                       }).join('')}
                     </div>`
                 }
               </div>
 
+              <!-- 2. Buy from Market (Multi-qty - / + steppers + Info button) -->
               <div class="space-y-1.5">
                 <div class="text-xs font-bold text-[#ffebb8]">2. เลือกสินค้าในร้านที่จะซื้อ (Buy Value)</div>
                 <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
                   ${r.marketStock.map((m, idx) => {
                     const def = CARDS[m.id];
-                    const sel = r.tradeCartIndices.includes(idx);
+                    const maxBuy = def.type === 'tool' ? 1 : 99;
+                    const qty = Math.min(tradeCartQty[idx] || 0, maxBuy);
                     return `
-                      <button data-modal-cart="${idx}" class="text-left p-2.5 rounded-xl transition cursor-pointer ${sel ? 'wood-slot-active' : 'parchment-card'}">
-                        <div class="flex items-center justify-between gap-1">
-                          <span class="text-xl">${def.icon}</span>
-                          <span class="px-1.5 py-0.5 rounded-md wood-pill text-xs font-mono">Buy ${getBuyValue(m.id)}</span>
+                      <div title="${def.desc}" class="p-2 rounded-xl flex flex-col justify-between gap-1.5 transition ${qty > 0 ? 'wood-slot-active' : 'parchment-card'}">
+                        <div class="flex items-start justify-between gap-1">
+                          <span class="text-xl leading-none">${def.icon}</span>
+                          <div class="flex items-center gap-1">
+                            <span class="px-1.5 py-0.5 rounded-md wood-pill text-xs font-mono">Buy ${getBuyValue(m.id)}</span>
+                            <button data-info-card="${m.id}" data-info-quality="normal" title="ดูรายละเอียด" class="w-5 h-5 rounded-full ${qty > 0 ? 'bg-black/40 text-[#ffebb8]' : 'bg-[#7d4f28]/20 text-[#382213]'} text-xs font-bold flex items-center justify-center cursor-pointer">i</button>
+                          </div>
                         </div>
-                        <div class="font-bold text-xs mt-1 ${sel ? 'text-[#fff6e5]' : 'text-[#382213]'}">${def.th}</div>
-                        <div class="text-xs ${sel ? 'text-[#e5caa5]' : 'text-[#72543d]'}">${m.stockTag}</div>
-                      </button>
+                        <div class="min-w-0">
+                          <div class="font-bold text-xs truncate ${qty > 0 ? 'text-[#fff6e5]' : 'text-[#382213]'}">${def.th}</div>
+                          <div class="text-xs ${qty > 0 ? 'text-[#e5caa5]' : 'text-[#72543d]'}">${m.stockTag}${maxBuy === 1 ? ' (1 ชิ้น)' : ''}</div>
+                        </div>
+                        <div class="flex items-center justify-between gap-1 pt-0.5">
+                          <button data-cart-dec="${idx}" ${qty <= 0 ? 'disabled' : ''} class="w-7 h-7 rounded-lg font-bold text-sm flex items-center justify-center ${qty > 0 ? 'wood-pill cursor-pointer' : 'bg-black/15 text-[#9b846b] cursor-not-allowed'}">−</button>
+                          <span class="font-mono text-xs font-bold ${qty > 0 ? 'text-[#f7d98b]' : 'text-[#72543d]'}">${qty}</span>
+                          <button data-cart-inc="${idx}" data-cart-max="${maxBuy}" ${qty >= maxBuy ? 'disabled' : ''} class="w-7 h-7 rounded-lg font-bold text-sm flex items-center justify-center ${qty < maxBuy ? 'wood-btn-green cursor-pointer' : 'bg-black/15 text-[#9b846b] cursor-not-allowed'}">+</button>
+                        </div>
+                      </div>
                     `;
                   }).join('')}
                 </div>
@@ -1748,26 +1894,51 @@
       `;
 
       document.getElementById('modal-close-btn').onclick = () => {
-        state.run.tradeOfferUids = [];
-        state.run.tradeCartIndices = [];
+        clearTradeSelection();
+        closeItemInfoPopup();
         closeModal();
       };
-      root.querySelectorAll('[data-modal-offer]').forEach(btn => {
+      const resetBtn = document.getElementById('modal-reset-trade');
+      if (resetBtn) resetBtn.onclick = () => { clearTradeSelection(); showMarketModal(); };
+
+      root.querySelectorAll('[data-offer-inc]').forEach(btn => {
         btn.onclick = () => {
-          const id = btn.dataset.modalOffer;
-          const idx = state.run.tradeOfferUids.indexOf(id);
-          if (idx >= 0) state.run.tradeOfferUids.splice(idx, 1);
-          else state.run.tradeOfferUids.push(id);
+          const key = btn.dataset.offerInc;
+          const max = Number(btn.dataset.offerMax);
+          tradeOfferQty[key] = Math.min(max, (tradeOfferQty[key] || 0) + 1);
           showMarketModal();
         };
       });
-      root.querySelectorAll('[data-modal-cart]').forEach(btn => {
+      root.querySelectorAll('[data-offer-dec]').forEach(btn => {
         btn.onclick = () => {
-          const i = Number(btn.dataset.modalCart);
-          const idx = state.run.tradeCartIndices.indexOf(i);
-          if (idx >= 0) state.run.tradeCartIndices.splice(idx, 1);
-          else state.run.tradeCartIndices.push(i);
+          const key = btn.dataset.offerDec;
+          const next = (tradeOfferQty[key] || 0) - 1;
+          if (next <= 0) delete tradeOfferQty[key];
+          else tradeOfferQty[key] = next;
           showMarketModal();
+        };
+      });
+      root.querySelectorAll('[data-cart-inc]').forEach(btn => {
+        btn.onclick = () => {
+          const idx = Number(btn.dataset.cartInc);
+          const max = Number(btn.dataset.cartMax);
+          tradeCartQty[idx] = Math.min(max, (tradeCartQty[idx] || 0) + 1);
+          showMarketModal();
+        };
+      });
+      root.querySelectorAll('[data-cart-dec]').forEach(btn => {
+        btn.onclick = () => {
+          const idx = Number(btn.dataset.cartDec);
+          const next = (tradeCartQty[idx] || 0) - 1;
+          if (next <= 0) delete tradeCartQty[idx];
+          else tradeCartQty[idx] = next;
+          showMarketModal();
+        };
+      });
+      root.querySelectorAll('[data-info-card]').forEach(btn => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          showItemInfoPopup(btn.dataset.infoCard, btn.dataset.infoQuality || 'normal');
         };
       });
       document.getElementById('modal-confirm-trade').onclick = () => {
@@ -1952,23 +2123,28 @@
 
       let bodyHtml = '';
       if (tab === 'hand') {
-        bodyHtml = r.hand.length === 0
+        const stacks = groupCardsIntoStacks(r.hand);
+        bodyHtml = stacks.length === 0
           ? `<div class="parchment-card rounded-2xl p-5 text-center text-xs text-[#72543d]">ไม่มีการ์ดเหลือในมือ — กด <b>จบสัปดาห์</b> เพื่อจั่วการ์ดใหม่ หรือกด 🌿 เก็บของป่า</div>`
           : `<div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              ${r.hand.map(c => {
-                const def = CARDS[c.cardId];
+              ${stacks.map(st => {
+                const def = CARDS[st.cardId];
+                const q = QUALITIES[st.quality] || QUALITIES.normal;
                 return `
-                  <div class="parchment-card rounded-2xl p-2.5 flex flex-col justify-between gap-1.5">
+                  <button data-info-card="${st.cardId}" data-info-quality="${st.quality}" title="${def.desc}" class="text-left parchment-card rounded-2xl p-2.5 flex flex-col justify-between gap-1.5 cursor-pointer hover:brightness-95 transition">
                     <div class="flex items-start justify-between gap-1">
-                      <span class="text-2xl">${def.icon}</span>
-                      <span class="px-1.5 py-0.5 rounded-md wood-pill font-mono text-xs">Sell ${getSellValue(c.cardId)}</span>
+                      <span class="text-2xl leading-none">${def.icon}</span>
+                      <div class="flex items-center gap-1">
+                        <span class="px-1.5 py-0.5 rounded-md wood-btn-amber font-mono text-xs font-bold">×${st.count}</span>
+                        <span class="px-1.5 py-0.5 rounded-md wood-pill font-mono text-xs">Sell ${getSellValue(st.cardId, st.quality)}</span>
+                      </div>
                     </div>
                     <div>
-                      <div class="font-bold text-xs">${def.th}</div>
-                      <div class="text-xs text-[#72543d]">${def.name}</div>
+                      <div class="font-bold text-xs">${q.badge ? q.badge + ' ' : ''}${def.th}</div>
+                      <div class="text-xs text-[#72543d]">${def.name}${q.label ? ' · ' + q.label : ''}</div>
                     </div>
-                    <div class="text-xs text-[#72543d] leading-snug">${def.desc}</div>
-                  </div>
+                    <div class="text-xs text-[#72543d] leading-snug line-clamp-2">${def.desc}</div>
+                  </button>
                 `;
               }).join('')}
             </div>`;
@@ -1977,25 +2153,25 @@
           ${r.tools.map(tid => {
             const t = CARDS[tid];
             return `
-              <div class="parchment-card rounded-2xl p-3 flex items-start gap-2.5">
+              <button data-info-card="${tid}" data-info-quality="normal" class="text-left parchment-card rounded-2xl p-3 flex items-start gap-2.5 cursor-pointer hover:brightness-95 transition">
                 <div class="w-10 h-10 rounded-xl wood-panel flex items-center justify-center text-xl shrink-0">${t.icon}</div>
                 <div class="min-w-0">
                   <div class="font-bold text-xs sm:text-sm">${t.th} (${t.name})</div>
                   <div class="text-xs text-[#72543d] mt-0.5">${t.desc}</div>
                 </div>
-              </div>
+              </button>
             `;
           }).join('')}
         </div>`;
       } else {
         const summarize = (pile) => {
-          const map = {};
-          pile.forEach(c => { map[c.cardId] = (map[c.cardId] || 0) + 1; });
-          const entries = Object.entries(map);
-          if (entries.length === 0) return `<div class="text-xs text-[#72543d]">ว่างเปล่า</div>`;
-          return `<div class="flex flex-wrap gap-1.5">${entries.map(([id, qty]) =>
-            `<span class="px-2 py-1 rounded-lg bg-white/75 border border-[#c6a172] text-xs font-bold">${CARDS[id].icon} ${CARDS[id].th} ×${qty}</span>`
-          ).join('')}</div>`;
+          const stacks = groupCardsIntoStacks(pile);
+          if (stacks.length === 0) return `<div class="text-xs text-[#72543d]">ว่างเปล่า</div>`;
+          return `<div class="flex flex-wrap gap-1.5">${stacks.map(st => {
+            const def = CARDS[st.cardId];
+            const q = QUALITIES[st.quality] || QUALITIES.normal;
+            return `<button data-info-card="${st.cardId}" data-info-quality="${st.quality}" title="${def.desc}" class="px-2 py-1 rounded-lg bg-white/80 border border-[#c6a172] text-xs font-bold cursor-pointer hover:bg-white">${def.icon} ${q.badge ? q.badge : ''}${def.th} ×${st.count}</button>`;
+          }).join('')}</div>`;
         };
         bodyHtml = `
           <div class="space-y-2.5">
@@ -2019,7 +2195,7 @@
                 <span class="text-2xl">🎒</span>
                 <div>
                   <h3 class="font-bold text-sm sm:text-base">กระเป๋าของฉัน (Bag & Deck)</h3>
-                  <p class="text-xs text-[#e5caa5]">การ์ดในมือ ${r.hand.length} · กองจั่ว ${r.drawPile.length} · กองทิ้ง ${r.discardPile.length}</p>
+                  <p class="text-xs text-[#e5caa5]">แสดงแบบ Stack แยกตามชนิดและระดับคุณภาพ · แตะการ์ดเพื่อดูรายละเอียด</p>
                 </div>
               </div>
               <button id="modal-close-btn" class="px-3 py-1 rounded-xl wood-pill text-xs font-bold cursor-pointer">ปิด</button>
@@ -2042,9 +2218,12 @@
         </div>
       `;
 
-      document.getElementById('modal-close-btn').onclick = closeModal;
+      document.getElementById('modal-close-btn').onclick = () => { closeItemInfoPopup(); closeModal(); };
       root.querySelectorAll('[data-bag-tab]').forEach(btn => {
         btn.onclick = () => showBagModal(btn.dataset.bagTab);
+      });
+      root.querySelectorAll('[data-info-card]').forEach(btn => {
+        btn.onclick = () => showItemInfoPopup(btn.dataset.infoCard, btn.dataset.infoQuality || 'normal');
       });
     }
 
