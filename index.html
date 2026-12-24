@@ -553,7 +553,7 @@
       { id: 'spring', name: 'Spring', th: 'ฤดูใบไม้ผลิ', icon: '🌸', tint: 'season-tint-spring', desc: 'พืชฤดูใบไม้ผลิโตไวขึ้น 1 สัปดาห์ (Turnip, Strawberry, Wheat)' },
       { id: 'summer', name: 'Summer', th: 'ฤดูร้อน', icon: '☀️', tint: 'season-tint-summer', desc: 'พืชฤดูร้อนโตไวขึ้น 1 สัปดาห์ (Wheat, Strawberry, Cotton)' },
       { id: 'autumn', name: 'Autumn', th: 'ฤดูใบไม้ร่วง', icon: '🍂', tint: 'season-tint-autumn', desc: 'พืชฤดูใบไม้ร่วงได้ผลผลิตโบนัส +1 (Pumpkin, Cotton, Wheat)' },
-      { id: 'winter', name: 'Winter', th: 'ฤดูหนาว', icon: '❄️', tint: 'season-tint-winter', desc: 'หิมะตก! แปลงปกติปลูกได้เฉพาะ Frostberry (เว้นแต่มี Greenhouse)' }
+      { id: 'winter', name: 'Winter', th: 'ฤดูหนาว', icon: '❄️', tint: 'season-tint-winter', desc: 'หิมะตก! แปลงปกติปลูกได้เฉพาะข้าวสาลี (1 G) และ Frostberry (เว้นแต่มี Greenhouse)' }
     ];
 
     const SEASON_BACKGROUNDS = {
@@ -643,8 +643,8 @@
       },
       wheat_seed: {
         id: 'wheat_seed', type: 'good', subtype: 'seed', name: 'Wheat Seed', th: 'เมล็ดข้าวสาลี', icon: '🌾',
-        sellValue: 1, buyValue: 2, seasons: ['spring', 'summer', 'autumn'],
-        desc: 'วัตถุดิบหลักสำหรับโรงสี (1 เมล็ด → 2 ข้าวสาลี)'
+        sellValue: 1, buyValue: 1, seasons: ['spring', 'summer', 'autumn', 'winter'],
+        desc: 'เมล็ดตั้งตัวราคา 1 G ปลูกได้ทุกฤดูแม้ในหน้าหนาว! (1 เมล็ด → 2 ข้าวสาลี)'
       },
       strawberry_seed: {
         id: 'strawberry_seed', type: 'good', subtype: 'seed', name: 'Berry Seed', th: 'เมล็ดเบอร์รี', icon: '🍓',
@@ -739,7 +739,7 @@
 
     const RECIPES = [
       { id: 'grow_turnip', stations: ['farm_plot', 'greenhouse'], reqTool: 'hoe', inputs: [{ id: 'turnip_seed', qty: 1 }], output: 'turnip', qty: 2, turns: 2, favSeasons: ['spring'] },
-      { id: 'grow_wheat', stations: ['farm_plot', 'greenhouse'], reqTool: 'hoe', inputs: [{ id: 'wheat_seed', qty: 1 }], output: 'wheat', qty: 2, turns: 2, favSeasons: ['spring', 'summer', 'autumn'] },
+      { id: 'grow_wheat', stations: ['farm_plot', 'greenhouse'], reqTool: 'hoe', inputs: [{ id: 'wheat_seed', qty: 1 }], output: 'wheat', qty: 2, turns: 2, favSeasons: ['spring', 'summer', 'autumn'], winterHardy: true },
       { id: 'grow_strawberry', stations: ['farm_plot', 'greenhouse'], reqTool: 'hoe', inputs: [{ id: 'strawberry_seed', qty: 1 }], output: 'strawberry', qty: 2, turns: 3, favSeasons: ['spring', 'summer'] },
       { id: 'grow_cotton', stations: ['farm_plot', 'greenhouse'], reqTool: 'hoe', inputs: [{ id: 'cotton_seed', qty: 1 }], output: 'cotton', qty: 2, turns: 3, favSeasons: ['summer', 'autumn'] },
       { id: 'grow_pumpkin', stations: ['farm_plot', 'greenhouse'], reqTool: 'hoe', inputs: [{ id: 'pumpkin_seed', qty: 1 }], output: 'pumpkin', qty: 2, turns: 3, favSeasons: ['autumn'] },
@@ -970,7 +970,7 @@
     const TUTORIAL_STEPS = [
       { id: 'forage_herb',    text: 'ขั้นที่ 1/6: แตะปุ่ม "🌿 เก็บ" ด้านล่างเพื่อเก็บสมุนไพรป่าฟรี ไว้รวมแต้มแลกซื้อเมล็ด' },
       { id: 'go_village',     text: 'ขั้นที่ 2/6: แตะปุ่ม "หมู่บ้าน" (เปลี่ยนฉาก) เพื่อไปร้านค้าหมู่บ้าน' },
-      { id: 'buy_wheat_seed', text: 'ขั้นที่ 3/6: แตะ "ร้านค้าหมู่บ้าน" → กด + ขายสมุนไพร/ของในมือ (≥ 2 แต้ม) และกด + ซื้อ "🌾 เมล็ดข้าวสาลี" แล้วกด 🤝 แลกเปลี่ยน' },
+      { id: 'buy_wheat_seed', text: 'ขั้นที่ 3/6: แตะ "ร้านค้าหมู่บ้าน" → กด + ขาย "🌿 สมุนไพรป่า" (1 แต้ม) และกด + ซื้อ "🌾 เมล็ดข้าวสาลี" (1 แต้ม) แล้วกด 🤝 แลกเปลี่ยน' },
       { id: 'plant_wheat',    text: 'ขั้นที่ 4/6: กลับไปที่ "🏡 ที่นา" → แตะกระบะ "แปลงปลูก" ที่ว่าง → เลือกปลูก "🌾 ข้าวสาลี"' },
       { id: 'next_week',      text: 'ขั้นที่ 5/6: กดปุ่ม "⏭️ จบสัปดาห์" ด้านล่างเพื่อให้เวลา ⏳ นับถอยหลังจนข้าวสาลีสุก' },
       { id: 'harvest_wheat',  text: 'ขั้นที่ 6/6: แตะปุ่ม "🧺 เก็บ!" บนแปลงข้าวสาลีเพื่อเก็บเกี่ยวและรับรางวัล Tutorial!' }
@@ -1518,8 +1518,7 @@
       const hasTool = state.run.tools.includes(recipe.reqTool);
       const isWinterBlocked =
         season.id === 'winter' && station.cardId === 'farm_plot' &&
-        !recipe.winterHardy && !state.meta.unlockedUpgrades.includes('winter_glass') &&
-        !(recipe.id === 'grow_wheat' && state.run.tutorialStep === 3);
+        !recipe.winterHardy && !state.meta.unlockedUpgrades.includes('winter_glass');
 
       let hasAllInputs = true;
       const inputChecks = recipe.inputs.map(inp => {
@@ -1860,8 +1859,8 @@
       clearTradeSelection();
 
       if (r.hand.length === 0 && !r.stations.some(s => s.job)) {
-        r.hand.push({ uid: uid(), cardId: 'turnip_seed', quality: 'normal' });
-        toast('ป้าสมศรีแวะเอา 🌱 เมล็ดไชเท้า มาแบ่งให้ฟรี 1 ซอง!', 'info');
+        r.hand.push({ uid: uid(), cardId: 'wheat_seed', quality: 'normal' });
+        toast('ป้าสมศรีแวะเอา 🌾 เมล็ดข้าวสาลี มาแบ่งให้ฟรี 1 ซอง!', 'info');
       }
 
       const newSeasonIdx = getSeasonIndex(r.turn);
@@ -1883,7 +1882,7 @@
           '',
           `แดดฤดูร้อนมาถึงแล้ว! ช่วงนี้ฝ้ายและสตรอว์เบอร์รีเติบโตดีมาก\nเสี่ยกำพลแวะมาจดบัญชี: “ผ่านมา 1 ฤดูแล้ว ทรัพย์สินเอ็งตอนนี้มี ${assets.total}/${debt} แต้มนะ เร่งมือเข้าล่ะ!”`,
           `ลมเย็นของฤดูใบไม้ร่วงพัดมาแล้ว! พืชฤดูนี้ให้ผลผลิตโบนัส +1 ใบด้วยนะ\nป้าสมศรีบอกว่าฟักทองกำลังออกตลาด ราคาดีสุดๆ เลยล่ะ!`,
-          `หิมะแรกโปรยปรายลงมาแล้ว... เข้าสู่ 12 สัปดาห์สุดท้ายของปี!\nแปลงปกติจะปลูกได้เฉพาะ Frostberry (เว้นแต่มีเรือนกระจก) เร่งแปรรูปสินค้าให้ทันสิ้นปีนะ!`
+          `หิมะแรกโปรยปรายลงมาแล้ว... เข้าสู่ 12 สัปดาห์สุดท้ายของปี!\nแปลงปกติจะปลูกได้เฉพาะข้าวสาลี (1 G) และ Frostberry (เว้นแต่มีเรือนกระจก) เร่งแปรรูปสินค้าให้ทันสิ้นปีนะ!`
         ];
         showStoryModal(s.icon, `เข้าสู่ ${s.th} (${s.name}) — สัปดาห์ที่ ${r.turn}/48`,
           seasonStories[newSeasonIdx] + mintBonus, 'สินค้าในตลาดหมู่บ้านถูกรีเฟรชตามฤดูกาลใหม่แล้ว!');
