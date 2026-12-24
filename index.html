@@ -512,11 +512,49 @@
       100% { left: 26%; bottom: 40%; }
     }
 
+    @keyframes strollGrandpa {
+      0%   { left: 14%; bottom: 12%; }
+      35%  { left: 48%; bottom: 26%; }
+      70%  { left: 66%; bottom: 14%; }
+      100% { left: 14%; bottom: 12%; }
+    }
+    @keyframes workBounce {
+      0%, 100% { transform: translateY(0px) rotate(-6deg); }
+      50% { transform: translateY(-5px) rotate(6deg); }
+    }
+
     .stroll-0 { animation: strollPath0 15s ease-in-out infinite; }
     .stroll-1 { animation: strollPath1 18s ease-in-out infinite; }
     .stroll-2 { animation: strollPath2 13s ease-in-out infinite; }
+    .stroll-grandpa { animation: strollGrandpa 17s ease-in-out infinite; }
     .bob-walk { animation: stepBob 0.72s ease-in-out infinite; }
+    .bob-walk-fast { animation: stepBob 0.34s ease-in-out infinite; }
     .bob-idle { animation: shopIdle 2.2s ease-in-out infinite; }
+    .bob-work { animation: workBounce 0.45s ease-in-out infinite; }
+
+    .player-avatar {
+      pointer-events: none;
+      z-index: 26;
+      transition: left 0.42s cubic-bezier(0.25, 0.85, 0.35, 1), top 0.42s cubic-bezier(0.25, 0.85, 0.35, 1);
+    }
+    .player-avatar .mini-head {
+      border-color: #f5c969;
+      box-shadow: 0 0 10px rgba(245, 201, 105, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+    .player-avatar .mini-label {
+      background: linear-gradient(180deg, #ffe799 0%, #f0b949 100%);
+      border-color: #7d4f28;
+      color: #3a1f0b;
+    }
+    .player-work-avatar {
+      position: absolute;
+      pointer-events: none;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: left 0.38s cubic-bezier(0.25, 0.85, 0.35, 1), top 0.38s cubic-bezier(0.25, 0.85, 0.35, 1), opacity 0.2s ease;
+    }
 
     @keyframes floatPop {
       0% { transform: translateY(0) scale(0.95); opacity: 0; }
@@ -2890,7 +2928,7 @@
              ${activeFestival.icon} ${activeFestival.name}
            </div>`
         : '';
-      const showcaseMiddle = isFarm ? whispersHtml : `${festivalBanner}${renderVillageMiniatureStage()}`;
+      const showcaseMiddle = isFarm ? renderFarmMiniatureStage(whispersHtml) : `${festivalBanner}${renderVillageMiniatureStage()}`;
 
       return `
         <div class="diorama-stage diorama-playing lg:grid lg:grid-cols-12" style="${sceneBgStyle}">
@@ -2902,7 +2940,7 @@
             <div class="season-tint-pane hidden lg:block absolute inset-0 pointer-events-none ${season.tint}"></div>
             ${festivalLayer}
             ${topHud}
-            <div class="showcase-mid px-3 ${isFarm ? 'min-h-[165px] sm:min-h-[225px] flex flex-col justify-center lg:justify-end' : 'flex flex-col justify-end'} lg:flex-1 lg:pb-4 relative z-20">
+            <div class="showcase-mid px-3 flex flex-col justify-end lg:flex-1 lg:pb-4 relative z-20">
               ${showcaseMiddle}
             </div>
           </div>
@@ -2916,6 +2954,79 @@
             </main>
             ${bottomDock}
           </div>
+        </div>
+      `;
+    }
+
+    const GRANDPA_QUOTES = [
+      '“ค่อยๆ ทำไปนะหลาน... เก็บสมุนไพรริมป่า แลกเมล็ดข้าวสาลีราคา 1 G แล้วลงปลูก เดี๋ยวที่นาก็กลับมามีชีวิตชีวาเอง!”',
+      '“จำไว้นะหลาน ถ้าได้ข้าวสาลีหรือผลไม้เยอะแล้ว ลองหาซื้อโรงสีหรือกี่ทอผ้ามาแปรรูปดู มูลค่าจะพุ่งขึ้นหลายเท่าเลยล่ะ”',
+      '“แวะไปคุยกับชาวบ้านในหมู่บ้านบ่อยๆ นะ ป้าสมศรี ช่างทอม และมิ้นท์มีภารกิจดีๆ ที่ช่วยปลดล็อกเครื่องมือให้หลานด้วย”',
+      '“หน้าหนาวถึงหิมะจะตก แต่ข้าวสาลี (1 G) กับฟรอสต์เบอร์รียังโตได้นะหลาน ไม่ต้องห่วงว่าจะตั้งตัวไม่ได้!”',
+      '“เห็นหลานกลับมาดูแลที่นาผืนนี้ ปู่ก็ดีใจแล้ว... เหนื่อยเมื่อไหร่ก็พักชมวิวรอบฟาร์มบ้างนะ”'
+    ];
+
+    function showGrandpaModal() {
+      const quote = GRANDPA_QUOTES[Math.floor(Math.random() * GRANDPA_QUOTES.length)];
+      const root = document.getElementById('modal-root');
+      root.innerHTML = `
+        <div class="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-2 sm:p-4">
+          <div class="wood-panel rounded-3xl max-w-md w-full flex flex-col">
+            <div class="p-3.5 border-b border-[#a97648]/60 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <div class="w-11 h-11 rounded-2xl wood-slot flex items-center justify-center text-2xl">👴</div>
+                <div>
+                  <h3 class="font-bold text-sm sm:text-base">คุณปู่</h3>
+                  <p class="text-xs text-[#e5caa5]">เจ้าของที่นาเดิม · คอยเดินตรวจฟาร์มเป็นเพื่อน</p>
+                </div>
+              </div>
+              <button id="modal-close-btn" class="px-3 py-1 rounded-xl wood-pill text-xs font-bold cursor-pointer">ปิด</button>
+            </div>
+            <div class="p-3.5 space-y-3 text-xs">
+              <div class="parchment-card rounded-2xl p-3 text-[#382213] leading-relaxed font-medium">
+                ${quote}
+              </div>
+              <div class="flex items-center justify-end gap-2">
+                <button id="grandpa-guide-btn" class="px-3 py-1.5 rounded-xl wood-pill text-xs font-bold cursor-pointer">📖 ดูสมุดสูตร</button>
+                <button id="grandpa-ok-btn" class="px-3.5 py-1.5 rounded-xl wood-btn-green text-xs font-bold cursor-pointer">ครับ/ค่ะ คุณปู่!</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      document.getElementById('modal-close-btn').onclick = closeModal;
+      document.getElementById('grandpa-ok-btn').onclick = closeModal;
+      document.getElementById('grandpa-guide-btn').onclick = () => { closeModal(); showRecipeBookModal(); };
+    }
+
+    function renderPlayerFigurineHtml(id, posStyle, extraClass = '') {
+      return `
+        <div id="${id}" style="${posStyle}" class="mini-figurine player-avatar ${extraClass}">
+          <div class="mini-doll bob-idle" data-player-doll>
+            <div class="mini-head">🧑‍🌾<span data-player-badge class="hidden absolute -top-2.5 -right-2 text-sm drop-shadow"></span></div>
+            <div class="mini-body" style="background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%)"></div>
+            <div class="mini-pedestal"></div>
+          </div>
+          <div class="mini-label" data-player-label>คุณ</div>
+        </div>
+      `;
+    }
+
+    function renderFarmMiniatureStage(whispersHtml) {
+      return `
+        <div class="mini-stage my-1">
+          <div class="absolute top-0 right-0 z-10 pointer-events-none">
+            ${whispersHtml}
+          </div>
+          <button data-open-grandpa="1" title="คุยกับคุณปู่" class="mini-figurine stroll-grandpa">
+            <div class="mini-doll bob-walk">
+              <div class="mini-head">👴</div>
+              <div class="mini-body" style="background: linear-gradient(180deg, #8b6f4e 0%, #5b432a 100%)"></div>
+              <div class="mini-pedestal"></div>
+            </div>
+            <div class="mini-label">👴 คุณปู่</div>
+          </button>
+          ${renderPlayerFigurineHtml('player-farm-avatar', 'left: 72%; bottom: 8%;')}
         </div>
       `;
     }
@@ -2965,6 +3076,7 @@
         <div class="mini-stage my-1">
           ${shopkeeperFig}
           ${roamingFigs}
+          ${renderPlayerFigurineHtml('player-village-avatar', 'left: 44%; bottom: 2%;')}
         </div>
       `;
     }
@@ -3021,8 +3133,16 @@
 
       return `
         <section class="pt-3 pb-1 space-y-2.5">
-          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-3">
+          <div id="farm-station-grid" class="relative grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-3">
             ${plantersHtml}
+            <div id="player-work-avatar" class="player-work-avatar player-avatar opacity-0" style="left: 8px; top: 8px;">
+              <div class="mini-doll bob-idle" data-work-doll style="transform: scale(0.84);">
+                <div class="mini-head">🧑‍🌾<span data-work-badge class="hidden absolute -top-2.5 -right-2 text-sm drop-shadow"></span></div>
+                <div class="mini-body" style="background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%)"></div>
+                <div class="mini-pedestal"></div>
+              </div>
+              <div class="mini-label text-[10px]" data-work-label>กำลังทำงาน</div>
+            </div>
           </div>
         </section>
       `;
@@ -3232,6 +3352,134 @@
       }
     }
 
+    let avatarWalkTimer = null;
+    let lastWorkStationUid = null;
+    let lastWorkBadge = '🌱';
+    let lastWorkLabel = 'กำลังดูแล';
+
+    function walkPlayerToFigurine(avatarId, targetEl, onArrive) {
+      if (avatarWalkTimer) { clearTimeout(avatarWalkTimer); avatarWalkTimer = null; }
+      const avatar = document.getElementById(avatarId);
+      const stage = avatar && avatar.closest('.mini-stage');
+      if (!avatar || !stage || !targetEl) { onArrive(); return; }
+
+      const stageRect = stage.getBoundingClientRect();
+      const avRect = avatar.getBoundingClientRect();
+      const tgtRect = targetEl.getBoundingClientRect();
+
+      // Convert avatar to explicit left/top in px for smooth CSS transition
+      const curLeft = avRect.left - stageRect.left;
+      const curTop = avRect.top - stageRect.top;
+      avatar.style.transition = 'none';
+      avatar.style.bottom = 'auto';
+      avatar.style.right = 'auto';
+      avatar.style.left = `${curLeft}px`;
+      avatar.style.top = `${curTop}px`;
+      void avatar.offsetWidth;
+
+      // Stand right beside the target figurine (left side if room, otherwise right side)
+      const tgtLeft = tgtRect.left - stageRect.left;
+      const tgtTop = tgtRect.top - stageRect.top;
+      const preferLeft = tgtLeft > 52 ? tgtLeft - 38 : tgtLeft + 38;
+      const destLeft = Math.max(4, Math.min(stageRect.width - avRect.width - 4, preferLeft));
+      const destTop = Math.max(8, Math.min(stageRect.height - avRect.height - 2, tgtTop + 4));
+
+      const doll = avatar.querySelector('[data-player-doll]');
+      const badge = avatar.querySelector('[data-player-badge]');
+      if (doll) { doll.classList.remove('bob-idle'); doll.classList.add('bob-walk-fast'); }
+      if (badge) { badge.textContent = '💬'; badge.classList.remove('hidden'); }
+      targetEl.style.animationPlayState = 'paused';
+
+      avatar.style.transition = '';
+      avatar.style.left = `${destLeft}px`;
+      avatar.style.top = `${destTop}px`;
+
+      avatarWalkTimer = setTimeout(() => {
+        avatarWalkTimer = null;
+        if (doll) { doll.classList.remove('bob-walk-fast'); doll.classList.add('bob-idle'); }
+        targetEl.style.animationPlayState = '';
+        onArrive();
+      }, 420);
+    }
+
+    function getStationAvatarCoords(grid, cardEl, avatar) {
+      const gridRect = grid.getBoundingClientRect();
+      const cardRect = cardEl.getBoundingClientRect();
+      const avW = avatar.offsetWidth || 44;
+      const avH = avatar.offsetHeight || 62;
+      const left = Math.max(2, Math.min(gridRect.width - avW - 2, (cardRect.right - gridRect.left) - avW + 6));
+      const top = Math.max(-14, (cardRect.top - gridRect.top) - Math.round(avH * 0.35));
+      return { left, top };
+    }
+
+    function syncWorkAvatarPosition() {
+      const grid = document.getElementById('farm-station-grid');
+      const avatar = document.getElementById('player-work-avatar');
+      if (!grid || !avatar || !lastWorkStationUid) return;
+      const cardEl = grid.querySelector(`[data-station="${lastWorkStationUid}"]`);
+      if (!cardEl) return;
+      const st = state.run.stations.find(s => s.uid === lastWorkStationUid);
+      const { left, top } = getStationAvatarCoords(grid, cardEl, avatar);
+      avatar.style.transition = 'none';
+      avatar.style.left = `${left}px`;
+      avatar.style.top = `${top}px`;
+      avatar.classList.remove('opacity-0');
+      avatar.classList.add('opacity-100');
+      const doll = avatar.querySelector('[data-work-doll]');
+      const badge = avatar.querySelector('[data-work-badge]');
+      const label = avatar.querySelector('[data-work-label]');
+      if (doll) {
+        doll.classList.remove('bob-walk-fast', 'bob-idle', 'bob-work');
+        doll.classList.add(st && st.job ? 'bob-work' : 'bob-idle');
+      }
+      if (badge) {
+        if (st && st.job) { badge.textContent = lastWorkBadge; badge.classList.remove('hidden'); }
+        else badge.classList.add('hidden');
+      }
+      if (label) label.textContent = st && st.job ? lastWorkLabel : 'คุณ';
+    }
+
+    function walkPlayerToStation(stationUid, workEmoji, labelText, onArrive) {
+      if (avatarWalkTimer) { clearTimeout(avatarWalkTimer); avatarWalkTimer = null; }
+      const grid = document.getElementById('farm-station-grid');
+      const avatar = document.getElementById('player-work-avatar');
+      const cardEl = grid && grid.querySelector(`[data-station="${stationUid}"]`);
+      lastWorkStationUid = stationUid;
+      lastWorkBadge = workEmoji;
+      lastWorkLabel = labelText;
+
+      if (!grid || !avatar || !cardEl) { if (onArrive) onArrive(); return; }
+
+      const wasHidden = avatar.classList.contains('opacity-0');
+      if (wasHidden) {
+        const gridRect = grid.getBoundingClientRect();
+        avatar.style.transition = 'none';
+        avatar.style.left = `${Math.max(8, Math.round(gridRect.width / 2 - 22))}px`;
+        avatar.style.top = `${Math.max(8, gridRect.height - 52)}px`;
+        avatar.classList.remove('opacity-0');
+        avatar.classList.add('opacity-100');
+        void avatar.offsetWidth;
+      }
+
+      const { left, top } = getStationAvatarCoords(grid, cardEl, avatar);
+      const doll = avatar.querySelector('[data-work-doll]');
+      const badge = avatar.querySelector('[data-work-badge]');
+      const label = avatar.querySelector('[data-work-label]');
+      if (doll) { doll.classList.remove('bob-idle', 'bob-work'); doll.classList.add('bob-walk-fast'); }
+      if (badge) { badge.textContent = workEmoji; badge.classList.remove('hidden'); }
+      if (label) label.textContent = labelText;
+
+      avatar.style.transition = '';
+      avatar.style.left = `${left}px`;
+      avatar.style.top = `${top}px`;
+
+      avatarWalkTimer = setTimeout(() => {
+        avatarWalkTimer = null;
+        if (doll) { doll.classList.remove('bob-walk-fast'); doll.classList.add('bob-work'); }
+        if (onArrive) onArrive();
+      }, 360);
+    }
+
     function bindEvents() {
       const app = document.getElementById('app');
       app.querySelectorAll('[data-tab]').forEach(btn => {
@@ -3249,14 +3497,29 @@
           if (e.target.closest('[data-collect]')) return;
           const uid = el.dataset.station;
           const st = state.run.stations.find(s => s.uid === uid);
-          if (st && !st.job) showStationRecipeModal(uid);
+          if (!st) return;
+          const isPlot = st.cardId === 'farm_plot' || st.cardId === 'greenhouse';
+          const emoji = isPlot ? '🌱' : '⚙️';
+          const label = isPlot ? 'ทำแปลง' : 'ใช้เครื่อง';
+          if (!st.job) {
+            walkPlayerToStation(uid, emoji, label, () => showStationRecipeModal(uid));
+          } else {
+            walkPlayerToStation(uid, emoji, 'กำลังดูแล', null);
+          }
         };
       });
       app.querySelectorAll('[data-collect]').forEach(btn => {
-        btn.onclick = (e) => { e.stopPropagation(); collectStation(btn.dataset.collect); };
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const uid = btn.dataset.collect;
+          walkPlayerToStation(uid, '🧺', 'เก็บเกี่ยว!', () => collectStation(uid));
+        };
       });
       app.querySelectorAll('[data-open-npc]').forEach(btn => {
-        btn.onclick = () => showNpcModal(btn.dataset.openNpc);
+        btn.onclick = () => walkPlayerToFigurine('player-village-avatar', btn, () => showNpcModal(btn.dataset.openNpc));
+      });
+      app.querySelectorAll('[data-open-grandpa]').forEach(btn => {
+        btn.onclick = () => walkPlayerToFigurine('player-farm-avatar', btn, showGrandpaModal);
       });
       app.querySelectorAll('[data-buy-meta]').forEach(btn => { btn.onclick = () => buyMetaUpgrade(btn.dataset.buyMeta); });
       app.querySelectorAll('[data-select-deck]').forEach(btn => { btn.onclick = () => selectOrUnlockDeck(btn.dataset.selectDeck); });
@@ -3272,6 +3535,8 @@
       act('skip-tutorial', skipTutorial);
       act('go-sanctuary', goToSanctuary);
       act('start-next-cycle', startNextCycle);
+
+      if (state.run.activeTab === 'farm') syncWorkAvatarPosition();
     }
 
     // =========================================================================
