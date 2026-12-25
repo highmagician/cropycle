@@ -20,15 +20,6 @@
   }
 }
 
-@keyframes tutPointerBounceInline {
-  0%, 100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-6px);
-  }
-}
-
 @keyframes tutCardIn {
   from {
     opacity: 0;
@@ -48,6 +39,17 @@
   to {
     opacity: 1;
     transform: translate(-50%, 0) scale(1);
+  }
+}
+
+@keyframes readyBounce {
+  0%, 100% {
+    transform: translateY(0);
+    box-shadow: 0 0 0 0 rgba(245, 201, 105, 0.65);
+  }
+  50% {
+    transform: translateY(-2px);
+    box-shadow: 0 0 0 7px rgba(245, 201, 105, 0);
   }
 }
 
@@ -88,11 +90,6 @@
   animation: tutPointerBounce 0.95s ease-in-out infinite;
 }
 
-.tut-pointer-inline {
-  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.75));
-  animation: tutPointerBounceInline 0.95s ease-in-out infinite;
-}
-
 .tut-story-card {
   position: fixed;
   z-index: 68;
@@ -107,62 +104,118 @@
   animation: tutCardIn 0.22s ease-out both;
 }
 
+/* Exact copies of real component styles so simulated elements look 1:1 identical */
 .wood-panel {
   background: linear-gradient(180deg, #754a2b 0%, #52321b 100%);
   border: 2.5px solid #a97648;
   color: #fff6e5;
+  text-shadow: 0 1px 2px rgba(20, 10, 4, 0.8);
 }
 
 .wood-panel-gold {
   border-color: #f4c864;
   box-shadow:
-    0 0 14px rgba(244, 200, 100, 0.48),
+    0 0 12px rgba(244, 200, 100, 0.45),
     inset 0 1.5px 0 rgba(255, 244, 210, 0.5),
     inset 0 -3px 0 rgba(28, 14, 4, 0.6),
-    0 8px 20px rgba(18, 9, 2, 0.65);
+    0 5px 12px rgba(18, 9, 2, 0.55);
 }
 
 .parchment-card,
-.sim-parchment-card {
+.village-stall-card {
   background: linear-gradient(180deg, #fdf7ea 0%, #f1e3c6 100%);
-  border: 2px solid #c6a172;
+  border: 2px solid #b58250;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.8),
     0 4px 10px rgba(32, 18, 8, 0.35);
 }
 
-.sim-plaque {
-  background: linear-gradient(180deg, #fbf3e2 0%, #ebd8b7 100%);
-  border: 1.5px solid #8f6237;
-  border-bottom-width: 2.5px;
-  border-bottom-color: #6b4523;
-  border-radius: 10px;
-  padding: 4px 10px;
-  box-shadow: 0 3px 7px rgba(28, 14, 4, 0.42);
+.drawer-sheet {
+  background: linear-gradient(180deg, #fdf7ea 0%, #efe2c4 100%);
+  border: 2.5px solid #9d6c40;
+  box-shadow: 0 14px 36px rgba(18, 9, 2, 0.65);
 }
 
-.sim-btn-wood {
+.dock-btn {
+  transition: transform 0.14s ease, filter 0.14s ease;
+
+  &:active {
+    transform: translateY(1px) scale(0.95);
+  }
+}
+
+.dock-btn-wood {
   background: linear-gradient(180deg, #6e4527 0%, #4e2f19 100%);
   border: 2px solid #9d6c40;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 195, 0.35),
+    inset 0 -2px 0 rgba(30, 15, 5, 0.55),
+    0 3px 6px rgba(20, 10, 3, 0.45);
   color: #fff6e5;
+  text-shadow: 0 1px 2px rgba(25, 12, 4, 0.85);
 }
 
-.sim-btn-wood-gold {
-  background: linear-gradient(180deg, #754a2b 0%, #52321b 100%);
-  border: 2px solid #f4c864;
-  color: #fff6e5;
-}
-
-.sim-btn-green {
+.dock-btn-green {
   background: linear-gradient(180deg, #4f9e5a 0%, #2f6e3b 100%);
   border: 2px solid #8fd496;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -2px 0 rgba(16, 46, 22, 0.65),
+    0 3px 6px rgba(15, 10, 5, 0.45);
   color: #ffffff;
   text-shadow: 0 1px 2px rgba(10, 30, 14, 0.75);
 }
 
-.sim-btn-amber {
+.ground-station {
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+
+.ground-station-ready .ground-station-img {
+  filter:
+    drop-shadow(0 0 11px rgba(245, 201, 105, 0.92))
+    drop-shadow(0 6px 8px rgba(32, 16, 4, 0.45));
+}
+
+.ground-station-img {
+  width: 100%;
+  max-width: 184px;
+  height: auto;
+  max-height: 126px;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 8px rgba(32, 16, 4, 0.42));
+}
+
+.ground-crops {
+  inset: 24% 14% 12% 14%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  place-items: center;
+  gap: 2px;
+}
+
+.ground-plaque {
+  margin-top: -10px;
+  position: relative;
+  z-index: 5;
+  background: linear-gradient(180deg, #fbf3e2 0%, #ebd8b7 100%);
+  border: 1.5px solid #8f6237;
+  border-bottom-width: 2.5px;
+  border-bottom-color: #6b4523;
+  color: #3a2212;
+  box-shadow: 0 3px 7px rgba(28, 14, 4, 0.42);
+  border-radius: 10px;
+  padding: 4px 10px;
+  max-width: 96%;
+}
+
+.harvest-btn {
   background: linear-gradient(180deg, #e5a840 0%, #b5741d 100%);
   border: 1.5px solid #f9da8b;
   color: #fffdf5;
   text-shadow: 0 1px 2px rgba(70, 35, 5, 0.85);
+  animation: readyBounce 1.7s infinite;
 }
