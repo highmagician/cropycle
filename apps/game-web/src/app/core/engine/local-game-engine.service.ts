@@ -52,6 +52,17 @@ export class LocalGameEngineService implements GameEngineApi {
     return Promise.resolve(fresh);
   }
 
+  resetProgress(saveId: string): Promise<GameSaveState> {
+    try {
+      localStorage.removeItem(this.storageKey(saveId));
+    } catch {
+      // Ignore storage errors gracefully
+    }
+    const fresh = this.createInitialState(saveId);
+    this.persist(fresh);
+    return Promise.resolve(fresh);
+  }
+
   plantCrop(state: GameSaveState, plotId: string, seedId: string): Promise<GameSaveState> {
     const next = this.cloneState(state);
     const plot = next.plots.find((p) => p.id === plotId);
@@ -455,17 +466,31 @@ export class LocalGameEngineService implements GameEngineApi {
     return Promise.resolve(next);
   }
 
-  restartTutorial(state: GameSaveState): Promise<GameSaveState> {
+  completeTutorial(state: GameSaveState): Promise<GameSaveState> {
     const next = this.cloneState(state);
-    if (next.phase !== 'playing') {
+    next.flags.world.tutorialStep = null;
+    next.flags.world.tutorialDone = true;
+    next.activeBroadcasts = this.buildBroadcasts(
+      next,
+      this.createBroadcast(
+        'grandpa',
+        '“เยี่ยมมากหลาน! ผ่าน Tutorial เรียบร้อยแล้ว ลองเริ่มเก็บสมุนไพรป่าและดูแลฟาร์มของจริงได้เลย!”',
+        'festival',
+        next.week,
+      ),
+    );
+    next.updatedAt = new Date().toISOString();
+    this.persist(next);
+    return Promise.resolve(next);
+  }
+
+  restartTutorial(state: GameSaveState): Promise<GameSaveState> {
+    if (state.phase !== 'playing') {
       return Promise.resolve(state);
     }
-    next.activeScene = 'farm';
-    next.flags.world.foragedThisWeek = false;
+    const next = this.cloneState(state);
+    // Simulated tutorial never alters real scene, inventory, plots, or forage state
     next.flags.world.tutorialStep = 0;
-    if (!next.marketStock.some((m) => m.cardId === 'wheat_seed')) {
-      next.marketStock.unshift({ cardId: 'wheat_seed', stockTag: 'เมล็ด' });
-    }
     next.updatedAt = new Date().toISOString();
     this.persist(next);
     return Promise.resolve(next);

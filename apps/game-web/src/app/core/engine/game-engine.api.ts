@@ -14,6 +14,7 @@ import {
  */
 export interface GameEngineApi {
   loadState(saveId: string): Promise<GameSaveState>;
+  resetProgress(saveId: string): Promise<GameSaveState>;
   plantCrop(state: GameSaveState, plotId: string, seedId: string): Promise<GameSaveState>;
   harvestPlot(state: GameSaveState, plotId: string): Promise<GameSaveState>;
   craftItem(state: GameSaveState, payload: CraftPayload): Promise<GameSaveState>;
@@ -22,6 +23,7 @@ export interface GameEngineApi {
   forageWildHerb(state: GameSaveState): Promise<GameSaveState>;
   switchScene(state: GameSaveState, scene: SceneId): Promise<GameSaveState>;
   skipTutorial(state: GameSaveState): Promise<GameSaveState>;
+  completeTutorial(state: GameSaveState): Promise<GameSaveState>;
   restartTutorial(state: GameSaveState): Promise<GameSaveState>;
 }
 

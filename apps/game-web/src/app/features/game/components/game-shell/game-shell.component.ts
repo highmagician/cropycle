@@ -217,9 +217,18 @@ export class GameShellComponent implements OnInit {
     void this.store.skipTutorial();
   }
 
+  onCompleteTutorial(): void {
+    void this.store.completeTutorial();
+  }
+
   async onRestartTutorial(): Promise<void> {
     this.closeDrawer();
     await this.store.restartTutorial();
+  }
+
+  async onResetProgress(): Promise<void> {
+    this.closeDrawer();
+    await this.store.resetProgress('default');
     void this.router.navigate(['/play/farm']);
   }
 

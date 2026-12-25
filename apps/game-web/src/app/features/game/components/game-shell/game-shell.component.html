@@ -313,7 +313,14 @@
                 class="w-full py-2 rounded-xl bg-amber-600 text-white text-xs font-bold cursor-pointer"
                 (click)="onRestartTutorial()"
               >
-                🎓 เล่น Tutorial ใหม่อีกครั้ง
+                🎓 เล่น Tutorial ใหม่อีกครั้ง (โหมดจำลอง)
+              </button>
+              <button
+                type="button"
+                class="w-full py-2 rounded-xl bg-red-700 text-white text-xs font-bold cursor-pointer"
+                (click)="onResetProgress()"
+              >
+                🔄 รีเซ็ตเกมใหม่ทั้งหมด (Reset Progress)
               </button>
               <button
                 type="button"
@@ -328,15 +335,11 @@
       </div>
     }
 
-    <!-- Interactive Spotlight Story Tutorial Overlay (Dark Backdrop Mask) -->
+    <!-- Self-Contained Simulated Spotlight Tutorial Overlay (Never mutates real game state) -->
     <app-tutorial-spotlight
-      [tutorialStep]="store.tutorialStep()"
-      [activeScene]="store.activeScene()"
-      [activeDrawer]="activeDrawer()"
-      [offerSum]="offerSum()"
-      [wheatSeedCost]="wheatSeedCost()"
-      [hasWheatInCart]="hasWheatInCart()"
+      [active]="store.tutorialStep() !== null"
       (skipClick)="onSkipTutorial()"
+      (completeClick)="onCompleteTutorial()"
     />
   }
 </div>

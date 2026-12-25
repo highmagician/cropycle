@@ -1,13 +1,13 @@
 @keyframes tutPulse {
   0%, 100% {
     box-shadow:
-      0 0 0 3px rgba(245, 201, 105, 0.45),
-      0 0 20px rgba(245, 201, 105, 0.9);
+      0 0 0 3px rgba(245, 201, 105, 0.5),
+      0 0 22px rgba(245, 201, 105, 0.92);
   }
   50% {
     box-shadow:
-      0 0 0 7px rgba(245, 201, 105, 0.2),
-      0 0 28px rgba(255, 224, 138, 1);
+      0 0 0 7px rgba(245, 201, 105, 0.22),
+      0 0 30px rgba(255, 224, 138, 1);
   }
 }
 
@@ -20,7 +20,27 @@
   }
 }
 
+@keyframes tutPointerBounceInline {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
 @keyframes tutCardIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes tutAnchoredCardIn {
   from {
     opacity: 0;
     transform: translate(-50%, 8px) scale(0.98);
@@ -31,34 +51,46 @@
   }
 }
 
-.tut-backdrop-panel {
+.tut-full-mask {
   position: fixed;
+  inset: 0;
   z-index: 65;
-  background: rgba(18, 10, 4, 0.62);
+  background: rgba(18, 10, 4, 0.72);
   backdrop-filter: blur(2.5px);
   -webkit-backdrop-filter: blur(2.5px);
   pointer-events: auto;
-  transition: top 0.18s ease, left 0.18s ease, width 0.18s ease, height 0.18s ease;
+}
+
+.tut-anchored-wrap {
+  position: fixed;
+  z-index: 68;
+  border-radius: 16px;
+  padding: 2px;
 }
 
 .tut-spotlight-ring {
-  position: fixed;
-  z-index: 66;
-  pointer-events: none;
-  border-radius: 16px;
   border: 2.5px solid #ffe49e;
   animation: tutPulse 1.45s ease-in-out infinite;
-  transition: top 0.18s ease, left 0.18s ease, width 0.18s ease, height 0.18s ease;
+}
+
+.tut-spotlight-static {
+  border: 2.5px solid #ffe49e !important;
+  animation: tutPulse 1.45s ease-in-out infinite;
 }
 
 .tut-pointer {
   position: fixed;
-  z-index: 67;
+  z-index: 69;
   pointer-events: none;
   font-size: 24px;
   line-height: 1;
   filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.75));
   animation: tutPointerBounce 0.95s ease-in-out infinite;
+}
+
+.tut-pointer-inline {
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.75));
+  animation: tutPointerBounceInline 0.95s ease-in-out infinite;
 }
 
 .tut-story-card {
@@ -68,6 +100,10 @@
   transform: translateX(-50%);
   width: min(410px, calc(100vw - 24px));
   pointer-events: auto;
+  animation: tutAnchoredCardIn 0.22s ease-out both;
+}
+
+.tut-card-anim {
   animation: tutCardIn 0.22s ease-out both;
 }
 
@@ -86,10 +122,47 @@
     0 8px 20px rgba(18, 9, 2, 0.65);
 }
 
-.parchment-card {
+.parchment-card,
+.sim-parchment-card {
   background: linear-gradient(180deg, #fdf7ea 0%, #f1e3c6 100%);
   border: 2px solid #c6a172;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.8),
     0 4px 10px rgba(32, 18, 8, 0.35);
+}
+
+.sim-plaque {
+  background: linear-gradient(180deg, #fbf3e2 0%, #ebd8b7 100%);
+  border: 1.5px solid #8f6237;
+  border-bottom-width: 2.5px;
+  border-bottom-color: #6b4523;
+  border-radius: 10px;
+  padding: 4px 10px;
+  box-shadow: 0 3px 7px rgba(28, 14, 4, 0.42);
+}
+
+.sim-btn-wood {
+  background: linear-gradient(180deg, #6e4527 0%, #4e2f19 100%);
+  border: 2px solid #9d6c40;
+  color: #fff6e5;
+}
+
+.sim-btn-wood-gold {
+  background: linear-gradient(180deg, #754a2b 0%, #52321b 100%);
+  border: 2px solid #f4c864;
+  color: #fff6e5;
+}
+
+.sim-btn-green {
+  background: linear-gradient(180deg, #4f9e5a 0%, #2f6e3b 100%);
+  border: 2px solid #8fd496;
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(10, 30, 14, 0.75);
+}
+
+.sim-btn-amber {
+  background: linear-gradient(180deg, #e5a840 0%, #b5741d 100%);
+  border: 1.5px solid #f9da8b;
+  color: #fffdf5;
+  text-shadow: 0 1px 2px rgba(70, 35, 5, 0.85);
 }

@@ -169,6 +169,16 @@ export class GameStateService {
     }
   }
 
+  async resetProgress(saveId = 'default'): Promise<void> {
+    this._isBusy.set(true);
+    try {
+      const fresh = await this.engine.resetProgress(saveId);
+      this._state.set(fresh);
+    } finally {
+      this._isBusy.set(false);
+    }
+  }
+
   async plantCrop(plotId: string, seedId: string): Promise<void> {
     const current = this._state();
     if (!current) return;
@@ -225,6 +235,13 @@ export class GameStateService {
     this._state.set(next);
   }
 
+  async completeTutorial(): Promise<void> {
+    const current = this._state();
+    if (!current) return;
+    const next = await this.engine.completeTutorial(current);
+    this._state.set(next);
+  }
+
   async restartTutorial(): Promise<void> {
     const current = this._state();
     if (!current) return;
@@ -241,6 +258,10 @@ export class GameStateService {
     if (s) {
       if (def.subtype === 'seed' && s.flags.npcFavor.somsri >= 4) val = Math.max(1, val - 1);
       if (def.type === 'station' && s.flags.npcFavor.tom >= 2) val = Math.max(2, val - 2);
+      const sellVal = this.computeSellValue(s, cardId, 'normal');
+      if (def.type !== 'currency' && val <= sellVal) {
+        val = sellVal + 1;
+      }
     }
     return val;
   }

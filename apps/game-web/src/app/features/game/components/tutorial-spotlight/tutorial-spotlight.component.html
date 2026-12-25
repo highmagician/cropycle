@@ -1,81 +1,270 @@
-@if (activeSpec(); as spec) {
-  @if (spotlightRect(); as rect) {
-    <!-- 4-Panel Dark Backdrop Mask (leaves spotlight hole interactive) -->
-    <div
-      class="tut-backdrop-panel"
-      [style.top.px]="0"
-      [style.left.px]="0"
-      [style.width.px]="rect.vw"
-      [style.height.px]="rect.top"
-    ></div>
-    <div
-      class="tut-backdrop-panel"
-      [style.top.px]="rect.bottom"
-      [style.left.px]="0"
-      [style.width.px]="rect.vw"
-      [style.height.px]="rect.vh - rect.bottom"
-    ></div>
-    <div
-      class="tut-backdrop-panel"
-      [style.top.px]="rect.top"
-      [style.left.px]="0"
-      [style.width.px]="rect.left"
-      [style.height.px]="rect.height"
-    ></div>
-    <div
-      class="tut-backdrop-panel"
-      [style.top.px]="rect.top"
-      [style.left.px]="rect.right"
-      [style.width.px]="rect.vw - rect.right"
-      [style.height.px]="rect.height"
-    ></div>
+@if (active()) {
+  @let step = currentStep();
 
-    <!-- Pulsing Golden Spotlight Ring -->
-    <div
-      class="tut-spotlight-ring"
-      [style.top.px]="rect.top"
-      [style.left.px]="rect.left"
-      [style.width.px]="rect.width"
-      [style.height.px]="rect.height"
-    ></div>
+  <!-- Full-Screen Dark Backdrop Mask (blocks real buttons underneath) -->
+  <div class="tut-full-mask" aria-modal="true" role="dialog">
+    <!-- =================================================================== -->
+    <!-- MODE A: Anchored Simulated Button (Mirrors real HUD / Dock button)  -->
+    <!-- =================================================================== -->
+    @if (step.anchorSelector && anchorBox(); as box) {
+      <!-- Simulated Interactive Button positioned directly over the real button -->
+      <div
+        class="tut-anchored-wrap tut-spotlight-ring"
+        [style.top.px]="box.top - 4"
+        [style.left.px]="box.left - 4"
+        [style.width.px]="box.width + 8"
+        [style.height.px]="box.height + 8"
+      >
+        @if (step.id === 'forage') {
+          <button
+            type="button"
+            class="sim-btn-wood w-full h-full rounded-xl text-sm font-extrabold flex items-center justify-center cursor-pointer"
+            (click)="onSimulatedAction()"
+          >
+            🌿
+          </button>
+        } @else if (step.id === 'go_village') {
+          <button
+            type="button"
+            class="sim-btn-wood-gold w-full h-full rounded-2xl p-1 text-center flex flex-col items-center justify-center cursor-pointer font-ui"
+            (click)="onSimulatedAction()"
+          >
+            <div class="text-[11px] font-bold text-[#ffebb8]">หมู่บ้าน</div>
+            <div class="text-2xl leading-tight">🏘️</div>
+            <div class="text-[10px] font-semibold text-[#f5d59c]">◀ เปลี่ยนฉาก</div>
+          </button>
+        } @else if (step.id === 'end_week') {
+          <button
+            type="button"
+            class="sim-btn-green w-full h-full rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center cursor-pointer font-ui"
+            (click)="onSimulatedAction()"
+          >
+            ⏭️ จบสัปดาห์
+          </button>
+        }
+      </div>
 
-    <!-- Bouncing Finger Pointer -->
-    <div
-      class="tut-pointer"
-      [style.left.px]="rect.pointerLeft"
-      [style.top.px]="rect.pointerTop"
-    >
-      {{ rect.pointerEmoji }}
-    </div>
+      <!-- Bouncing Pointer -->
+      <div
+        class="tut-pointer"
+        [style.left.px]="box.pointerLeft"
+        [style.top.px]="box.pointerTop"
+      >
+        {{ box.pointerEmoji }}
+      </div>
 
-    <!-- NPC Story Card (Wood Panel + Mali Dialogue) -->
-    <div
-      class="tut-story-card wood-panel wood-panel-gold rounded-3xl p-3 space-y-2.5 shadow-2xl"
-      [style.top]="rect.cardTop"
-      [style.bottom]="rect.cardBottom"
-    >
-      <div class="flex items-center justify-between gap-2 font-ui">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-12 h-12 rounded-2xl border-2 border-[#f5c969] overflow-hidden parchment-card shrink-0 shadow-md">
-            <img
-              [src]="getPortrait(spec.npcId)"
-              [alt]="spec.npcName"
-              class="w-full h-full object-cover object-top"
-            />
-          </div>
-          <div class="min-w-0">
-            <div class="flex items-center gap-1.5">
-              <span class="font-bold text-sm text-[#fff3dc] truncate">{{ spec.npcName }}</span>
-              <span class="px-2 py-0.5 rounded-full bg-black/35 border border-[#f5c969]/50 text-[11px] font-mono font-bold text-[#f7d98b] shrink-0">
-                {{ spec.stepNum }}/{{ spec.totalSteps }}
-              </span>
-            </div>
-            <div class="text-[11px] text-[#f5d59c] font-semibold truncate">
-              ✨ {{ spec.hint }}
-            </div>
-          </div>
+      <!-- Anchored NPC Story Card -->
+      <div
+        class="tut-story-card wood-panel wood-panel-gold rounded-3xl p-3 space-y-2.5 shadow-2xl"
+        [style.top]="box.cardTop"
+        [style.bottom]="box.cardBottom"
+      >
+        <ng-container *ngTemplateOutlet="storyCardBody; context: { $implicit: step }" />
+      </div>
+    } @else {
+      <!-- =================================================================== -->
+      <!-- MODE B: Centered Simulated Interactive Stage (Shop / Plot / Done)   -->
+      <!-- =================================================================== -->
+      <div class="fixed inset-0 z-[68] flex flex-col items-center justify-center gap-4 px-3 py-4 pointer-events-none">
+        <!-- NPC Story Card -->
+        <div class="wood-panel wood-panel-gold rounded-3xl p-3 space-y-2.5 shadow-2xl w-full max-w-[410px] pointer-events-auto tut-card-anim">
+          <ng-container *ngTemplateOutlet="storyCardBody; context: { $implicit: step }" />
         </div>
 
+        <!-- Simulated Interactive Target Area -->
+        <div class="w-full max-w-[410px] pointer-events-auto">
+          <!-- Step 3a: Simulated Village Barter Stall -->
+          @if (step.id === 'open_shop') {
+            <div class="relative">
+              <div class="text-center text-2xl mb-1 tut-pointer-inline">👇</div>
+              <button
+                type="button"
+                class="sim-parchment-card tut-spotlight-static w-full rounded-2xl p-3.5 flex items-center justify-between gap-3 text-left cursor-pointer font-ui"
+                (click)="onSimulatedAction()"
+              >
+                <div class="min-w-0">
+                  <div class="text-sm font-extrabold text-ink">🏪 ร้านแลกเปลี่ยนป้าสมศรี</div>
+                  <div class="text-xs text-ink-muted">แตะเพื่อเปิดร้านแลกเปลี่ยน (จำลอง)</div>
+                </div>
+                <span class="px-3 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-bold shrink-0">
+                  เข้าร้าน
+                </span>
+              </button>
+            </div>
+          }
+
+          <!-- Step 3b/3c/3d: Simulated Value-Matching Barter Shop -->
+          @if (step.id === 'offer_herb' || step.id === 'pick_wheat' || step.id === 'confirm_barter') {
+            @let simOffer = step.id === 'offer_herb' ? 0 : 1;
+            @let simCart = step.id === 'confirm_barter' ? 1 : 0;
+
+            <div class="sim-parchment-card rounded-3xl p-3.5 space-y-3 font-ui shadow-2xl">
+              <!-- Barter Summary Header -->
+              <div class="rounded-2xl p-2.5 bg-[#52321b] text-[#fff6e5] flex items-center justify-between gap-2 text-xs font-bold">
+                <div>
+                  <span>วางแลก: <strong class="text-wood-gold">{{ simOffer }}G</strong></span>
+                  <span class="mx-1.5 opacity-60">|</span>
+                  <span>ตะกร้า: <strong class="text-[#9ee6a8]">{{ simCart }}G</strong></span>
+                </div>
+                <button
+                  type="button"
+                  class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold cursor-pointer shrink-0"
+                  [class.tut-spotlight-static]="step.id === 'confirm_barter'"
+                  [class.opacity-40]="step.id !== 'confirm_barter'"
+                  [disabled]="step.id !== 'confirm_barter'"
+                  (click)="onSimulatedAction()"
+                >
+                  🤝 แลกเปลี่ยน
+                </button>
+              </div>
+
+              <!-- Simulated Offer Row: Wild Herb (Sell 1G) -->
+              <div class="rounded-xl p-2.5 bg-white/90 border border-wood-rim/60 flex items-center justify-between text-xs">
+                <div>
+                  <div class="font-bold text-ink">🌿 สมุนไพรป่า (มี 1)</div>
+                  <div class="text-[11px] text-emerald-700 font-semibold">มูลค่าขาย 1G / ใบ</div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="font-extrabold tabular-nums">{{ simOffer }}</span>
+                  <button
+                    type="button"
+                    class="w-8 h-8 rounded-lg bg-amber-600 text-white font-extrabold cursor-pointer"
+                    [class.tut-spotlight-static]="step.id === 'offer_herb'"
+                    [class.opacity-40]="step.id !== 'offer_herb'"
+                    [disabled]="step.id !== 'offer_herb'"
+                    (click)="onSimulatedAction()"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+
+              <!-- Simulated Market Row: Wheat Seed (Buy 1G) -->
+              <div class="rounded-xl p-2.5 bg-white/90 border border-wood-rim/60 flex items-center justify-between text-xs">
+                <div>
+                  <div class="font-bold text-ink">🌾 เมล็ดข้าวสาลี</div>
+                  <div class="text-[11px] text-ink-muted">เมล็ด · ราคาซื้อ 1G</div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="font-extrabold tabular-nums">{{ simCart }}</span>
+                  <button
+                    type="button"
+                    class="w-8 h-8 rounded-lg bg-emerald-700 text-white font-extrabold cursor-pointer"
+                    [class.tut-spotlight-static]="step.id === 'pick_wheat'"
+                    [class.opacity-40]="step.id !== 'pick_wheat'"
+                    [disabled]="step.id !== 'pick_wheat'"
+                    (click)="onSimulatedAction()"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+            </div>
+          }
+
+          <!-- Step 4a: Simulated Empty Farm Plot -->
+          @if (step.id === 'open_plot') {
+            <div class="flex flex-col items-center">
+              <div class="text-2xl mb-1 tut-pointer-inline">👇</div>
+              <button
+                type="button"
+                class="tut-spotlight-static rounded-2xl p-3 bg-[#a67c4e]/90 flex flex-col items-center cursor-pointer font-ui"
+                (click)="onSimulatedAction()"
+              >
+                <img [src]="plotSprite" alt="แปลงปลูก" class="w-36 h-auto object-contain drop-shadow-md" />
+                <div class="sim-plaque mt-[-8px] text-center">
+                  <div class="text-xs font-extrabold text-ink">แปลงปลูก (จำลอง)</div>
+                  <div class="text-[11px] font-semibold text-ink-muted">แตะเพื่อลงเมล็ด</div>
+                </div>
+              </button>
+            </div>
+          }
+
+          <!-- Step 4b: Simulated Seed Picker -->
+          @if (step.id === 'plant_wheat') {
+            <div class="sim-parchment-card rounded-3xl p-3.5 space-y-2.5 font-ui shadow-2xl">
+              <div class="text-xs font-extrabold text-ink">🌱 เลือกเมล็ดลงแปลงปลูก</div>
+              <button
+                type="button"
+                class="tut-spotlight-static w-full rounded-xl p-3 bg-white border border-wood-rim/60 flex items-center justify-between text-left cursor-pointer"
+                (click)="onSimulatedAction()"
+              >
+                <span class="text-xs font-bold text-ink">🌾 เมล็ดข้าวสาลี (×1) · ⏳ 1w</span>
+                <span class="text-xs font-extrabold text-emerald-700">ลงปลูก ▶</span>
+              </button>
+            </div>
+          }
+
+          <!-- Step 6: Simulated Ripe Wheat Harvest -->
+          @if (step.id === 'harvest') {
+            <div class="flex flex-col items-center">
+              <div class="text-2xl mb-1 tut-pointer-inline">👇</div>
+              <div class="tut-spotlight-static rounded-2xl p-3 bg-[#a67c4e]/95 flex flex-col items-center font-ui">
+                <div class="relative w-40 flex items-end justify-center">
+                  <img [src]="plotSprite" alt="แปลงข้าวสาลีสุก" class="w-40 h-auto object-contain drop-shadow-md" />
+                  <div class="absolute inset-x-4 bottom-4 grid grid-cols-3 place-items-center gap-0.5 pointer-events-none">
+                    @for (s of cropPreviewSlots; track s) {
+                      <span class="text-xl leading-none drop-shadow">🌾</span>
+                    }
+                  </div>
+                </div>
+                <div class="sim-plaque mt-[-8px] flex items-center gap-2">
+                  <span class="text-xs font-extrabold text-ink">ข้าวสาลี ×2</span>
+                  <button
+                    type="button"
+                    class="sim-btn-amber px-2.5 py-1 rounded-full text-xs font-extrabold cursor-pointer"
+                    (click)="onSimulatedAction()"
+                  >
+                    🧺 เก็บ!
+                  </button>
+                </div>
+              </div>
+            </div>
+          }
+
+          <!-- Complete Celebration CTA -->
+          @if (step.id === 'done') {
+            <button
+              type="button"
+              class="sim-btn-green w-full py-3 rounded-2xl text-sm font-extrabold cursor-pointer font-ui shadow-xl"
+              (click)="onFinishTutorial()"
+            >
+              🌾 เริ่มดูแลฟาร์มของจริงกันเลย!
+            </button>
+          }
+        </div>
+      </div>
+    }
+  </div>
+
+  <!-- Reusable NPC Story Card Header + Mali Dialogue Body -->
+  <ng-template #storyCardBody let-step>
+    <div class="flex items-center justify-between gap-2 font-ui">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-12 h-12 rounded-2xl border-2 border-[#f5c969] overflow-hidden parchment-card shrink-0 shadow-md">
+          <img
+            [src]="getPortrait(step.npcId)"
+            [alt]="step.npcName"
+            class="w-full h-full object-cover object-top"
+          />
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="font-bold text-sm text-[#fff3dc] truncate">{{ step.npcName }}</span>
+            <span class="px-2 py-0.5 rounded-full bg-black/35 border border-[#f5c969]/50 text-[11px] font-mono font-bold text-[#f7d98b] shrink-0">
+              {{ step.stepNum }}/{{ step.totalSteps }}
+            </span>
+            <span class="px-1.5 py-0.5 rounded-md bg-amber-300/20 border border-amber-300/40 text-[10px] font-bold text-[#ffe49e]">
+              โหมดฝึกสอน
+            </span>
+          </div>
+          <div class="text-[11px] text-[#f5d59c] font-semibold truncate">
+            ✨ {{ step.hint }}
+          </div>
+        </div>
+      </div>
+
+      @if (step.id !== 'done') {
         <button
           type="button"
           class="px-2.5 py-1 rounded-xl bg-black/40 border border-[#a97648]/70 text-[#f3dec0] text-xs font-bold cursor-pointer hover:bg-black/60 shrink-0"
@@ -83,17 +272,17 @@
         >
           ข้าม
         </button>
-      </div>
-
-      <div class="parchment-card font-dialogue rounded-2xl px-3 py-2.5 text-xs sm:text-sm leading-relaxed text-[#382213] font-semibold">
-        @for (part of spec.storyParts; track $index) {
-          @if (part.highlight) {
-            <span class="text-[#7c2d12] font-extrabold">{{ part.text }}</span>
-          } @else {
-            <span>{{ part.text }}</span>
-          }
-        }
-      </div>
+      }
     </div>
-  }
+
+    <div class="parchment-card font-dialogue rounded-2xl px-3 py-2.5 text-xs sm:text-sm leading-relaxed text-[#382213] font-semibold">
+      @for (part of step.storyParts; track $index) {
+        @if (part.highlight) {
+          <span class="text-[#7c2d12] font-extrabold">{{ part.text }}</span>
+        } @else {
+          <span>{{ part.text }}</span>
+        }
+      }
+    </div>
+  </ng-template>
 }
