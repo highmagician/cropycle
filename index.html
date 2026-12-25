@@ -73,31 +73,63 @@
     }
 
     /* Portrait / Stacked Mobile & Tablet Playing Layout:
-       Fixed top 50dvh walkable diorama showcase (with background shifted up to align ground)
-       + bottom 50dvh scrollable workbench & pinned dock */
+       Whole scene scrolls smoothly together; ONLY top HUD and bottom dock stay pinned */
     @media (max-width: 1023px) {
       .diorama-stage.diorama-playing {
         height: 100dvh;
         min-height: 0;
         max-height: 100dvh;
-        overflow: hidden;
+        overflow-y: auto;
+        overflow-x: hidden;
+        -webkit-overflow-scrolling: touch;
         background-image: none;
-        background: #3a2314;
+        background: #a67c4e;
         padding: 0;
+      }
+      .diorama-playing .landscape-hud {
+        position: fixed;
+        top: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 100%;
+        max-width: 680px;
+        z-index: 40;
+        padding-top: calc(10px + env(safe-area-inset-top));
+        padding-left: calc(12px + env(safe-area-inset-left));
+        padding-right: calc(12px + env(safe-area-inset-right));
+        pointer-events: none;
+      }
+      .diorama-playing .landscape-pills,
+      .diorama-playing .landscape-menu {
+        pointer-events: auto;
       }
       .diorama-playing .diorama-showcase {
         flex: 0 0 50dvh;
         height: 50dvh;
-        min-height: 0;
+        min-height: 300px;
         overflow: hidden;
         background-image: var(--scene-bg, url('./assets/diorama-farm-spring.jpg'));
         background-size: cover;
         background-position: center 42%;
         background-repeat: no-repeat;
         border-bottom: 2.5px solid #9d6c40;
-        padding-top: env(safe-area-inset-top);
+        padding-top: calc(122px + env(safe-area-inset-top));
         padding-left: env(safe-area-inset-left);
         padding-right: env(safe-area-inset-right);
+      }
+      .diorama-playing.scene-farm .diorama-showcase {
+        border-bottom: none;
+      }
+      .diorama-playing.scene-farm .diorama-showcase::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 34px;
+        background: linear-gradient(180deg, rgba(182, 138, 90, 0) 0%, rgba(176, 132, 86, 0.92) 78%, #ad8254 100%);
+        pointer-events: none;
+        z-index: 10;
       }
       .diorama-playing .showcase-mid {
         flex: 1 1 0%;
@@ -119,10 +151,10 @@
         display: block;
       }
       .diorama-playing .wood-workbench {
-        flex: 1 1 0%;
-        min-height: 0;
-        overflow: hidden;
-        padding-bottom: env(safe-area-inset-bottom);
+        flex: 1 0 auto;
+        min-height: 50dvh;
+        overflow: visible;
+        padding-bottom: calc(78px + env(safe-area-inset-bottom));
         padding-left: env(safe-area-inset-left);
         padding-right: env(safe-area-inset-right);
         background:
@@ -135,12 +167,29 @@
           ),
           linear-gradient(180deg, #c69a6b 0%, #ad7f52 55%, #93673e 100%);
       }
+      .diorama-playing.scene-farm .wood-workbench {
+        background:
+          radial-gradient(ellipse at 20% 22%, rgba(128, 152, 84, 0.22) 0%, transparent 42%),
+          radial-gradient(ellipse at 82% 58%, rgba(116, 142, 74, 0.18) 0%, transparent 40%),
+          radial-gradient(circle at 50% 0%, rgba(218, 178, 128, 0.32) 0%, transparent 55%),
+          linear-gradient(180deg, #ad8254 0%, #a57a4c 42%, #976d42 100%);
+      }
       .diorama-playing .workbench-scroll {
-        flex: 1 1 0%;
+        flex: 0 0 auto;
         min-height: 0;
-        overflow-y: auto;
+        overflow: visible;
         justify-content: flex-start;
         padding-top: 8px;
+      }
+      .diorama-playing .wood-dock {
+        position: fixed;
+        bottom: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 100%;
+        max-width: 680px;
+        z-index: 40;
+        padding-bottom: calc(10px + env(safe-area-inset-bottom));
       }
     }
 
@@ -187,6 +236,9 @@
         padding-right: 0;
         padding-left: env(safe-area-inset-left);
       }
+      .diorama-playing.scene-farm .diorama-showcase::after {
+        display: none;
+      }
       .diorama-playing .wood-workbench {
         height: 100dvh;
         min-height: 0;
@@ -216,10 +268,21 @@
         padding: 6px 10px 8px !important;
       }
       .diorama-playing .wood-dock {
+        position: relative !important;
+        bottom: auto !important;
+        left: auto !important;
+        transform: none !important;
+        max-width: none !important;
         border-radius: 0 !important;
         padding: 6px 10px !important;
       }
       .diorama-playing .landscape-hud {
+        position: relative !important;
+        top: auto !important;
+        left: auto !important;
+        transform: none !important;
+        max-width: none !important;
+        pointer-events: auto !important;
         padding: 6px 8px 2px !important;
         gap: 6px !important;
       }
@@ -462,6 +525,68 @@
       background: linear-gradient(180deg, rgba(220, 248, 235, 0.85) 0%, rgba(176, 224, 198, 0.75) 100%);
       box-shadow: inset 0 2px 8px rgba(45, 110, 75, 0.35);
       border: 1.5px solid #7ab896;
+    }
+
+    /* Ground-Placed Miniature Farm Plots & Crafting Sheds (No Crate Frame) */
+    .ground-station {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.16s ease, filter 0.16s ease;
+    }
+    .ground-station:hover {
+      transform: translateY(-2px);
+    }
+    .ground-station:active {
+      transform: translateY(1px) scale(0.98);
+    }
+    .ground-station-ready .ground-station-img {
+      filter: drop-shadow(0 0 11px rgba(245, 201, 105, 0.92)) drop-shadow(0 6px 8px rgba(32, 16, 4, 0.45));
+    }
+    .ground-station-art {
+      position: relative;
+      width: 100%;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      min-height: 112px;
+    }
+    .ground-station-img {
+      width: 100%;
+      max-width: 196px;
+      height: auto;
+      max-height: 132px;
+      object-fit: contain;
+      display: block;
+      pointer-events: none;
+      -webkit-user-drag: none;
+      filter: drop-shadow(0 6px 8px rgba(32, 16, 4, 0.42));
+    }
+    .ground-crops {
+      position: absolute;
+      inset: 24% 14% 12% 14%;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      place-items: center;
+      gap: 2px;
+      pointer-events: none;
+    }
+    .ground-plaque {
+      margin-top: -10px;
+      position: relative;
+      z-index: 5;
+      background: linear-gradient(180deg, #fbf3e2 0%, #ebd8b7 100%);
+      border: 1.5px solid #8f6237;
+      border-bottom-width: 2.5px;
+      border-bottom-color: #6b4523;
+      color: #3a2212;
+      box-shadow: 0 3px 7px rgba(28, 14, 4, 0.42);
+      border-radius: 10px;
+      padding: 3px 9px;
+      max-width: 96%;
     }
 
     /* Wooden Popsicle-Stick Signpost */
@@ -1359,6 +1484,13 @@
       kamphon: './assets/chibi-kamphon.png',
       tom:     './assets/chibi-tom.png',
       mint:    './assets/chibi-mint.png'
+    };
+
+    const STATION_SPRITES = {
+      farm_plot:  './assets/station-plot.png',
+      mill:       './assets/station-mill.png',
+      loom:       './assets/station-loom.png',
+      greenhouse: './assets/station-greenhouse.png'
     };
 
     function renderNpcFaceIcon(npcId, sizeClass = 'w-5 h-5') {
@@ -3920,7 +4052,7 @@
       const showcaseMiddle = isFarm ? renderFarmMiniatureStage() : `${festivalBanner}${renderVillageMiniatureStage()}`;
 
       return `
-        <div class="diorama-stage diorama-playing lg:grid lg:grid-cols-12" style="${sceneBgStyle}">
+        <div class="diorama-stage diorama-playing scene-${r.activeTab} lg:grid lg:grid-cols-12" style="${sceneBgStyle}">
           <!-- Mobile/Tablet Portrait Seasonal Tint -->
           <div class="season-tint-mobile absolute inset-0 pointer-events-none lg:hidden ${season.tint}"></div>
 
@@ -4123,51 +4255,68 @@
         const hasTool = r.tools.includes(def.reqTool);
         const job = st.job;
         const isReady = job && job.remaining === 0;
-        const innerClass = st.cardId === 'farm_plot' ? 'planter-soil' : st.cardId === 'greenhouse' ? 'planter-greenhouse' : 'planter-workshop';
+        const isCropStation = st.cardId === 'farm_plot' || st.cardId === 'greenhouse';
+        const spriteSrc = STATION_SPRITES[st.cardId] || STATION_SPRITES.farm_plot;
 
-        let innerContent = '';
+        let artOverlay = '';
+        let plaqueHtml = '';
+
         if (job) {
           const out = CARDS[job.outputId];
-          const miniCount = st.cardId === 'farm_plot' || st.cardId === 'greenhouse' ? 6 : 3;
-          const miniIcons = Array.from({ length: miniCount }, () => `<span class="text-lg sm:text-xl drop-shadow">${out.icon}</span>`).join('');
-          innerContent = `
-            <div class="grid grid-cols-3 gap-0.5 place-items-center py-1">
-              ${miniIcons}
-            </div>
-            <div class="mt-1 flex items-center justify-between gap-1">
-              <span class="text-xs font-bold text-[#fff3dc] truncate drop-shadow">${cardName(out)} ×${job.qty}</span>
-              ${isReady
-                ? `<button data-collect="${st.uid}" class="px-2 py-0.5 rounded-full wood-btn-amber text-xs font-bold ready-glow cursor-pointer shrink-0">🧺 ${L('เก็บ!', 'Harvest!')}</button>`
-                : `<span class="px-2 py-0.5 rounded-full wood-pill text-xs font-mono shrink-0">⏳ ${job.remaining}w</span>`
-              }
-            </div>
-          `;
-        } else {
-          innerContent = `
-            <div class="py-3 sm:py-4 text-center space-y-1">
-              <div class="text-2xl sm:text-3xl opacity-90">${hasTool ? def.icon : '🔒'}</div>
-              <div class="text-xs font-bold ${st.cardId === 'greenhouse' ? 'text-emerald-950' : 'text-[#f3dec0]'}">
-                ${hasTool ? L('แตะเพื่อปลูก/ผลิต', 'Tap to plant / craft') : L(`ต้องมี ${CARDS[def.reqTool].th}`, `Requires ${cardName(CARDS[def.reqTool])}`)}
+          if (isCropStation) {
+            const miniIcons = Array.from({ length: 6 }, () => `<span class="text-xl sm:text-2xl leading-none drop-shadow-[0_3px_3px_rgba(24,12,4,0.7)]">${out.icon}</span>`).join('');
+            artOverlay = `<div class="ground-crops">${miniIcons}</div>`;
+          } else {
+            artOverlay = `
+              <div class="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-[#fdf6e7]/95 border border-[#8f6237] shadow flex items-center gap-1 text-xs font-extrabold text-[#3a2212] pointer-events-none">
+                <span class="text-base leading-none">${out.icon}</span>
+                <span>×${job.qty}</span>
               </div>
+            `;
+          }
+          plaqueHtml = isReady
+            ? `
+              <div class="ground-plaque flex items-center justify-center gap-1.5">
+                <span class="text-xs font-extrabold truncate">${cardName(out)} ×${job.qty}</span>
+                <button data-collect="${st.uid}" class="px-2 py-0.5 rounded-full wood-btn-amber text-xs font-bold ready-glow cursor-pointer shrink-0">🧺 ${L('เก็บ!', 'Harvest!')}</button>
+              </div>
+            `
+            : `
+              <div class="ground-plaque text-center">
+                <div class="text-xs font-extrabold leading-tight truncate">${isCropStation ? `${cardName(out)} · ⏳ ${job.remaining}w` : cardName(def)}</div>
+                ${!isCropStation ? `<div class="text-[11px] font-semibold text-[#6b4728] leading-tight truncate">${cardName(out)} ×${job.qty} · ⏳ ${job.remaining}w</div>` : ''}
+              </div>
+            `;
+        } else {
+          if (!hasTool) {
+            artOverlay = `
+              <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                <span class="px-2.5 py-1 rounded-full bg-black/60 text-[#ffebb8] text-xs font-bold border border-[#c89862]/60 shadow">🔒 ${L(`ต้องมี ${CARDS[def.reqTool].th}`, `Needs ${cardName(CARDS[def.reqTool])}`)}</span>
+              </div>
+            `;
+          }
+          plaqueHtml = `
+            <div class="ground-plaque text-center">
+              <div class="text-xs font-extrabold leading-tight truncate">${cardName(def)}</div>
+              <div class="text-[11px] font-semibold text-[#6b4728] leading-tight truncate">${hasTool ? L('แตะเพื่อปลูก/ผลิต', 'Tap to plant / craft') : `🔒 ${cardName(CARDS[def.reqTool])}`}</div>
             </div>
           `;
         }
 
         return `
-          <div data-station="${st.uid}" data-station-empty="${!job && st.cardId === 'farm_plot' ? '1' : '0'}" class="planter-box rounded-2xl p-2 pt-3 cursor-pointer ${isReady ? 'ring-2 ring-[#f5c969]' : ''}">
-            <div class="wood-tag absolute -top-2.5 left-2 px-2 py-0.5 rounded-md text-xs leading-none z-10">
-              ${cardName(def)}
+          <div data-station="${st.uid}" data-station-empty="${!job && st.cardId === 'farm_plot' ? '1' : '0'}" class="ground-station ${isReady ? 'ground-station-ready' : ''}">
+            <div class="ground-station-art">
+              <img src="${spriteSrc}" alt="${cardName(def)}" class="ground-station-img ${!hasTool ? 'opacity-70 grayscale-[30%]' : ''}" />
+              ${artOverlay}
             </div>
-            <div class="${innerClass} rounded-xl p-2">
-              ${innerContent}
-            </div>
+            ${plaqueHtml}
           </div>
         `;
       }).join('');
 
       return `
-        <section class="pt-3 pb-1 space-y-2.5">
-          <div id="farm-station-grid" class="relative grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-3">
+        <section class="pt-1 pb-2 space-y-2.5">
+          <div id="farm-station-grid" class="relative grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-x-3 gap-y-4 items-end">
             ${plantersHtml}
           </div>
         </section>
