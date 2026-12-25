@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
+import { GAME_ASSETS } from '../../../../core/constants/game-assets.constants';
 import { CARDS, NPCS } from '../../../../core/constants/game-data.constants';
 import {
   InventoryStack,
@@ -27,7 +28,7 @@ import { FarmingGridComponent } from '../farming-grid/farming-grid.component';
 import { HudOverlayComponent } from '../hud-overlay/hud-overlay.component';
 import { TutorialSpotlightComponent } from '../tutorial-spotlight/tutorial-spotlight.component';
 
-type ActiveDrawer = 'none' | 'bag' | 'plot' | 'quests' | 'market';
+type ActiveDrawer = 'none' | 'bag' | 'plot' | 'quests' | 'market' | 'npc';
 
 @Component({
   selector: 'app-game-shell',
@@ -53,6 +54,7 @@ export class GameShellComponent implements OnInit {
 
   readonly activeDrawer = signal<ActiveDrawer>('none');
   readonly selectedPlot = signal<PlotSlot | null>(null);
+  readonly selectedNpcId = signal<NpcId | null>(null);
 
   // Value-Matching Barter Shop selection state
   readonly tradeOfferQty = signal<Record<string, number>>({});
@@ -239,13 +241,15 @@ export class GameShellComponent implements OnInit {
     this.activeDrawer.set(drawer);
   }
 
-  onNpcSelect(_npcId: NpcId): void {
-    this.activeDrawer.set('quests');
+  onNpcSelect(npcId: NpcId): void {
+    this.selectedNpcId.set(npcId);
+    this.activeDrawer.set('npc');
   }
 
   closeDrawer(): void {
     this.activeDrawer.set('none');
     this.selectedPlot.set(null);
+    this.selectedNpcId.set(null);
     this.clearTradeSelection();
   }
 
@@ -255,6 +259,30 @@ export class GameShellComponent implements OnInit {
 
   getNpc(npcId: NpcId) {
     return NPCS[npcId];
+  }
+
+  getNpcPortrait(npcId: NpcId): string {
+    return GAME_ASSETS.SPRITES.portraits[npcId] ?? GAME_ASSETS.SPRITES.portraits.grandpa;
+  }
+
+  getNpcBanner(npcId: NpcId): string {
+    return GAME_ASSETS.SPRITES.banners[npcId] ?? GAME_ASSETS.SPRITES.banners.grandpa;
+  }
+
+  getNpcHearts(npcId: NpcId): number {
+    if (npcId === 'grandpa') return 5;
+    return this.store.state()?.flags.npcFavor[npcId] ?? 0;
+  }
+
+  getNpcDialogue(npcId: NpcId): string {
+    const npc = NPCS[npcId];
+    if (!npc || npc.dialogues.length === 0) return '';
+    if (npcId === 'grandpa') {
+      const idx = (this.store.week() - 1) % npc.dialogues.length;
+      return npc.dialogues[idx];
+    }
+    const hearts = this.getNpcHearts(npcId);
+    return npc.dialogues[Math.min(npc.dialogues.length - 1, hearts)];
   }
 
   getSeedRecipeId(seedCardId: string): string {
