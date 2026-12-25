@@ -1,0 +1,61 @@
+import { CommonModule } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import {
+  AssetBreakdown,
+  FestivalDefinition,
+  SceneId,
+  SeasonDefinition,
+} from '../../../../core/models/game-save.models';
+
+@Component({
+  selector: 'app-hud-overlay',
+  standalone: true,
+  imports: [CommonModule],
+  templateUrl: './hud-overlay.component.html',
+  styleUrl: './hud-overlay.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class HudOverlayComponent {
+  readonly year = input.required<number>();
+  readonly week = input.required<number>();
+  readonly season = input.required<SeasonDefinition>();
+  readonly weeksUntilNextSeason = input.required<number>();
+  readonly weeksUntilYearEnd = input.required<number>();
+  readonly goldCount = input.required<number>();
+  readonly bagCount = input.required<number>();
+  readonly assets = input.required<AssetBreakdown>();
+  readonly debtTarget = input.required<number>();
+  readonly activeFestival = input<FestivalDefinition | null>(null);
+  readonly activeScene = input.required<SceneId>();
+
+  readonly settingsClick = output<void>();
+  readonly journalClick = output<void>();
+  readonly sceneToggle = output<SceneId>();
+
+  readonly nextScene = computed<SceneId>(() =>
+    this.activeScene() === 'farm' ? 'village' : 'farm',
+  );
+
+  readonly nextSceneLabel = computed(() => {
+    if (this.activeScene() === 'village') return 'กลับที่นา';
+    return this.activeFestival() ? '🎉 เทศกาล!' : 'หมู่บ้าน';
+  });
+
+  readonly nextSceneIcon = computed(() => {
+    if (this.activeScene() === 'village') return '🏡';
+    return this.activeFestival()?.icon ?? '🏘️';
+  });
+
+  readonly countdownText = computed(() => {
+    const fest = this.activeFestival();
+    if (fest) return `🎉 ${fest.name}!`;
+    if (this.week() > 36) {
+      return `คิดบัญชี: อีก ${this.weeksUntilYearEnd()}w`;
+    }
+    return `เปลี่ยนฤดู: อีก ${this.weeksUntilNextSeason()}w`;
+  });
+
+  onToggleScene(): void {
+    this.sceneToggle.emit(this.nextScene());
+  }
+}

@@ -1,0 +1,175 @@
+name: Deploy Landing Web (STG / PROD)
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+    paths:
+      - 'apps/landing-web/**'
+      - 'packages/shared/**'
+      - 'firebase.json'
+      - '.github/workflows/deploy-landing-web.yml'
+  pull_request:
+    paths:
+      - 'apps/landing-web/**'
+      - 'packages/shared/**'
+      - 'firebase.json'
+      - '.github/workflows/deploy-landing-web.yml'
+  workflow_dispatch:
+    inputs:
+      target_env:
+        description: 'Target deployment environment'
+        required: true
+        default: 'STG'
+        type: choice
+        options:
+          - STG
+          - PROD
+
+concurrency:
+  group: landing-web-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy_landing_pr:
+    name: Landing Web (PR Preview)
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    environment: STG
+    permissions:
+      checks: write
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check if apps/landing-web is scaffolded
+        id: check
+        run: |
+          if [ -f apps/landing-web/package.json ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "apps/landing-web is not scaffolded yet — skipping build & deploy."
+          fi
+
+      - name: Setup Node.js
+        if: steps.check.outputs.ready == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/landing-web/package-lock.json
+
+      - name: Install dependencies & build Landing Web
+        if: steps.check.outputs.ready == 'true'
+        working-directory: apps/landing-web
+        run: |
+          npm ci
+          npm run build
+
+      - name: Deploy Landing Web Preview Channel
+        if: steps.check.outputs.ready == 'true'
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: ${{ vars.FIREBASE_PROJECT_ID || 'cropycle' }}
+          target: ${{ vars.LANDING_HOSTING_TARGET || '' }}
+
+  deploy_landing_stg:
+    name: Landing Web (STG)
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/develop') ||
+      (github.event_name == 'workflow_dispatch' && inputs.target_env == 'STG')
+    runs-on: ubuntu-latest
+    environment: STG
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check if apps/landing-web is scaffolded
+        id: check
+        run: |
+          if [ -f apps/landing-web/package.json ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "apps/landing-web is not scaffolded yet — skipping STG deploy."
+          fi
+
+      - name: Setup Node.js
+        if: steps.check.outputs.ready == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/landing-web/package-lock.json
+
+      - name: Install dependencies & build Landing Web
+        if: steps.check.outputs.ready == 'true'
+        working-directory: apps/landing-web
+        run: |
+          npm ci
+          npm run build
+
+      - name: Deploy Landing Web to Firebase Hosting (STG)
+        if: steps.check.outputs.ready == 'true'
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          channelId: ${{ vars.LANDING_CHANNEL_ID || 'landing-stg' }}
+          projectId: ${{ vars.FIREBASE_PROJECT_ID || 'cropycle' }}
+          target: ${{ vars.LANDING_HOSTING_TARGET || '' }}
+          expires: 30d
+
+  deploy_landing_prod:
+    name: Landing Web (PROD)
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_dispatch' && inputs.target_env == 'PROD')
+    runs-on: ubuntu-latest
+    environment: PROD
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check if apps/landing-web is scaffolded
+        id: check
+        run: |
+          if [ -f apps/landing-web/package.json ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "apps/landing-web is not scaffolded yet — skipping PROD deploy."
+          fi
+
+      - name: Setup Node.js
+        if: steps.check.outputs.ready == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/landing-web/package-lock.json
+
+      - name: Install dependencies & build Landing Web
+        if: steps.check.outputs.ready == 'true'
+        working-directory: apps/landing-web
+        run: |
+          npm ci
+          npm run build
+
+      - name: Deploy Landing Web to Firebase Hosting (PROD)
+        if: steps.check.outputs.ready == 'true'
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          channelId: ${{ vars.LANDING_CHANNEL_ID || 'live' }}
+          projectId: ${{ vars.FIREBASE_PROJECT_ID || 'cropycle' }}
+          target: ${{ vars.LANDING_HOSTING_TARGET || '' }}

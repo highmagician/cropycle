@@ -1,0 +1,761 @@
+import { Injectable } from '@angular/core';
+import {
+  CARDS,
+  FESTIVALS,
+  GAME_CONSTANTS,
+  NPCS,
+  QUALITY_MULTIPLIERS,
+  RECIPES,
+  ROAMING_NPC_IDS,
+  SEASONAL_SEEDS_BY_SEASON,
+  SEASONS,
+} from '../constants/game-data.constants';
+import {
+  AssetBreakdown,
+  BroadcastMessage,
+  CardQuality,
+  CraftPayload,
+  GameSaveState,
+  InventoryCard,
+  MarketStockItem,
+  NpcId,
+  PlotSlot,
+  RecipeDefinition,
+  SceneId,
+  SeasonId,
+  TradePayload,
+} from '../models/game-save.models';
+import { GameEngineApi } from './game-engine.api';
+
+@Injectable()
+export class LocalGameEngineService implements GameEngineApi {
+  // =========================================================================
+  // GameEngineApi Implementation (Synchronous Evaluation + Immediate Persist)
+  // =========================================================================
+
+  loadState(saveId: string): Promise<GameSaveState> {
+    const key = this.storageKey(saveId);
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw) {
+        const parsed = JSON.parse(raw) as GameSaveState;
+        if (parsed && parsed.saveId && Array.isArray(parsed.plots)) {
+          return Promise.resolve(parsed);
+        }
+      }
+    } catch {
+      // Fallback to a fresh save state if storage is unavailable or corrupted
+    }
+
+    const fresh = this.createInitialState(saveId);
+    this.persist(fresh);
+    return Promise.resolve(fresh);
+  }
+
+  plantCrop(state: GameSaveState, plotId: string, seedId: string): Promise<GameSaveState> {
+    const next = this.cloneState(state);
+    const plot = next.plots.find((p) => p.id === plotId);
+    const seedDef = CARDS[seedId];
+
+    if (!plot || plot.job || !seedDef || seedDef.subtype !== 'seed') {
+      return Promise.resolve(state);
+    }
+
+    const recipe = RECIPES.find(
+      (r) =>
+        r.stations.includes(plot.stationId) &&
+        r.inputs.length === 1 &&
+        r.inputs[0].cardId === seedId,
+    );
+    if (!recipe) {
+      return Promise.resolve(state);
+    }
+
+    return this.craftItem(state, { plotId, recipeId: recipe.id });
+  }
+
+  harvestPlot(state: GameSaveState, plotId: string): Promise<GameSaveState> {
+    const next = this.cloneState(state);
+    const plot = next.plots.find((p) => p.id === plotId);
+
+    if (!plot || !plot.job || plot.job.remainingWeeks > 0) {
+      return Promise.resolve(state);
+    }
+
+    const { outputId, qty, quality } = plot.job;
+    const outDef = CARDS[outputId];
+    if (!outDef) {
+      return Promise.resolve(state);
+    }
+
+    for (let i = 0; i < qty; i++) {
+      next.inventory.push({
+        uid: this.uid(),
+        cardId: outputId,
+        tier: outDef.tier,
+        quality,
+      });
+    }
+
+    plot.job = null;
+    next.activeBroadcasts = this.buildBroadcasts(
+      next,
+      this.createBroadcast(
+        'grandpa',
+        `เก็บเกี่ยว ${outDef.icon} ${outDef.th} ×${qty} เข้ากระเป๋าเรียบร้อยแล้วนะหลาน!`,
+        'tip',
+        next.week,
+      ),
+    );
+    next.updatedAt = new Date().toISOString();
+
+    this.persist(next);
+    return Promise.resolve(next);
+  }
+
+  craftItem(state: GameSaveState, payload: CraftPayload): Promise<GameSaveState> {
+    const next = this.cloneState(state);
+    const plot = next.plots.find((p) => p.id === payload.plotId);
+    const recipe = RECIPES.find((r) => r.id === payload.recipeId);
+
+    if (!plot || plot.job || !recipe || !recipe.stations.includes(plot.stationId)) {
+      return Promise.resolve(state);
+    }
+
+    const evalResult = this.evaluateRecipe(next, plot, recipe);
+    if (!evalResult.canStart) {
+      return Promise.resolve(state);
+    }
+
+    // Consume required input cards from inventory
+    for (const inp of recipe.inputs) {
+      let remainingToRemove = inp.qty;
+      next.inventory = next.inventory.filter((card) => {
+        if (remainingToRemove > 0 && card.cardId === inp.cardId) {
+          remainingToRemove--;
+          return false;
+        }
+        return true;
+      });
+    }
+
+    plot.job = {
+      recipeId: recipe.id,
+      outputId: recipe.outputCardId,
+      qty: evalResult.qty,
+      remainingWeeks: evalResult.turns,
+      totalWeeks: evalResult.turns,
+      quality: 'normal',
+    };
+
+    const outDef = CARDS[recipe.outputCardId];
+    const stationDef = CARDS[plot.stationId];
+    next.activeBroadcasts = this.buildBroadcasts(
+      next,
+      this.createBroadcast(
+        'grandpa',
+        `วาง ${outDef?.icon ?? ''} ${outDef?.th ?? recipe.outputCardId} ×${evalResult.qty} บน ${stationDef?.th ?? plot.stationId} (⏳ ${evalResult.turns} สัปดาห์)`,
+        'tip',
+        next.week,
+      ),
+    );
+    next.updatedAt = new Date().toISOString();
+
+    this.persist(next);
+    return Promise.resolve(next);
+  }
+
+  executeTrade(state: GameSaveState, payload: TradePayload): Promise<GameSaveState> {
+    if (!payload.buy.length) {
+      return Promise.resolve(state);
+    }
+
+    const next = this.cloneState(state);
+
+    // 1. Calculate player offer Sell Value (enforcing Tier 0 Sell = 0G, Gold = 1G)
+    let offerValue = 0;
+    const uidsToRemove = new Set<string>();
+
+    for (const offer of payload.offer) {
+      if (offer.qty <= 0) continue;
+      const quality: CardQuality = offer.quality ?? 'normal';
+      const matching = next.inventory.filter(
+        (c) => c.cardId === offer.cardId && c.quality === quality && !uidsToRemove.has(c.uid),
+      );
+      if (matching.length < offer.qty) {
+        return Promise.resolve(state); // Insufficient cards in inventory
+      }
+
+      const unitSell = this.getSellValue(next, offer.cardId, quality);
+      offerValue += unitSell * offer.qty;
+      matching.slice(0, offer.qty).forEach((c) => uidsToRemove.add(c.uid));
+    }
+
+    // 2. Calculate market Buy Value (enforcing Buy > Sell for all non-currency goods)
+    let buyCost = 0;
+    for (const item of payload.buy) {
+      if (item.qty <= 0) continue;
+      const def = CARDS[item.cardId];
+      if (!def) return Promise.resolve(state);
+      const actualQty = def.type === 'tool' ? 1 : item.qty;
+      buyCost += this.getBuyValue(next, item.cardId) * actualQty;
+    }
+
+    // 3. Barter rule: Offer Sell Value must be >= Cart Buy Value
+    if (offerValue < buyCost) {
+      return Promise.resolve(state);
+    }
+
+    // 4. Commit trade: remove offered cards and grant purchased items
+    next.inventory = next.inventory.filter((c) => !uidsToRemove.has(c.uid));
+
+    const boughtLabels: string[] = [];
+    for (const item of payload.buy) {
+      if (item.qty <= 0) continue;
+      const def = CARDS[item.cardId];
+      if (!def) continue;
+      const actualQty = def.type === 'tool' ? 1 : item.qty;
+      boughtLabels.push(`${def.icon} ${def.th}${actualQty > 1 ? ` ×${actualQty}` : ''}`);
+
+      for (let i = 0; i < actualQty; i++) {
+        if (def.type === 'station') {
+          next.plots.push({
+            id: this.uid(),
+            stationId: def.id,
+            kind: def.id === 'farm_plot' || def.id === 'greenhouse' ? 'crop' : 'tool_station',
+            job: null,
+          });
+        } else if (def.type === 'tool') {
+          if (!next.tools.includes(def.id)) {
+            next.tools.push(def.id);
+          }
+        } else {
+          next.inventory.push({
+            uid: this.uid(),
+            cardId: def.id,
+            tier: def.tier,
+            quality: 'normal',
+          });
+        }
+      }
+    }
+
+    // Remove newly owned one-time skills from market stock
+    next.marketStock = next.marketStock.filter(
+      (m) => !(CARDS[m.cardId]?.type === 'tool' && next.tools.includes(m.cardId)),
+    );
+
+    next.activeBroadcasts = this.buildBroadcasts(
+      next,
+      this.createBroadcast(
+        'somsri',
+        `แลกเปลี่ยนสำเร็จจ้ะหลาน! ได้รับ ${boughtLabels.join(', ')}`,
+        'tip',
+        next.week,
+      ),
+    );
+    next.updatedAt = new Date().toISOString();
+
+    this.persist(next);
+    return Promise.resolve(next);
+  }
+
+  endWeek(state: GameSaveState): Promise<GameSaveState> {
+    const next = this.cloneState(state);
+
+    // Year-end settlement check at Week 48
+    if (next.week >= GAME_CONSTANTS.MAX_WEEKS) {
+      return Promise.resolve(this.resolveYearEndSettlement(next));
+    }
+
+    // 1. Advance all active plot & station countdown timers
+    let newlyReadyCount = 0;
+    for (const plot of next.plots) {
+      if (plot.job && plot.job.remainingWeeks > 0) {
+        plot.job.remainingWeeks -= 1;
+        if (plot.job.remainingWeeks === 0) {
+          newlyReadyCount++;
+        }
+      }
+    }
+
+    // 2. Advance week & recalculate 12-week seasonal progression
+    next.week += 1;
+    const nextSeason = this.getSeasonByWeek(next.week);
+    const seasonChanged = nextSeason !== next.season;
+    next.season = nextSeason;
+    next.flags.world.foragedThisWeek = false;
+
+    const activeFestival = FESTIVALS[next.week] ?? null;
+    next.flags.world.activeFestivalId = activeFestival ? activeFestival.id : null;
+    next.villageVisitors = this.rollVillageVisitors(next.week);
+
+    // 3. Soft-lock protection from prototype: free Wheat Seed if bag & plots are empty
+    const hasAnyJob = next.plots.some((p) => p.job !== null);
+    let extraNotice: BroadcastMessage | null = null;
+    if (next.inventory.length === 0 && !hasAnyJob) {
+      next.inventory.push({
+        uid: this.uid(),
+        cardId: 'wheat_seed',
+        tier: 0,
+        quality: 'normal',
+      });
+      extraNotice = this.createBroadcast(
+        'somsri',
+        'ป้าเห็นกระเป๋าว่างเปล่า เอา 🌾 เมล็ดข้าวสาลี ไปตั้งตัวฟรี 1 ซองนะหลาน!',
+        'tip',
+        next.week,
+      );
+    }
+
+    // 4. Handle seasonal transition (every 12 weeks)
+    if (seasonChanged) {
+      next.flags.world.lastSeasonNotified = nextSeason;
+      next.marketStock = this.generateMarketStock(nextSeason, next.flags.npcFavor.somsri, next.tools);
+
+      // Mint ♥2 perk: free seasonal seed at the start of every new season
+      if (next.flags.npcFavor.mint >= 2) {
+        const freeSeedBySeason: Record<SeasonId, string> = {
+          spring: 'turnip_seed',
+          summer: 'cotton_seed',
+          autumn: 'pumpkin_seed',
+          winter: 'frostberry_seed',
+        };
+        const bonusSeedId = freeSeedBySeason[nextSeason];
+        next.inventory.push({
+          uid: this.uid(),
+          cardId: bonusSeedId,
+          tier: 0,
+          quality: 'normal',
+        });
+      }
+
+      const seasonDef = SEASONS.find((s) => s.id === nextSeason)!;
+      const assets = this.calculateAssetBreakdown(next);
+      const debt = this.getDebtTarget(next);
+      extraNotice = this.createBroadcast(
+        'kamphon',
+        `เข้าสู่ ${seasonDef.th} แล้ว! ทรัพย์สินฟาร์มตอนนี้ ${assets.total}/${debt}G เร่งมือเข้าล่ะ!`,
+        'alert',
+        next.week,
+      );
+    } else if (activeFestival) {
+      extraNotice = this.createBroadcast(
+        'mint',
+        `สัปดาห์นี้มี ${activeFestival.icon} ${activeFestival.name}! ชาวบ้านออกมารวมตัวกันที่หมู่บ้านครบทุกคนเลยค่ะ`,
+        'festival',
+        next.week,
+      );
+    } else if (newlyReadyCount > 0) {
+      extraNotice = this.createBroadcast(
+        'grandpa',
+        `มีผลผลิตสุกพร้อมเก็บเกี่ยว ${newlyReadyCount} แปลงแล้วนะหลาน! 🧺`,
+        'tip',
+        next.week,
+      );
+    }
+
+    next.activeBroadcasts = this.buildBroadcasts(next, extraNotice);
+    next.updatedAt = new Date().toISOString();
+
+    this.persist(next);
+    return Promise.resolve(next);
+  }
+
+  forageWildHerb(state: GameSaveState): Promise<GameSaveState> {
+    if (state.flags.world.foragedThisWeek) {
+      return Promise.resolve(state);
+    }
+
+    const next = this.cloneState(state);
+    next.flags.world.foragedThisWeek = true;
+
+    const qty = next.flags.oneTimeQuests.unlockedUpgrades.includes('extra_hand') ? 2 : 1;
+    for (let i = 0; i < qty; i++) {
+      next.inventory.push({
+        uid: this.uid(),
+        cardId: 'wild_herb',
+        tier: 1,
+        quality: 'normal',
+      });
+    }
+
+    next.activeBroadcasts = this.buildBroadcasts(
+      next,
+      this.createBroadcast(
+        'grandpa',
+        `เก็บ 🌿 สมุนไพรป่า ×${qty} เข้ากระเป๋าแล้ว! เอาไปแลกเมล็ดพันธุ์ที่ร้านป้าสมศรีได้เลย`,
+        'tip',
+        next.week,
+      ),
+    );
+    next.updatedAt = new Date().toISOString();
+
+    this.persist(next);
+    return Promise.resolve(next);
+  }
+
+  switchScene(state: GameSaveState, scene: SceneId): Promise<GameSaveState> {
+    if (state.activeScene === scene) {
+      return Promise.resolve(state);
+    }
+    const next = this.cloneState(state);
+    next.activeScene = scene;
+    next.updatedAt = new Date().toISOString();
+    this.persist(next);
+    return Promise.resolve(next);
+  }
+
+  // =========================================================================
+  // Pure Evaluation Helpers (Economy, Recipes, Seasonal Progression)
+  // =========================================================================
+
+  getSeasonByWeek(week: number): SeasonId {
+    const idx = Math.min(3, Math.max(0, Math.floor((week - 1) / GAME_CONSTANTS.WEEKS_PER_SEASON)));
+    return SEASONS[idx].id;
+  }
+
+  getDebtTarget(state: GameSaveState): number {
+    const discount =
+      state.flags.npcFavor.kamphon >= GAME_CONSTANTS.CREDITOR_FAVOR_DISCOUNT_HEARTS
+        ? GAME_CONSTANTS.CREDITOR_FAVOR_DISCOUNT_AMOUNT
+        : 0;
+    return GAME_CONSTANTS.BASE_DEBT_TARGET - discount;
+  }
+
+  /**
+   * Card Bartering Sell Value:
+   * - Tier 0 Seeds = 0G (strictly enforced)
+   * - Gold Card = 1G
+   * - Processed Goods gain +1 from Artisan Seal and +1 from Mint ♥4
+   */
+  getSellValue(state: GameSaveState, cardId: string, quality: CardQuality = 'normal'): number {
+    const def = CARDS[cardId];
+    if (!def) return 0;
+    if (def.id === GAME_CONSTANTS.GOLD_CARD_ID) return 1;
+    if (def.tier === 0 || def.subtype === 'seed') return 0;
+
+    let val = def.sellValue;
+    if (def.subtype === 'processed') {
+      if (state.flags.oneTimeQuests.unlockedUpgrades.includes('artisan_seal')) val += 1;
+      if (state.flags.npcFavor.mint >= 4) val += 1;
+    }
+
+    const mult = QUALITY_MULTIPLIERS[quality]?.mult ?? 1;
+    return Math.round(val * mult);
+  }
+
+  /**
+   * Card Bartering Buy Value:
+   * - Enforces Buy > Sell for all non-currency goods
+   * - Gold Card = 1G
+   * - Somsri ♥4 reduces Seed Buy Value by 1 (min 1)
+   * - Tom ♥2 reduces Station Buy Value by 2 (min 2)
+   */
+  getBuyValue(state: GameSaveState, cardId: string): number {
+    const def = CARDS[cardId];
+    if (!def) return 0;
+    if (def.id === GAME_CONSTANTS.GOLD_CARD_ID) return 1;
+
+    let val = def.buyValue;
+    if (def.subtype === 'seed' && state.flags.npcFavor.somsri >= 4) {
+      val = Math.max(1, val - 1);
+    }
+    if (def.type === 'station' && state.flags.npcFavor.tom >= 2) {
+      val = Math.max(2, val - 2);
+    }
+
+    // Guarantee Buy > Sell invariant for all non-currency goods
+    const sellVal = this.getSellValue(state, cardId, 'normal');
+    if (def.type !== 'currency' && val <= sellVal) {
+      val = sellVal + 1;
+    }
+    return val;
+  }
+
+  calculateAssetBreakdown(state: GameSaveState): AssetBreakdown {
+    let stationsValue = 0;
+    let producingValue = 0;
+
+    for (const plot of state.plots) {
+      stationsValue += CARDS[plot.stationId]?.assetValue ?? 0;
+      if (plot.job) {
+        producingValue +=
+          this.getSellValue(state, plot.job.outputId, plot.job.quality) * plot.job.qty;
+      }
+    }
+
+    const toolsValue = state.tools.reduce((sum, tid) => sum + (CARDS[tid]?.assetValue ?? 0), 0);
+
+    let goldValue = 0;
+    let goodsValue = producingValue;
+    for (const card of state.inventory) {
+      if (card.cardId === GAME_CONSTANTS.GOLD_CARD_ID) {
+        goldValue += 1;
+      } else {
+        goodsValue += this.getSellValue(state, card.cardId, card.quality);
+      }
+    }
+
+    return {
+      stationsValue,
+      toolsValue,
+      goodsValue,
+      goldValue,
+      total: stationsValue + toolsValue + goodsValue + goldValue,
+    };
+  }
+
+  evaluateRecipe(state: GameSaveState, plot: PlotSlot, recipe: RecipeDefinition) {
+    const season = state.season;
+    const hasTool = state.tools.includes(recipe.reqTool);
+    const isWinterBlocked =
+      season === 'winter' &&
+      plot.stationId === 'farm_plot' &&
+      !recipe.winterHardy &&
+      !state.flags.oneTimeQuests.unlockedUpgrades.includes('winter_glass');
+
+    const hasAllInputs = recipe.inputs.every(
+      (inp) => state.inventory.filter((c) => c.cardId === inp.cardId).length >= inp.qty,
+    );
+
+    let turns = recipe.turns;
+    if (plot.stationId === 'greenhouse') {
+      turns = Math.max(1, turns - 1);
+    }
+    if (
+      plot.kind === 'crop' &&
+      state.flags.oneTimeQuests.unlockedUpgrades.includes('quick_hoe')
+    ) {
+      turns = Math.max(1, turns - 1);
+    }
+    if (recipe.favSeasons?.includes(season) && (season === 'spring' || season === 'summer')) {
+      turns = Math.max(1, turns - 1);
+    }
+
+    let qty = recipe.qty;
+    if (plot.kind === 'crop') {
+      if (state.tools.includes('soil_lore')) qty += 1;
+      if (season === 'autumn' && recipe.favSeasons?.includes('autumn')) qty += 1;
+    }
+
+    return {
+      canStart: !plot.job && hasTool && hasAllInputs && !isWinterBlocked,
+      hasTool,
+      hasAllInputs,
+      isWinterBlocked,
+      turns,
+      qty,
+    };
+  }
+
+  // =========================================================================
+  // Internal State Initialization & Persistence
+  // =========================================================================
+
+  private createInitialState(saveId: string): GameSaveState {
+    const initialTools = ['hoe'];
+    const initialPlots: PlotSlot[] = [
+      { id: 'plot-1', stationId: 'farm_plot', kind: 'crop', job: null },
+      { id: 'plot-2', stationId: 'farm_plot', kind: 'crop', job: null },
+      { id: 'station-mill-1', stationId: 'mill', kind: 'tool_station', job: null },
+    ];
+
+    const initialInventory: InventoryCard[] = [
+      { uid: this.uid(), cardId: 'gold_coin', tier: 1, quality: 'normal' },
+      { uid: this.uid(), cardId: 'gold_coin', tier: 1, quality: 'normal' },
+      { uid: this.uid(), cardId: 'wheat_seed', tier: 0, quality: 'normal' },
+      { uid: this.uid(), cardId: 'turnip_seed', tier: 0, quality: 'normal' },
+    ];
+
+    const baseState: GameSaveState = {
+      saveId,
+      year: 1,
+      season: 'spring',
+      week: 1,
+      inventory: initialInventory,
+      plots: initialPlots,
+      tools: initialTools,
+      marketStock: this.generateMarketStock('spring', 0, initialTools),
+      villageVisitors: this.rollVillageVisitors(1),
+      shortQuests: {},
+      flags: {
+        world: {
+          foragedThisWeek: false,
+          lastSeasonNotified: 'spring',
+          activeFestivalId: null,
+          tutorialStep: 0,
+          tutorialDone: false,
+          seenIntro: false,
+        },
+        npcFavor: {
+          kamphon: 0,
+          somsri: 0,
+          tom: 0,
+          mint: 0,
+        },
+        oneTimeQuests: {
+          questChainProgress: {},
+          completedShortQuestIds: [],
+          unlockedUpgrades: [],
+          unlockedDecks: ['classic'],
+          selectedDeck: 'classic',
+          legacyPoints: 0,
+          victories: 0,
+          bestAssetValue: 0,
+        },
+      },
+      activeBroadcasts: [],
+      activeScene: 'farm',
+      phase: 'playing',
+      settlementReport: null,
+      updatedAt: new Date().toISOString(),
+      version: GAME_CONSTANTS.SAVE_VERSION,
+    };
+
+    baseState.activeBroadcasts = this.buildBroadcasts(
+      baseState,
+      this.createBroadcast(
+        'grandpa',
+        '“ค่อยๆ ทำไปนะหลาน... ลองแตะแปลงปลูกเพื่อลงเมล็ดพันธุ์ หรือเก็บสมุนไพรริมป่าไปแลกของที่หมู่บ้านดูสิ!”',
+        'whisper',
+        1,
+      ),
+    );
+
+    return baseState;
+  }
+
+  private resolveYearEndSettlement(next: GameSaveState): GameSaveState {
+    const assets = this.calculateAssetBreakdown(next);
+    const debtTarget = this.getDebtTarget(next);
+    const paidOff = assets.total >= debtTarget;
+    const legacyEarned = paidOff
+      ? Math.max(15, Math.round((assets.total - debtTarget) * 0.5) + 15)
+      : Math.max(6, Math.round(assets.total * 0.25));
+
+    next.flags.oneTimeQuests.legacyPoints += legacyEarned;
+    if (assets.total > next.flags.oneTimeQuests.bestAssetValue) {
+      next.flags.oneTimeQuests.bestAssetValue = assets.total;
+    }
+    if (paidOff) {
+      next.flags.oneTimeQuests.victories += 1;
+    }
+
+    next.phase = 'settlement';
+    next.settlementReport = { assets, debtTarget, paidOff, legacyEarned };
+    next.activeBroadcasts = [
+      this.createBroadcast(
+        'kamphon',
+        paidOff
+          ? `“ไม่เลวเลยหลาน! ทรัพย์สินครบ ${assets.total}/${debtTarget}G ข้ายกหนี้ให้ทั้งหมด!”`
+          : `“ครบ 48 สัปดาห์แล้ว ทรัพย์สินมี ${assets.total}/${debtTarget}G เก็บแต้ม Legacy +${legacyEarned} ไว้สู้ปีหน้าละกัน!”`,
+        'alert',
+        next.week,
+      ),
+    ];
+    next.updatedAt = new Date().toISOString();
+
+    this.persist(next);
+    return next;
+  }
+
+  private generateMarketStock(
+    season: SeasonId,
+    somsriFavor: number,
+    ownedTools: string[],
+  ): MarketStockItem[] {
+    const stock: MarketStockItem[] = [];
+    const seeds = [...SEASONAL_SEEDS_BY_SEASON[season]];
+    if (somsriFavor >= 2 && !seeds.includes('frostberry_seed')) {
+      seeds.push('frostberry_seed');
+    }
+
+    seeds.forEach((cardId) => stock.push({ cardId, stockTag: 'เมล็ด' }));
+    ['farm_plot', 'mill', 'loom', 'greenhouse', 'juice_extractor', 'baking_station', 'spa_kit'].forEach(
+      (cardId) => stock.push({ cardId, stockTag: 'พื้นที่/เครื่อง' }),
+    );
+    ['milling', 'weaving', 'soil_lore', 'frost_craft'].forEach((cardId) => {
+      if (!ownedTools.includes(cardId)) {
+        stock.push({ cardId, stockTag: 'ทักษะ' });
+      }
+    });
+
+    return stock;
+  }
+
+  private rollVillageVisitors(week: number): Array<Exclude<NpcId, 'grandpa' | 'somsri'>> {
+    if (FESTIVALS[week]) {
+      return [...ROAMING_NPC_IDS];
+    }
+    const pool = [...ROAMING_NPC_IDS];
+    // Deterministic-friendly rotation ensuring Kamphon visits at season starts & year end
+    const count = (week % 3) + 1;
+    const chosen = pool.slice(0, count);
+    if (
+      (week === 1 || week === 13 || week === 25 || week === 37 || week === GAME_CONSTANTS.MAX_WEEKS) &&
+      !chosen.includes('kamphon')
+    ) {
+      chosen[0] = 'kamphon';
+    }
+    return chosen;
+  }
+
+  private buildBroadcasts(
+    state: GameSaveState,
+    primary?: BroadcastMessage | null,
+  ): BroadcastMessage[] {
+    const list: BroadcastMessage[] = [];
+    if (primary) {
+      list.push(primary);
+    } else {
+      const seasonDef = SEASONS.find((s) => s.id === state.season)!;
+      const grandpaQuotes = NPCS.grandpa.dialogues;
+      list.push(
+        this.createBroadcast(
+          'grandpa',
+          grandpaQuotes[(state.week - 1) % grandpaQuotes.length] ?? seasonDef.desc,
+          'whisper',
+          state.week,
+        ),
+      );
+    }
+    return list.slice(0, 2);
+  }
+
+  private createBroadcast(
+    speakerId: NpcId,
+    text: string,
+    tone: BroadcastMessage['tone'],
+    week: number,
+  ): BroadcastMessage {
+    return {
+      id: this.uid(),
+      speakerId,
+      speakerName: NPCS[speakerId]?.name ?? speakerId,
+      text,
+      tone,
+      createdAtWeek: week,
+    };
+  }
+
+  private storageKey(saveId: string): string {
+    return `${GAME_CONSTANTS.STORAGE_PREFIX}${saveId}`;
+  }
+
+  private persist(state: GameSaveState): void {
+    try {
+      localStorage.setItem(this.storageKey(state.saveId), JSON.stringify(state));
+    } catch {
+      // Ignore storage quota / private-mode errors gracefully
+    }
+  }
+
+  private cloneState(state: GameSaveState): GameSaveState {
+    return structuredClone(state);
+  }
+
+  private uid(): string {
+    return Math.random().toString(36).slice(2, 9);
+  }
+}

@@ -1,0 +1,99 @@
+<section class="diorama-viewport relative w-full h-full overflow-hidden select-none">
+  <!-- Layer 1: Seasonal Sky Backdrop (with graceful gradient fallback) -->
+  <div
+    class="diorama-layer sky-layer absolute inset-0 bg-cover bg-top"
+    [style.backgroundImage]="'url(' + skyBgUrl() + ')'"
+  ></div>
+
+  <!-- Layer 2: Main Cottage / Village Diorama Artwork with subtle Tilt-Shift depth -->
+  <div
+    class="diorama-layer scene-layer absolute inset-0 bg-cover bg-center"
+    [style.backgroundImage]="'url(' + sceneBgUrl() + ')'"
+  ></div>
+
+  <!-- Layer 3: Subtle Tilt-Shift Soft Edge Blur + Seasonal Atmosphere -->
+  <div class="tilt-shift-vignette absolute inset-0 pointer-events-none" [ngClass]="'tint-' + season()"></div>
+
+  <!-- Layer 4: Festival Lanterns (Village Scene) -->
+  @if (scene() === 'village' && activeFestival(); as fest) {
+    <div class="absolute inset-x-0 top-14 flex justify-between px-6 pointer-events-none z-10 text-2xl">
+      <span class="festival-lantern" style="animation-delay: 0s">{{ fest.lantern }}</span>
+      <span class="festival-lantern" style="animation-delay: -1.1s">{{ fest.lantern }}</span>
+      <span class="festival-lantern" style="animation-delay: -2.2s">{{ fest.lantern }}</span>
+    </div>
+  }
+
+  <!-- Layer 5: Interactive Miniature Chibi Stage -->
+  <div class="mini-stage relative w-full h-full z-20">
+    @if (scene() === 'farm') {
+      <!-- Strolling Grandpa Figurine -->
+      <button
+        type="button"
+        class="mini-figurine stroll-grandpa"
+        title="ฟังคำแนะนำจากคุณปู่"
+        (click)="npcSelect.emit('grandpa')"
+      >
+        <div class="mini-doll bob-walk">
+          <div class="relative flex items-end justify-center">
+            <img [src]="grandpaChibi" alt="คุณปู่" class="mini-chibi" />
+            <span class="font-ui absolute -top-1.5 -right-1.5 text-[11px] px-1 rounded-full bg-amber-300 text-ink border border-wood-mid shadow">
+              💬
+            </span>
+          </div>
+          <div class="mini-shadow"></div>
+        </div>
+        <span class="mini-label font-ui">คุณปู่</span>
+      </button>
+
+      <!-- Player Avatar -->
+      <div class="mini-figurine player-avatar" style="left: 72%; bottom: 10%;">
+        <div class="mini-doll bob-idle">
+          <img [src]="playerChibi" alt="คุณ" class="mini-chibi" />
+          <div class="mini-shadow"></div>
+        </div>
+        <span class="mini-label player-label font-ui">คุณ</span>
+      </div>
+    } @else {
+      <!-- Village Shopkeeper: Auntie Somsri -->
+      <button
+        type="button"
+        class="mini-figurine"
+        style="right: 10%; bottom: 38%;"
+        title="เปิดร้านแลกเปลี่ยนป้าสมศรี"
+        (click)="shopSelect.emit()"
+      >
+        <div class="mini-doll bob-idle">
+          <img [src]="somsriChibi" alt="ป้าสมศรี" class="mini-chibi" />
+          <div class="mini-shadow"></div>
+        </div>
+        <span class="mini-label font-ui">🏪 ป้าสมศรี</span>
+      </button>
+
+      <!-- Roaming Village Visitors -->
+      @for (npcId of visitors(); track npcId; let idx = $index) {
+        <button
+          type="button"
+          class="mini-figurine"
+          [ngClass]="'stroll-' + (idx % 3)"
+          [title]="'คุยกับ ' + getNpcName(npcId)"
+          (click)="npcSelect.emit(npcId)"
+        >
+          <div class="mini-doll bob-walk">
+            <img [src]="getNpcChibi(npcId)" [alt]="getNpcName(npcId)" class="mini-chibi" />
+            <div class="mini-shadow"></div>
+          </div>
+          <span class="mini-label font-ui">💬 {{ getNpcName(npcId) }}</span>
+        </button>
+      }
+
+      <!-- Player Avatar in Village -->
+      <div class="mini-figurine player-avatar" style="left: 44%; bottom: 6%;">
+        <div class="mini-doll bob-idle">
+          <img [src]="playerChibi" alt="คุณ" class="mini-chibi" />
+          <div class="mini-shadow"></div>
+        </div>
+        <span class="mini-label player-label font-ui">คุณ</span>
+      </div>
+    }
+  </div>
+</section>

@@ -1,0 +1,93 @@
+<section class="font-ui px-3 pt-2 pb-4">
+  <div class="grid grid-cols-2 gap-x-3 gap-y-4 items-end">
+    @for (plot of plots(); track plot.id) {
+      @let unlocked = hasRequiredTool(plot.stationId);
+      @let ready = isReady(plot);
+
+      <div
+        class="ground-station flex flex-col items-center cursor-pointer select-none"
+        [class.ground-station-ready]="ready"
+        (click)="onCardClick(plot)"
+      >
+        <!-- Station / Plot PNG Sprite + Crop / Timer Overlay -->
+        <div class="ground-station-art relative w-full flex items-end justify-center min-h-[112px]">
+          <img
+            [src]="getStationSpriteUrl(plot.stationId)"
+            [alt]="getStationName(plot.stationId)"
+            class="ground-station-img"
+            [class.opacity-65]="!unlocked"
+            [class.grayscale]="!unlocked"
+          />
+
+          @if (plot.job; as job) {
+            @if (plot.kind === 'crop') {
+              <div class="ground-crops absolute pointer-events-none">
+                @for (slot of cropGridPreview; track slot) {
+                  <span class="text-xl leading-none drop-shadow-[0_3px_3px_rgba(24,12,4,0.7)]">
+                    {{ getOutputIcon(job.outputId) }}
+                  </span>
+                }
+              </div>
+            } @else {
+              <div class="station-output-badge absolute top-2 right-2 px-2 py-0.5 rounded-full flex items-center gap-1 text-xs font-extrabold pointer-events-none">
+                <span class="text-base leading-none">{{ getOutputIcon(job.outputId) }}</span>
+                <span>×{{ job.qty }}</span>
+              </div>
+            }
+
+            <!-- Turn Timer Badge (e.g., 1w) -->
+            @if (!ready) {
+              <span class="timer-pill absolute top-1.5 left-1.5 px-2 py-0.5 rounded-full text-[11px] font-extrabold pointer-events-none">
+                ⏳ {{ job.remainingWeeks }}w
+              </span>
+            }
+          } @else if (!unlocked) {
+            <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+              <span class="lock-pill px-2.5 py-1 rounded-full text-[11px] font-bold">
+                🔒 ต้องมี {{ getRequiredToolName(plot.stationId) }}
+              </span>
+            </div>
+          }
+        </div>
+
+        <!-- Wooden Plaque Label (Noto Sans Thai) -->
+        @if (plot.job; as job) {
+          @if (ready) {
+            <div class="ground-plaque flex items-center justify-center gap-1.5">
+              <span class="text-xs font-extrabold truncate">
+                {{ getOutputName(job.outputId) }} ×{{ job.qty }}
+              </span>
+              <button
+                type="button"
+                class="harvest-btn px-2 py-0.5 rounded-full text-xs font-bold shrink-0 cursor-pointer"
+                (click)="onHarvestButtonClick($event, plot.id)"
+              >
+                🧺 เก็บ!
+              </button>
+            </div>
+          } @else {
+            <div class="ground-plaque text-center">
+              <div class="text-xs font-extrabold leading-tight truncate">
+                {{ plot.kind === 'crop' ? getOutputName(job.outputId) + ' · ' + job.remainingWeeks + 'w' : getStationName(plot.stationId) }}
+              </div>
+              @if (plot.kind !== 'crop') {
+                <div class="text-[11px] font-semibold text-ink-muted leading-tight truncate">
+                  {{ getOutputName(job.outputId) }} ×{{ job.qty }} · {{ job.remainingWeeks }}w
+                </div>
+              }
+            </div>
+          }
+        } @else {
+          <div class="ground-plaque text-center">
+            <div class="text-xs font-extrabold leading-tight truncate">
+              {{ getStationName(plot.stationId) }}
+            </div>
+            <div class="text-[11px] font-semibold text-ink-muted leading-tight truncate">
+              {{ unlocked ? (plot.kind === 'crop' ? 'แตะเพื่อลงเมล็ด' : 'แตะเพื่อแปรรูป') : '🔒 ' + getRequiredToolName(plot.stationId) }}
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</section>

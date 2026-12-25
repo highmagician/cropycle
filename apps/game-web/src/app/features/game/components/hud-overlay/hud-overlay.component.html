@@ -1,0 +1,63 @@
+<header class="hud-header font-ui px-3 pt-3 pb-1 flex items-start justify-between gap-2 relative z-30 pointer-events-none">
+  <!-- Top-Left: Stacked Wooden Status Pills -->
+  <div class="flex-1 min-w-0 flex flex-col gap-1.5 pointer-events-auto">
+    <!-- Row 1: Year / Season / Week -->
+    <div class="wood-pill rounded-xl px-2.5 py-1 flex items-center justify-between gap-2 text-xs font-bold">
+      <span class="flex items-center gap-1.5 truncate">
+        <span aria-hidden="true">{{ season().icon }}</span>
+        <span class="truncate">ปี {{ year() }} / {{ season().th }} / สัปดาห์ {{ week() }}</span>
+      </span>
+      <span class="text-wood-gold shrink-0 tabular-nums">🪙 {{ goldCount() }}G</span>
+    </div>
+
+    <!-- Row 2: Debt / Festival Indicator + Bag Count -->
+    <div class="wood-pill rounded-xl px-2.5 py-1 flex items-center justify-between gap-2 text-xs font-semibold">
+      <span class="truncate">📅 {{ countdownText() }}</span>
+      <div class="flex items-center gap-2 shrink-0 tabular-nums">
+        <span class="text-[#ffd89b]" title="ทรัพย์สินรวม / เป้าหมายหนี้คุณปู่">
+          ⚖️ {{ assets().total }}/{{ debtTarget() }}G
+        </span>
+        <span class="text-wood-gold" title="จำนวนการ์ดในกระเป๋า">
+          🎒 {{ bagCount() }}
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top-Right: Quick Menu + Village Scene Switcher -->
+  <div class="w-[104px] shrink-0 flex flex-col gap-1.5 pointer-events-auto">
+    <div class="wood-panel rounded-2xl p-1.5 text-center space-y-1">
+      <div class="text-[11px] font-bold tracking-wide text-[#fff3dc]">เมนูหลัก</div>
+      <div class="flex items-center justify-center gap-1.5">
+        <button
+          type="button"
+          class="quick-btn w-8 h-8 rounded-xl flex items-center justify-center text-base cursor-pointer"
+          title="ตั้งค่าและบันทึกเกม"
+          aria-label="ตั้งค่า"
+          (click)="settingsClick.emit()"
+        >
+          ⚙️
+        </button>
+        <button
+          type="button"
+          class="quick-btn w-8 h-8 rounded-xl flex items-center justify-center text-base cursor-pointer"
+          title="สมุดบันทึกคุณปู่และสูตรผลิต"
+          aria-label="สมุดบันทึกคุณปู่"
+          (click)="journalClick.emit()"
+        >
+          📖
+        </button>
+      </div>
+    </div>
+
+    <button
+      type="button"
+      class="scene-switch-btn w-full wood-panel wood-panel-gold rounded-2xl p-1.5 text-center cursor-pointer"
+      (click)="onToggleScene()"
+    >
+      <div class="text-[11px] font-bold text-[#ffebb8] truncate">{{ nextSceneLabel() }}</div>
+      <div class="text-2xl leading-tight my-0.5">{{ nextSceneIcon() }}</div>
+      <div class="text-[11px] font-semibold text-[#f5d59c]">◀ เปลี่ยนฉาก</div>
+    </button>
+  </div>
+</header>
