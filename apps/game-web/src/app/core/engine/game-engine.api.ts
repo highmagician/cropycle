@@ -21,6 +21,8 @@ export interface GameEngineApi {
   endWeek(state: GameSaveState): Promise<GameSaveState>;
   forageWildHerb(state: GameSaveState): Promise<GameSaveState>;
   switchScene(state: GameSaveState, scene: SceneId): Promise<GameSaveState>;
+  skipTutorial(state: GameSaveState): Promise<GameSaveState>;
+  restartTutorial(state: GameSaveState): Promise<GameSaveState>;
 }
 
 export const GAME_ENGINE_API = new InjectionToken<GameEngineApi>('GAME_ENGINE_API');

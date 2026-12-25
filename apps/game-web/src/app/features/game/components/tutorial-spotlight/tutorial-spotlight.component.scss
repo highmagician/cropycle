@@ -1,0 +1,95 @@
+@keyframes tutPulse {
+  0%, 100% {
+    box-shadow:
+      0 0 0 3px rgba(245, 201, 105, 0.45),
+      0 0 20px rgba(245, 201, 105, 0.9);
+  }
+  50% {
+    box-shadow:
+      0 0 0 7px rgba(245, 201, 105, 0.2),
+      0 0 28px rgba(255, 224, 138, 1);
+  }
+}
+
+@keyframes tutPointerBounce {
+  0%, 100% {
+    transform: translate(-50%, 0);
+  }
+  50% {
+    transform: translate(-50%, -6px);
+  }
+}
+
+@keyframes tutCardIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+.tut-backdrop-panel {
+  position: fixed;
+  z-index: 65;
+  background: rgba(18, 10, 4, 0.62);
+  backdrop-filter: blur(2.5px);
+  -webkit-backdrop-filter: blur(2.5px);
+  pointer-events: auto;
+  transition: top 0.18s ease, left 0.18s ease, width 0.18s ease, height 0.18s ease;
+}
+
+.tut-spotlight-ring {
+  position: fixed;
+  z-index: 66;
+  pointer-events: none;
+  border-radius: 16px;
+  border: 2.5px solid #ffe49e;
+  animation: tutPulse 1.45s ease-in-out infinite;
+  transition: top 0.18s ease, left 0.18s ease, width 0.18s ease, height 0.18s ease;
+}
+
+.tut-pointer {
+  position: fixed;
+  z-index: 67;
+  pointer-events: none;
+  font-size: 24px;
+  line-height: 1;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.75));
+  animation: tutPointerBounce 0.95s ease-in-out infinite;
+}
+
+.tut-story-card {
+  position: fixed;
+  z-index: 68;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(410px, calc(100vw - 24px));
+  pointer-events: auto;
+  animation: tutCardIn 0.22s ease-out both;
+}
+
+.wood-panel {
+  background: linear-gradient(180deg, #754a2b 0%, #52321b 100%);
+  border: 2.5px solid #a97648;
+  color: #fff6e5;
+}
+
+.wood-panel-gold {
+  border-color: #f4c864;
+  box-shadow:
+    0 0 14px rgba(244, 200, 100, 0.48),
+    inset 0 1.5px 0 rgba(255, 244, 210, 0.5),
+    inset 0 -3px 0 rgba(28, 14, 4, 0.6),
+    0 8px 20px rgba(18, 9, 2, 0.65);
+}
+
+.parchment-card {
+  background: linear-gradient(180deg, #fdf7ea 0%, #f1e3c6 100%);
+  border: 2px solid #c6a172;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 4px 10px rgba(32, 18, 8, 0.35);
+}

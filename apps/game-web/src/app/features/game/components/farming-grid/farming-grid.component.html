@@ -7,6 +7,7 @@
       <div
         class="ground-station flex flex-col items-center cursor-pointer select-none"
         [class.ground-station-ready]="ready"
+        [attr.data-station-empty]="!plot.job && plot.stationId === 'farm_plot' ? '1' : '0'"
         (click)="onCardClick(plot)"
       >
         <!-- Station / Plot PNG Sprite + Crop / Timer Overlay -->
@@ -59,6 +60,7 @@
               </span>
               <button
                 type="button"
+                [attr.data-collect]="plot.id"
                 class="harvest-btn px-2 py-0.5 rounded-full text-xs font-bold shrink-0 cursor-pointer"
                 (click)="onHarvestButtonClick($event, plot.id)"
               >

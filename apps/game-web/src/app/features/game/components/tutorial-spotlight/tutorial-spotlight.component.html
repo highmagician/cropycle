@@ -1,0 +1,99 @@
+@if (activeSpec(); as spec) {
+  @if (spotlightRect(); as rect) {
+    <!-- 4-Panel Dark Backdrop Mask (leaves spotlight hole interactive) -->
+    <div
+      class="tut-backdrop-panel"
+      [style.top.px]="0"
+      [style.left.px]="0"
+      [style.width.px]="rect.vw"
+      [style.height.px]="rect.top"
+    ></div>
+    <div
+      class="tut-backdrop-panel"
+      [style.top.px]="rect.bottom"
+      [style.left.px]="0"
+      [style.width.px]="rect.vw"
+      [style.height.px]="rect.vh - rect.bottom"
+    ></div>
+    <div
+      class="tut-backdrop-panel"
+      [style.top.px]="rect.top"
+      [style.left.px]="0"
+      [style.width.px]="rect.left"
+      [style.height.px]="rect.height"
+    ></div>
+    <div
+      class="tut-backdrop-panel"
+      [style.top.px]="rect.top"
+      [style.left.px]="rect.right"
+      [style.width.px]="rect.vw - rect.right"
+      [style.height.px]="rect.height"
+    ></div>
+
+    <!-- Pulsing Golden Spotlight Ring -->
+    <div
+      class="tut-spotlight-ring"
+      [style.top.px]="rect.top"
+      [style.left.px]="rect.left"
+      [style.width.px]="rect.width"
+      [style.height.px]="rect.height"
+    ></div>
+
+    <!-- Bouncing Finger Pointer -->
+    <div
+      class="tut-pointer"
+      [style.left.px]="rect.pointerLeft"
+      [style.top.px]="rect.pointerTop"
+    >
+      {{ rect.pointerEmoji }}
+    </div>
+
+    <!-- NPC Story Card (Wood Panel + Mali Dialogue) -->
+    <div
+      class="tut-story-card wood-panel wood-panel-gold rounded-3xl p-3 space-y-2.5 shadow-2xl"
+      [style.top]="rect.cardTop"
+      [style.bottom]="rect.cardBottom"
+    >
+      <div class="flex items-center justify-between gap-2 font-ui">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-12 h-12 rounded-2xl border-2 border-[#f5c969] overflow-hidden parchment-card shrink-0 shadow-md">
+            <img
+              [src]="getPortrait(spec.npcId)"
+              [alt]="spec.npcName"
+              class="w-full h-full object-cover object-top"
+            />
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span class="font-bold text-sm text-[#fff3dc] truncate">{{ spec.npcName }}</span>
+              <span class="px-2 py-0.5 rounded-full bg-black/35 border border-[#f5c969]/50 text-[11px] font-mono font-bold text-[#f7d98b] shrink-0">
+                {{ spec.stepNum }}/{{ spec.totalSteps }}
+              </span>
+            </div>
+            <div class="text-[11px] text-[#f5d59c] font-semibold truncate">
+              ✨ {{ spec.hint }}
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="px-2.5 py-1 rounded-xl bg-black/40 border border-[#a97648]/70 text-[#f3dec0] text-xs font-bold cursor-pointer hover:bg-black/60 shrink-0"
+          (click)="skipClick.emit()"
+        >
+          ข้าม
+        </button>
+      </div>
+
+      <div class="parchment-card font-dialogue rounded-2xl px-3 py-2.5 text-xs sm:text-sm leading-relaxed text-[#382213] font-semibold">
+        @for (part of spec.storyParts; track $index) {
+          @if (part.highlight) {
+            <span class="text-[#7c2d12] font-extrabold">{{ part.text }}</span>
+          } @else {
+            <span>{{ part.text }}</span>
+          }
+        }
+      </div>
+    </div>
+  }
+}

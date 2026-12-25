@@ -24,6 +24,7 @@
 
       <button
         type="button"
+        data-action="forage"
         class="dock-btn px-2.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1"
         [ngClass]="canForage() ? 'dock-btn-wood cursor-pointer' : 'dock-btn-disabled cursor-not-allowed'"
         [disabled]="!canForage() || isBusy()"
@@ -38,6 +39,7 @@
     <!-- Primary Turn Progression Action: End Week -->
     <button
       type="button"
+      data-action="end-turn"
       class="dock-btn dock-btn-green px-4 py-2 rounded-xl text-xs sm:text-sm font-bold cursor-pointer shrink-0"
       [disabled]="isBusy()"
       (click)="endWeekClick.emit()"

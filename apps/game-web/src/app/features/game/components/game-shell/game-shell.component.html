@@ -58,6 +58,7 @@
           <section class="font-ui px-3 pt-2 pb-4 space-y-3">
             <button
               type="button"
+              data-action="open-market"
               class="village-stall-card w-full rounded-2xl p-3 flex items-center justify-between gap-3 text-left cursor-pointer"
               (click)="onOpenDrawer('market')"
             >
@@ -105,14 +106,14 @@
       (endWeekClick)="onEndWeek()"
     />
 
-    <!-- Lightweight Action Drawer (Plot Planting/Crafting, Bag, Market, Quests) -->
+    <!-- Lightweight Action Drawer (Plot Planting/Crafting, Bag, Barter Market, Quests) -->
     @if (activeDrawer() !== 'none') {
       <div
         class="fixed inset-0 z-50 bg-black/60 flex items-end justify-center p-2"
         (click)="closeDrawer()"
       >
         <div
-          class="drawer-sheet font-ui w-full max-w-[460px] max-h-[75dvh] rounded-3xl p-4 overflow-y-auto space-y-3"
+          class="drawer-sheet font-ui w-full max-w-[460px] max-h-[82dvh] rounded-3xl p-4 overflow-y-auto space-y-3"
           (click)="$event.stopPropagation()"
         >
           <div class="flex items-center justify-between border-b border-wood-rim/40 pb-2">
@@ -120,8 +121,8 @@
               @switch (activeDrawer()) {
                 @case ('plot') { 🌱 เลือกเมล็ดหรือสูตรผลิต }
                 @case ('bag') { 🎒 กระเป๋าการ์ด ({{ store.bagCount() }}) }
-                @case ('market') { 🏪 ตลาดแลกเปลี่ยนประจำฤดู }
-                @case ('quests') { 📜 สมุดบันทึกและสถานะฟาร์ม }
+                @case ('market') { 🏪 ร้านแลกเปลี่ยนหมู่บ้าน (Barter Shop) }
+                @case ('quests') { 📜 สมุดบันทึกและตั้งค่า }
               }
             </h2>
             <button
@@ -139,7 +140,8 @@
                 @for (seed of store.availableSeeds(); track seed.key) {
                   <button
                     type="button"
-                    class="w-full rounded-xl p-2.5 bg-white/80 border border-wood-rim/60 flex items-center justify-between text-left cursor-pointer hover:bg-amber-50"
+                    [attr.data-modal-recipe]="getSeedRecipeId(seed.cardId)"
+                    class="w-full rounded-xl p-2.5 bg-white/85 border border-wood-rim/60 flex items-center justify-between text-left cursor-pointer hover:bg-amber-50"
                     (click)="onPlantSeed(seed.cardId)"
                   >
                     <span class="text-xs font-bold text-ink">
@@ -158,7 +160,8 @@
                 @for (recipe of store.getRecipesForStation(plot.stationId); track recipe.id) {
                   <button
                     type="button"
-                    class="w-full rounded-xl p-2.5 bg-white/80 border border-wood-rim/60 flex items-center justify-between text-left cursor-pointer hover:bg-amber-50"
+                    [attr.data-modal-recipe]="recipe.id"
+                    class="w-full rounded-xl p-2.5 bg-white/85 border border-wood-rim/60 flex items-center justify-between text-left cursor-pointer hover:bg-amber-50"
                     (click)="onCraftRecipe(recipe.id)"
                   >
                     <span class="text-xs font-bold text-ink">
@@ -174,7 +177,7 @@
           @if (activeDrawer() === 'bag') {
             <div class="grid grid-cols-2 gap-2">
               @for (stack of store.inventoryStacks(); track stack.key) {
-                <div class="rounded-xl p-2.5 bg-white/80 border border-wood-rim/60 text-xs">
+                <div class="rounded-xl p-2.5 bg-white/85 border border-wood-rim/60 text-xs">
                   <div class="font-bold text-ink">
                     {{ getCard(stack.cardId).icon }} {{ getCard(stack.cardId).th }} ×{{ stack.count }}
                   </div>
@@ -189,46 +192,129 @@
           }
 
           @if (activeDrawer() === 'market') {
-            <div class="space-y-2">
-              <div class="text-xs font-bold text-ink-muted">
-                เหรียญทองพร้อมใช้: 🪙 {{ store.goldCount() }}G
+            <div id="market-modal-scroll" class="space-y-3">
+              <!-- Barter Summary Bar -->
+              <div class="rounded-2xl p-2.5 bg-[#52321b] text-[#fff6e5] flex items-center justify-between gap-2 text-xs font-bold">
+                <div>
+                  <span>วางแลก: <strong class="text-wood-gold">{{ offerSum() }}G</strong></span>
+                  <span class="mx-1.5 opacity-60">|</span>
+                  <span>ตะกร้า: <strong class="text-[#9ee6a8]">{{ cartSum() }}G</strong></span>
+                </div>
+                <button
+                  id="modal-confirm-trade"
+                  type="button"
+                  class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold disabled:opacity-40 cursor-pointer shrink-0"
+                  [disabled]="!canConfirmTrade()"
+                  (click)="onConfirmBarterTrade()"
+                >
+                  🤝 แลกเปลี่ยน
+                </button>
               </div>
-              @for (item of store.marketStock(); track item.cardId) {
-                @let def = getCard(item.cardId);
-                <div class="rounded-xl p-2.5 bg-white/80 border border-wood-rim/60 flex items-center justify-between gap-2 text-xs">
-                  <div class="min-w-0">
-                    <div class="font-bold text-ink truncate">
-                      {{ def.icon }} {{ def.th }}
+
+              <!-- Section 1: Player's Tradeable Cards (Sell / Offer) -->
+              <div class="space-y-1.5">
+                <div class="text-xs font-extrabold text-ink">1. ของในกระเป๋าที่วางแลกได้</div>
+                @for (stack of tradeableStacks(); track stack.key) {
+                  @let chosen = getOfferQty(stack.key);
+                  <div class="rounded-xl p-2 bg-white/85 border border-wood-rim/60 flex items-center justify-between gap-2 text-xs">
+                    <div class="min-w-0">
+                      <div class="font-bold text-ink truncate">
+                        {{ getCard(stack.cardId).icon }} {{ getCard(stack.cardId).th }} (มี {{ stack.count }})
+                      </div>
+                      <div class="text-[11px] text-emerald-700 font-semibold">
+                        มูลค่าขาย {{ stack.unitSellValue }}G / ใบ
+                      </div>
                     </div>
-                    <div class="text-[11px] text-ink-muted">
-                      {{ item.stockTag }} · ราคาซื้อ {{ def.buyValue }}G
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        class="w-7 h-7 rounded-lg bg-wood-mid/20 text-ink font-extrabold cursor-pointer disabled:opacity-35"
+                        [disabled]="chosen <= 0"
+                        (click)="adjustOfferQty(stack, -1)"
+                      >
+                        -
+                      </button>
+                      <span class="w-5 text-center font-extrabold tabular-nums">{{ chosen }}</span>
+                      <button
+                        type="button"
+                        data-offer-inc="1"
+                        [attr.data-offer-card]="stack.cardId"
+                        class="w-7 h-7 rounded-lg bg-amber-600 text-white font-extrabold cursor-pointer disabled:opacity-35"
+                        [disabled]="chosen >= stack.count"
+                        (click)="adjustOfferQty(stack, 1)"
+                      >
+                        +
+                      </button>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    class="px-2.5 py-1 rounded-lg bg-emerald-700 text-white text-xs font-bold disabled:opacity-40 cursor-pointer"
-                    [disabled]="store.goldCount() < def.buyValue"
-                    (click)="onQuickBuyWithGold(def.id, def.buyValue)"
-                  >
-                    แลก {{ def.buyValue }}G
-                  </button>
-                </div>
-              }
+                } @empty {
+                  <p class="text-xs text-ink-muted m-0">
+                    ยังไม่มีสินค้าที่ขายได้ (ลองกด 🌿 เก็บสมุนไพรป่าก่อน!)
+                  </p>
+                }
+              </div>
+
+              <!-- Section 2: Market Stock (Buy / Cart) -->
+              <div class="space-y-1.5">
+                <div class="text-xs font-extrabold text-ink">2. สินค้าในร้านป้าสมศรี</div>
+                @for (item of store.marketStock(); track item.cardId) {
+                  @let def = getCard(item.cardId);
+                  @let buyPrice = store.getBuyValue(item.cardId);
+                  @let inCart = getCartQty(item.cardId);
+                  <div class="rounded-xl p-2 bg-white/85 border border-wood-rim/60 flex items-center justify-between gap-2 text-xs">
+                    <div class="min-w-0">
+                      <div class="font-bold text-ink truncate">
+                        {{ def.icon }} {{ def.th }}
+                      </div>
+                      <div class="text-[11px] text-ink-muted">
+                        {{ item.stockTag }} · ราคาแลก {{ buyPrice }}G
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        class="w-7 h-7 rounded-lg bg-wood-mid/20 text-ink font-extrabold cursor-pointer disabled:opacity-35"
+                        [disabled]="inCart <= 0"
+                        (click)="adjustCartQty(item.cardId, -1)"
+                      >
+                        -
+                      </button>
+                      <span class="w-5 text-center font-extrabold tabular-nums">{{ inCart }}</span>
+                      <button
+                        type="button"
+                        [attr.data-cart-card]="item.cardId"
+                        class="w-7 h-7 rounded-lg bg-emerald-700 text-white font-extrabold cursor-pointer disabled:opacity-35"
+                        [disabled]="def.type === 'tool' && inCart >= 1"
+                        (click)="adjustCartQty(item.cardId, 1)"
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+                }
+              </div>
             </div>
           }
 
           @if (activeDrawer() === 'quests') {
             <div class="space-y-2 text-xs text-ink">
-              <div class="rounded-xl p-2.5 bg-white/80 border border-wood-rim/60">
+              <div class="rounded-xl p-2.5 bg-white/85 border border-wood-rim/60">
                 <div class="font-bold">⚖️ เป้าหมายปลดหนี้คุณปู่ (สัปดาห์ที่ 48)</div>
                 <div class="text-ink-muted mt-0.5">
                   ทรัพย์สินปัจจุบัน: <strong>{{ store.assetBreakdown().total }}G</strong> / {{ store.debtTarget() }}G
                 </div>
               </div>
-              <div class="rounded-xl p-2.5 bg-white/80 border border-wood-rim/60">
+              <div class="rounded-xl p-2.5 bg-white/85 border border-wood-rim/60">
                 <div class="font-bold">{{ store.season().icon }} {{ store.season().th }}</div>
                 <div class="text-ink-muted mt-0.5">{{ store.season().desc }}</div>
               </div>
+              <button
+                type="button"
+                class="w-full py-2 rounded-xl bg-amber-600 text-white text-xs font-bold cursor-pointer"
+                (click)="onRestartTutorial()"
+              >
+                🎓 เล่น Tutorial ใหม่อีกครั้ง
+              </button>
               <button
                 type="button"
                 class="w-full py-2 rounded-xl bg-wood-mid text-white text-xs font-bold cursor-pointer"
@@ -241,5 +327,16 @@
         </div>
       </div>
     }
+
+    <!-- Interactive Spotlight Story Tutorial Overlay (Dark Backdrop Mask) -->
+    <app-tutorial-spotlight
+      [tutorialStep]="store.tutorialStep()"
+      [activeScene]="store.activeScene()"
+      [activeDrawer]="activeDrawer()"
+      [offerSum]="offerSum()"
+      [wheatSeedCost]="wheatSeedCost()"
+      [hasWheatInCart]="hasWheatInCart()"
+      (skipClick)="onSkipTutorial()"
+    />
   }
 </div>

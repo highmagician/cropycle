@@ -60,6 +60,12 @@ export class GameStateService {
   readonly villageVisitors = computed(() => this._state()?.villageVisitors ?? []);
   readonly activeBroadcasts = computed(() => this._state()?.activeBroadcasts ?? []);
   readonly canForage = computed(() => !(this._state()?.flags.world.foragedThisWeek ?? true));
+  readonly tutorialStep = computed<number | null>(
+    () => this._state()?.flags.world.tutorialStep ?? null,
+  );
+  readonly tutorialDone = computed<boolean>(
+    () => this._state()?.flags.world.tutorialDone ?? false,
+  );
 
   readonly inventory = computed(() => this._state()?.inventory ?? []);
   readonly bagCount = computed(() => this.inventory().length);
@@ -210,6 +216,33 @@ export class GameStateService {
     if (!current) return;
     const next = await this.engine.switchScene(current, scene);
     this._state.set(next);
+  }
+
+  async skipTutorial(): Promise<void> {
+    const current = this._state();
+    if (!current) return;
+    const next = await this.engine.skipTutorial(current);
+    this._state.set(next);
+  }
+
+  async restartTutorial(): Promise<void> {
+    const current = this._state();
+    if (!current) return;
+    const next = await this.engine.restartTutorial(current);
+    this._state.set(next);
+  }
+
+  getBuyValue(cardId: string): number {
+    const s = this._state();
+    const def = CARDS[cardId];
+    if (!def) return 0;
+    if (def.id === GAME_CONSTANTS.GOLD_CARD_ID) return 1;
+    let val = def.buyValue;
+    if (s) {
+      if (def.subtype === 'seed' && s.flags.npcFavor.somsri >= 4) val = Math.max(1, val - 1);
+      if (def.type === 'station' && s.flags.npcFavor.tom >= 2) val = Math.max(2, val - 2);
+    }
+    return val;
   }
 
   getRecipesForStation(stationId: string) {
