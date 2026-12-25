@@ -1,0 +1,466 @@
+import { Injectable, computed, signal } from '@angular/core';
+import { FirebaseApp, getApps, initializeApp } from 'firebase/app';
+import {
+  Auth,
+  GoogleAuthProvider,
+  User,
+  getAuth,
+  onAuthStateChanged,
+  signInWithPopup,
+  signOut,
+} from 'firebase/auth';
+import { Firestore, doc, getDoc, getFirestore, setDoc } from 'firebase/firestore';
+import { FIREBASE_CONFIG } from '../constants/firebase.config';
+import {
+  CARDS,
+  GAME_CONSTANTS,
+  SEASONS,
+  generateShortQuestsForSeason,
+} from '../constants/game-data.constants';
+import { GameSaveState, InventoryCard, PlotSlot, SeasonId } from '../models/game-save.models';
+
+export type CloudSyncStatus = 'idle' | 'syncing' | 'synced' | 'offline' | 'error';
+
+const SYNC_READ_COOLDOWN_MS = 60_000;
+const SYNC_WRITE_DEBOUNCE_MS = 6_000;
+const DEVICE_ID_KEY = 'cropycle_device_id_v1';
+
+/**
+ * Firebase Auth (Google Sign-In) + Firestore quota-optimized Auto-Sync service.
+ * Strictly conforms to firestore.rules: users/{uid}/saves/cropycle with
+ * { meta, run, savedAt, deviceId, schemaVersion: 1 }.
+ */
+@Injectable({ providedIn: 'root' })
+export class CloudSyncService {
+  private app: FirebaseApp | null = null;
+  private auth: Auth | null = null;
+  private db: Firestore | null = null;
+  private initialized = false;
+
+  private readonly _user = signal<User | null>(null);
+  private readonly _status = signal<CloudSyncStatus>('idle');
+  private readonly _lastCloudSyncAt = signal<number | null>(null);
+  private readonly _errorMessage = signal<string | null>(null);
+
+  readonly user = this._user.asReadonly();
+  readonly status = this._status.asReadonly();
+  readonly lastCloudSyncAt = this._lastCloudSyncAt.asReadonly();
+  readonly errorMessage = this._errorMessage.asReadonly();
+  readonly isSignedIn = computed(() => this._user() !== null);
+
+  private lastReadAt = 0;
+  private lastSyncedHash: string | null = null;
+  private dirty = false;
+  private writeTimer: ReturnType<typeof setTimeout> | null = null;
+
+  private getStateFn: (() => GameSaveState | null) | null = null;
+  private applyCloudStateFn: ((state: GameSaveState) => Promise<void>) | null = null;
+
+  init(
+    getState: () => GameSaveState | null,
+    applyCloudState: (state: GameSaveState) => Promise<void>,
+  ): void {
+    this.getStateFn = getState;
+    this.applyCloudStateFn = applyCloudState;
+
+    if (this.initialized) return;
+    this.initialized = true;
+
+    try {
+      this.app = getApps().length > 0 ? getApps()[0] : initializeApp(FIREBASE_CONFIG);
+      this.auth = getAuth(this.app);
+      this.db = getFirestore(this.app);
+
+      onAuthStateChanged(this.auth, async (user) => {
+        this._user.set(user);
+        this._errorMessage.set(null);
+        if (user) {
+          await this.pullOrPush(true);
+        } else {
+          this._status.set('idle');
+          this.lastSyncedHash = null;
+        }
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          void this.pullOrPush(false);
+        } else if (document.visibilityState === 'hidden' && this.dirty) {
+          void this.pushNow(false);
+        }
+      });
+
+      window.addEventListener('online', () => {
+        void this.pullOrPush(false);
+      });
+    } catch (err) {
+      this._status.set('error');
+      this._errorMessage.set(err instanceof Error ? err.message : 'Firebase init failed');
+    }
+  }
+
+  async signInWithGoogle(): Promise<boolean> {
+    if (!this.auth) {
+      this.init(
+        this.getStateFn ?? (() => null),
+        this.applyCloudStateFn ?? (async () => undefined),
+      );
+    }
+    if (!this.auth) return false;
+
+    this._errorMessage.set(null);
+    try {
+      const provider = new GoogleAuthProvider();
+      await signInWithPopup(this.auth, provider);
+      return true;
+    } catch (err: unknown) {
+      const code = (err as { code?: string })?.code ?? '';
+      if (code === 'auth/unauthorized-domain') {
+        this._errorMessage.set(
+          'โดเมนนี้ยังไม่ได้เพิ่มใน Firebase Console → Authentication → Authorized domains',
+        );
+      } else if (code !== 'auth/popup-closed-by-user') {
+        this._errorMessage.set(`เข้าสู่ระบบไม่สำเร็จ (${code || 'unknown'})`);
+      }
+      return false;
+    }
+  }
+
+  async signOutUser(): Promise<void> {
+    if (!this.auth) return;
+    if (this.dirty) {
+      await this.pushNow(false);
+    }
+    await signOut(this.auth);
+  }
+
+  markDirtyAndSchedule(): void {
+    this.dirty = true;
+    if (!this._user() || !this.db) return;
+    if (this.writeTimer) clearTimeout(this.writeTimer);
+    this.writeTimer = setTimeout(() => {
+      void this.pushNow(false);
+    }, SYNC_WRITE_DEBOUNCE_MS);
+  }
+
+  async pullOrPush(forceRead = false): Promise<void> {
+    const user = this._user();
+    if (!this.db || !user) return;
+    if (!navigator.onLine) {
+      this._status.set('offline');
+      return;
+    }
+
+    const now = Date.now();
+    if (!forceRead && now - this.lastReadAt < SYNC_READ_COOLDOWN_MS) return;
+
+    this._status.set('syncing');
+    this.lastReadAt = now;
+
+    try {
+      const ref = doc(this.db, 'users', user.uid, 'saves', 'cropycle');
+      const snap = await getDoc(ref);
+      const localState = this.getStateFn?.() ?? null;
+      const localAt = localState ? Date.parse(localState.updatedAt) || 0 : 0;
+
+      if (snap.exists()) {
+        const cloud = snap.data() as {
+          meta?: Record<string, unknown>;
+          run?: Record<string, unknown>;
+          savedAt?: number;
+        };
+        const cloudAt = Number(cloud.savedAt ?? 0);
+
+        if (cloudAt > localAt && cloud.run) {
+          const hydrated = this.hydrateFromCloudDoc(cloud.meta ?? {}, cloud.run, cloudAt);
+          if (hydrated && this.applyCloudStateFn) {
+            await this.applyCloudStateFn(hydrated);
+            this.lastSyncedHash = this.computeHash(hydrated);
+            this.dirty = false;
+            this._lastCloudSyncAt.set(Date.now());
+            this._status.set('synced');
+            return;
+          }
+        }
+
+        if (localState && localAt > cloudAt) {
+          await this.pushNow(true);
+          return;
+        }
+
+        if (localState) {
+          this.lastSyncedHash = this.computeHash(localState);
+        }
+        this.dirty = false;
+        this._lastCloudSyncAt.set(Date.now());
+        this._status.set('synced');
+      } else if (localState) {
+        await this.pushNow(true);
+      } else {
+        this._status.set('synced');
+      }
+    } catch (err) {
+      this._status.set('error');
+      this._errorMessage.set(
+        err instanceof Error ? err.message : 'ไม่สามารถซิงก์ข้อมูลจาก Firestore ได้',
+      );
+    }
+  }
+
+  async pushNow(force = false): Promise<boolean> {
+    const user = this._user();
+    const state = this.getStateFn?.() ?? null;
+    if (!this.db || !user || !state) return false;
+
+    if (!navigator.onLine) {
+      this._status.set('offline');
+      return false;
+    }
+
+    if (this.writeTimer) {
+      clearTimeout(this.writeTimer);
+      this.writeTimer = null;
+    }
+
+    const hash = this.computeHash(state);
+    if (!force && hash === this.lastSyncedHash) {
+      this.dirty = false;
+      this._status.set('synced');
+      return true;
+    }
+
+    this._status.set('syncing');
+    try {
+      const ref = doc(this.db, 'users', user.uid, 'saves', 'cropycle');
+      const savedAt = Math.max(1, Math.floor(Date.parse(state.updatedAt) || Date.now()));
+      const payload = this.buildFirestorePayload(state, savedAt);
+      await setDoc(ref, payload);
+
+      this.lastSyncedHash = hash;
+      this.dirty = false;
+      this._lastCloudSyncAt.set(Date.now());
+      this._status.set('synced');
+      this._errorMessage.set(null);
+      return true;
+    } catch (err) {
+      this._status.set('error');
+      this._errorMessage.set(
+        err instanceof Error ? err.message : 'ไม่สามารถบันทึกข้อมูลขึ้น Firestore ได้',
+      );
+      return false;
+    }
+  }
+
+  // =========================================================================
+  // Firestore Schema Adapter (100% compatible with firestore.rules v1)
+  // =========================================================================
+
+  private buildFirestorePayload(state: GameSaveState, savedAt: number) {
+    return {
+      meta: {
+        cycle: state.year,
+        legacyPoints: state.flags.oneTimeQuests.legacyPoints,
+        victories: state.flags.oneTimeQuests.victories,
+        bestAssetValue: state.flags.oneTimeQuests.bestAssetValue,
+        npcHearts: state.flags.npcFavor,
+        questProgress: state.flags.oneTimeQuests.questChainProgress,
+        completedShortQuestIds: state.flags.oneTimeQuests.completedShortQuestIds,
+        unlockedUpgrades: state.flags.oneTimeQuests.unlockedUpgrades,
+        unlockedDecks: state.flags.oneTimeQuests.unlockedDecks,
+        selectedDeck: state.flags.oneTimeQuests.selectedDeck,
+        tutorialDone: state.flags.world.tutorialDone,
+        tutorialRewardClaimed: state.flags.world.tutorialRewardClaimed,
+      },
+      run: {
+        saveId: state.saveId,
+        year: state.year,
+        season: state.season,
+        week: state.week,
+        inventory: state.inventory,
+        plots: state.plots,
+        tools: state.tools,
+        marketStock: state.marketStock,
+        villageVisitors: state.villageVisitors,
+        shortQuests: state.shortQuests,
+        flags: state.flags,
+        activeBroadcasts: state.activeBroadcasts,
+        activeScene: state.activeScene,
+        phase: state.phase,
+        settlementReport: state.settlementReport,
+        updatedAt: state.updatedAt,
+        version: state.version,
+      },
+      savedAt,
+      deviceId: this.getDeviceId(),
+      schemaVersion: 1,
+    };
+  }
+
+  private hydrateFromCloudDoc(
+    meta: Record<string, unknown>,
+    run: Record<string, unknown>,
+    savedAt: number,
+  ): GameSaveState | null {
+    // Native Angular GameSaveState format
+    if (Array.isArray(run['plots']) && run['flags']) {
+      return {
+        ...(run as unknown as GameSaveState),
+        updatedAt: new Date(savedAt).toISOString(),
+      };
+    }
+
+    // Legacy prototype save migration (meta + run with turn/stations/hand)
+    const week = Number(run['turn'] ?? 1);
+    const seasonIdx = Math.min(
+      3,
+      Math.max(0, Math.floor((week - 1) / GAME_CONSTANTS.WEEKS_PER_SEASON)),
+    );
+    const season: SeasonId = SEASONS[seasonIdx].id;
+
+    const legacyStations = Array.isArray(run['stations'])
+      ? (run['stations'] as Array<{
+          uid?: string;
+          cardId?: string;
+          job?: {
+            recipeId: string;
+            outputId: string;
+            qty: number;
+            remaining: number;
+            total: number;
+          } | null;
+        }>)
+      : [];
+
+    const plots: PlotSlot[] = legacyStations.map((st, idx) => {
+      const stationId = st.cardId ?? 'farm_plot';
+      return {
+        id: st.uid ?? `plot-${idx + 1}`,
+        stationId,
+        kind: stationId === 'farm_plot' || stationId === 'greenhouse' ? 'crop' : 'tool_station',
+        job: st.job
+          ? {
+              recipeId: st.job.recipeId,
+              outputId: st.job.outputId,
+              qty: st.job.qty,
+              remainingWeeks: st.job.remaining,
+              totalWeeks: st.job.total,
+              quality: 'normal',
+            }
+          : null,
+      };
+    });
+
+    const legacyHand = Array.isArray(run['hand'])
+      ? (run['hand'] as Array<{ uid?: string; cardId?: string; quality?: string }>)
+      : [];
+
+    const inventory: InventoryCard[] = legacyHand
+      .filter((c) => !!c.cardId)
+      .map((c, idx) => ({
+        uid: c.uid ?? `card-${idx}`,
+        cardId: c.cardId!,
+        tier: CARDS[c.cardId!]?.tier ?? 1,
+        quality: c.quality === 'silver' || c.quality === 'gold' ? c.quality : 'normal',
+      }));
+
+    const npcHearts = (meta['npcHearts'] as Record<string, number>) ?? {};
+
+    return {
+      saveId: 'default',
+      year: Number(meta['cycle'] ?? 1),
+      season,
+      week,
+      inventory,
+      plots,
+      tools: Array.isArray(run['tools']) ? (run['tools'] as string[]) : ['hoe'],
+      marketStock: Array.isArray(run['marketStock'])
+        ? (run['marketStock'] as Array<{ id?: string; cardId?: string; stockTag?: string }>).map(
+            (m) => ({
+              cardId: m.cardId ?? m.id ?? 'wheat_seed',
+              stockTag: m.stockTag ?? 'เมล็ด',
+            }),
+          )
+        : [],
+      villageVisitors: Array.isArray(run['villageVisitors'])
+        ? (run['villageVisitors'] as Array<'kamphon' | 'somsri' | 'tom' | 'mint'>)
+        : ['kamphon', 'tom'],
+      shortQuests: generateShortQuestsForSeason(seasonIdx),
+      flags: {
+        world: {
+          foragedThisWeek: Boolean(run['foragedThisTurn']),
+          lastSeasonNotified: season,
+          activeFestivalId: null,
+          tutorialStep:
+            typeof run['tutorialStep'] === 'number' ? (run['tutorialStep'] as number) : null,
+          tutorialDone: Boolean(meta['tutorialDone'] ?? true),
+          tutorialRewardClaimed: Boolean(meta['tutorialRewardClaimed'] ?? true),
+          seenIntro: true,
+        },
+        npcFavor: {
+          kamphon: Number(npcHearts['kamphon'] ?? 0),
+          somsri: Number(npcHearts['somsri'] ?? 0),
+          tom: Number(npcHearts['tom'] ?? 0),
+          mint: Number(npcHearts['mint'] ?? 0),
+        },
+        oneTimeQuests: {
+          questChainProgress: (meta['questProgress'] as Record<string, number>) ?? {},
+          completedShortQuestIds: Array.isArray(meta['completedShortQuestIds'])
+            ? (meta['completedShortQuestIds'] as string[])
+            : [],
+          unlockedUpgrades: Array.isArray(meta['unlockedUpgrades'])
+            ? (meta['unlockedUpgrades'] as string[])
+            : [],
+          unlockedDecks: Array.isArray(meta['unlockedDecks'])
+            ? (meta['unlockedDecks'] as string[])
+            : ['classic'],
+          selectedDeck: String(meta['selectedDeck'] ?? 'classic'),
+          legacyPoints: Number(meta['legacyPoints'] ?? 0),
+          victories: Number(meta['victories'] ?? 0),
+          bestAssetValue: Number(meta['bestAssetValue'] ?? 0),
+        },
+      },
+      activeBroadcasts: [],
+      activeScene: run['activeTab'] === 'village' ? 'village' : 'farm',
+      phase:
+        run['phase'] === 'settlement' || run['phase'] === 'sanctuary'
+          ? (run['phase'] as 'settlement' | 'sanctuary')
+          : 'playing',
+      settlementReport: null,
+      updatedAt: new Date(savedAt).toISOString(),
+      version: GAME_CONSTANTS.SAVE_VERSION,
+    };
+  }
+
+  private getDeviceId(): string {
+    try {
+      let id = localStorage.getItem(DEVICE_ID_KEY);
+      if (!id) {
+        id = 'dev_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+        localStorage.setItem(DEVICE_ID_KEY, id);
+      }
+      return id.slice(0, 64);
+    } catch {
+      return 'dev_ephemeral';
+    }
+  }
+
+  private computeHash(state: GameSaveState): string {
+    const str = JSON.stringify({
+      y: state.year,
+      w: state.week,
+      s: state.season,
+      inv: state.inventory,
+      plots: state.plots,
+      tools: state.tools,
+      flags: state.flags,
+      sq: state.shortQuests,
+      phase: state.phase,
+    });
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return (h >>> 0).toString(36);
+  }
+}

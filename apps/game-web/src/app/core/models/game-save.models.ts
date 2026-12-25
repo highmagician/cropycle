@@ -46,13 +46,44 @@ export interface MarketStockItem {
   stockTag: string;
 }
 
+export interface QuestReward {
+  type: 'tool' | 'card' | 'legacy' | 'meta' | 'deck_and_legacy';
+  id?: string;
+  qty?: number;
+  legacy?: number;
+  deck?: string;
+  label: string;
+}
+
+export interface QuestRequirement {
+  cardId: string;
+  qty: number;
+}
+
 export interface ShortQuestState {
   id: string;
   npcId: Exclude<NpcId, 'grandpa'>;
   title: string;
-  reqs: Array<{ cardId: string; qty: number }>;
-  rewardLabel: string;
+  reqs: QuestRequirement[];
+  reward: QuestReward;
   completed: boolean;
+}
+
+export interface QuestChainStep {
+  npcId: Exclude<NpcId, 'grandpa'>;
+  title: string;
+  desc: string;
+  reqs: QuestRequirement[];
+  hearts: Partial<Record<Exclude<NpcId, 'grandpa'>, number>>;
+  reward: QuestReward;
+  doneText: string;
+}
+
+export interface QuestChainDefinition {
+  id: string;
+  title: string;
+  icon: string;
+  steps: QuestChainStep[];
 }
 
 export interface GameFlags {
@@ -219,7 +250,6 @@ export interface NpcDefinition {
   name: string;
   role: string;
   avatar: string;
-  favItems: string[];
   perkText: string;
   dialogues: string[];
 }

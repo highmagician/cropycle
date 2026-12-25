@@ -1,7 +1,7 @@
 <div class="landing-shell font-ui max-w-[480px] mx-auto min-h-[100dvh] flex flex-col relative overflow-hidden shadow-2xl">
   <!-- Top Miniature Diorama Hero Banner -->
   <header
-    class="hero-banner relative h-[36dvh] min-h-[220px] bg-cover bg-center flex flex-col justify-end p-4"
+    class="hero-banner relative h-[38dvh] min-h-[230px] bg-cover bg-center flex flex-col justify-end p-4"
     [style.backgroundImage]="'url(' + heroBg + ')'"
   >
     <div class="hero-overlay absolute inset-0 pointer-events-none"></div>
@@ -20,7 +20,7 @@
     </div>
   </header>
 
-  <!-- Main Content: Grandpa Welcome + Login Form + Play as Guest -->
+  <!-- Main Content: Grandpa Welcome + Google Sign-In + Play as Guest -->
   <main class="landing-body flex-1 px-4 py-4 flex flex-col justify-between gap-4">
     <div class="space-y-4">
       <!-- Grandpa Dialogue Bubble (Mali font-dialogue) -->
@@ -38,80 +38,76 @@
         </div>
       </div>
 
-      <!-- Login Form Card -->
+      <!-- Account & Cloud Sync Card -->
       <section class="wood-card rounded-3xl p-4 space-y-3">
         <div class="flex items-center justify-between">
-          <h2 class="text-sm font-extrabold text-[#fff6e5] m-0">เข้าสู่ระบบ / บัญชีฟาร์ม</h2>
-          <span class="text-[11px] font-semibold text-wood-gold">Cloud Save (เร็วๆ นี้)</span>
+          <h2 class="text-sm font-extrabold text-[#fff6e5] m-0">☁️ บัญชีฟาร์ม &amp; Cloud Sync</h2>
+          <span class="text-[11px] font-semibold text-wood-gold">Firestore Sync</span>
         </div>
 
-        <form class="space-y-2.5" (ngSubmit)="onLoginSubmit()">
-          <div class="space-y-1">
-            <label for="login-email" class="block text-xs font-semibold text-[#f5d59c]">
-              อีเมล
-            </label>
-            <input
-              id="login-email"
-              name="email"
-              type="email"
-              autocomplete="email"
-              [(ngModel)]="email"
-              placeholder="farmer@cropycle.app"
-              class="w-full rounded-xl px-3 py-2 text-xs font-semibold bg-[#fbf4e4] text-ink border-2 border-[#b98552] focus:outline-none focus:border-[#f5c969]"
-            />
+        @if (store.cloudSync.user(); as user) {
+          <div class="parchment-card rounded-2xl p-3 flex items-center gap-2.5">
+            @if (user.photoURL) {
+              <img [src]="user.photoURL" [alt]="user.displayName || 'User'" class="w-10 h-10 rounded-full border-2 border-wood-rim shrink-0" />
+            }
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-extrabold text-ink truncate">{{ user.displayName || 'ผู้เล่น Cropycle' }}</div>
+              <div class="text-[11px] text-ink-muted truncate">{{ user.email }}</div>
+            </div>
           </div>
 
-          <div class="space-y-1">
-            <label for="login-password" class="block text-xs font-semibold text-[#f5d59c]">
-              รหัสผ่าน
-            </label>
-            <input
-              id="login-password"
-              name="password"
-              type="password"
-              autocomplete="current-password"
-              [(ngModel)]="password"
-              placeholder="••••••••"
-              class="w-full rounded-xl px-3 py-2 text-xs font-semibold bg-[#fbf4e4] text-ink border-2 border-[#b98552] focus:outline-none focus:border-[#f5c969]"
-            />
-          </div>
+          <button
+            type="button"
+            class="btn-green w-full py-3 rounded-xl text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer"
+            (click)="onContinueSignedIn()"
+          >
+            <span>🌾</span>
+            <span>เข้าฟาร์มต่อ (ซิงก์คลาวด์แล้ว)</span>
+          </button>
+        } @else {
+          <p class="text-xs text-[#f5d59c] leading-relaxed m-0">
+            เข้าสู่ระบบด้วยบัญชี Google เพื่อซิงก์ความคืบหน้าฟาร์มข้ามมือถือและคอมพิวเตอร์อัตโนมัติผ่าน Firestore
+          </p>
 
-          @if (authNotice(); as notice) {
+          @if (store.cloudSync.errorMessage(); as err) {
             <div
-              role="status"
-              class="rounded-xl px-3 py-2 text-xs font-semibold bg-amber-100/95 text-ink border border-amber-500/70"
+              role="alert"
+              class="rounded-xl px-3 py-2 text-xs font-semibold bg-rose-100 text-rose-900 border border-rose-400"
             >
-              {{ notice }}
+              {{ err }}
             </div>
           }
 
           <button
-            type="submit"
-            class="btn-amber w-full py-2.5 rounded-xl text-sm font-extrabold cursor-pointer"
+            type="button"
+            class="btn-amber w-full py-3 rounded-xl text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+            [disabled]="isSigningIn()"
+            (click)="onGoogleSignIn()"
           >
-            🔐 เข้าสู่ระบบ
+            <span>🔐</span>
+            <span>{{ isSigningIn() ? 'กำลังเข้าสู่ระบบ...' : 'เข้าสู่ระบบด้วย Google' }}</span>
           </button>
-        </form>
 
-        <!-- Divider -->
-        <div class="flex items-center gap-2 py-0.5">
-          <div class="h-px flex-1 bg-[#b98552]/50"></div>
-          <span class="text-[11px] font-semibold text-[#e5caa5]">หรือ</span>
-          <div class="h-px flex-1 bg-[#b98552]/50"></div>
-        </div>
+          <!-- Divider -->
+          <div class="flex items-center gap-2 py-0.5">
+            <div class="h-px flex-1 bg-[#b98552]/50"></div>
+            <span class="text-[11px] font-semibold text-[#e5caa5]">หรือ</span>
+            <div class="h-px flex-1 bg-[#b98552]/50"></div>
+          </div>
 
-        <!-- Primary Guest CTA -->
-        <button
-          type="button"
-          class="btn-green w-full py-3 rounded-xl text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer"
-          (click)="onPlayAsGuest()"
-        >
-          <span>🌱</span>
-          <span>เข้าเล่นแบบผู้เยี่ยมชม (Play as Guest)</span>
-        </button>
-        <p class="text-[11px] text-center text-[#e5caa5] m-0">
-          บันทึกความคืบหน้าลงเครื่องอัตโนมัติทันที ไม่ต้องสมัครสมาชิกก่อน
-        </p>
+          <!-- Primary Guest CTA -->
+          <button
+            type="button"
+            class="btn-green w-full py-3 rounded-xl text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer"
+            (click)="onPlayAsGuest()"
+          >
+            <span>🌱</span>
+            <span>เข้าเล่นแบบผู้เยี่ยมชม (Play as Guest)</span>
+          </button>
+          <p class="text-[11px] text-center text-[#e5caa5] m-0">
+            บันทึกความคืบหน้าลงเครื่องอัตโนมัติ และเชื่อมต่อ Google ทีหลังได้ตลอดเวลา
+          </p>
+        }
       </section>
     </div>
 

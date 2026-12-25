@@ -4,9 +4,11 @@ import {
   FestivalDefinition,
   NpcDefinition,
   NpcId,
+  QuestChainDefinition,
   RecipeDefinition,
   SeasonDefinition,
   SeasonId,
+  ShortQuestState,
 } from '../models/game-save.models';
 
 export const GAME_CONSTANTS = {
@@ -668,7 +670,6 @@ export const NPCS: Record<NpcId, NpcDefinition> = {
     name: 'คุณปู่',
     role: 'เจ้าของฟาร์มรุ่นก่อน',
     avatar: '👴',
-    favItems: ['berry_jam', 'wheat'],
     perkText: 'คอยให้คำแนะนำประจำสัปดาห์และกำลังใจที่ริมฟาร์ม',
     dialogues: [
       '“ค่อยๆ ทำไปนะหลาน... เก็บสมุนไพรริมป่า แลกเมล็ดข้าวสาลีราคา 1G แล้วลงปลูก เดี๋ยวที่นาก็กลับมามีชีวิตชีวาเอง!”',
@@ -682,11 +683,10 @@ export const NPCS: Record<NpcId, NpcDefinition> = {
     name: 'เสี่ยกำพล',
     role: 'เจ้าหนี้ประจำหมู่บ้าน',
     avatar: '🎩',
-    favItems: ['pumpkin_soup', 'winter_scarf', 'pumpkin'],
     perkText: '♥3: ลดหนี้เป้าหมายลง 10 แต้ม (120 → 110)',
     dialogues: [
       '“ที่นาผืนนี้ปู่เอ็งติดหนี้ข้าไว้ 120 แต้ม! ข้าให้เวลา 1 ปีเต็ม (48 สัปดาห์) ถ้าหามาหักลบไม่พอ ข้าจะยึดคืนแล้วให้เอ็งเริ่มนับหนึ่งใหม่!”',
-      '“หืม... เอาของมาฝากข้าเรอะ? อย่าคิดว่าจะติดสินบนข้าได้ง่ายๆ นะ... แต่ก็ขอบใจละกัน”',
+      '“หืม... ส่งงานตรงเวลาใช้ได้นี่นา แต่อย่าเพิ่งเหลิงล่ะ ยังเหลือทางอีกไกล”',
       '“จริงๆ สมัยหนุ่มๆ ข้ากับปู่เอ็งก็เคยช่วยกันบุกเบิกหมู่บ้านนี้มาก่อน... ปู่เอ็งดื้อจะตายไป แต่ใจสู้เหมือนเอ็งนี่แหละ”',
       '“เอ็งทำให้ข้านึกถึงวันเก่าๆ... เอาเป็นว่าข้าลดดอกเบี้ยให้ 10 แต้มละกัน! ตั้งใจทำฟาร์มให้ดีล่ะ!”',
     ],
@@ -696,7 +696,6 @@ export const NPCS: Record<NpcId, NpcDefinition> = {
     name: 'ป้าสมศรี',
     role: 'เจ้าของร้านเมล็ดพันธุ์',
     avatar: '👩‍🌾',
-    favItems: ['turnip', 'strawberry', 'berry_jam'],
     perkText: '♥2: ปลดล็อกเมล็ด Frostberry ทุกฤดู · ♥4: เมล็ดลดราคา -1',
     dialogues: [
       '“ยินดีต้อนรับกลับหมู่บ้านนะหลาน! ที่นาของคุณปู่อาจจะเก่าหน่อย แต่ดินที่นี่อุดมสมบูรณ์ที่สุดในหุบเขาเลยนะ”',
@@ -710,7 +709,6 @@ export const NPCS: Record<NpcId, NpcDefinition> = {
     name: 'ช่างต้อม',
     role: 'ช่างตีเหล็กและเครื่องจักร',
     avatar: '🔨',
-    favItems: ['flour', 'cloth', 'wheat'],
     perkText: '♥2: เครื่องจักรในตลาดลดราคา -2 · ♥4: ปลดล็อกเด็ค Weaver',
     dialogues: [
       '“โย่ว! หลานคุณปู่ใช่ไหม? ถ้าอยากทำเงินให้ไว อย่าขายแต่ผักดิบ ลองหาซื้อโรงสีกับกี่ทอผ้าไปแปรรูปดูสิ!”',
@@ -724,7 +722,6 @@ export const NPCS: Record<NpcId, NpcDefinition> = {
     name: 'มิ้นท์',
     role: 'นักพฤกษศาสตร์เพื่อนบ้าน',
     avatar: '👒',
-    favItems: ['berry_jam', 'frostberry', 'frost_jam', 'strawberry'],
     perkText: '♥2: เมล็ดฟรี 1 ซองทุกต้นฤดู · ♥4: สินค้าแปรรูปมูลค่าขาย +1',
     dialogues: [
       '“สวัสดีค่ะ! มิ้นท์อยู่บ้านข้างๆ นี่เอง ดีใจจังที่มีคนมาดูแลฟาร์มคุณปู่อีกครั้ง ถ้าสงสัยเรื่องฤดูกาลถามมิ้นท์ได้เสมอนะคะ”',
@@ -734,6 +731,221 @@ export const NPCS: Record<NpcId, NpcDefinition> = {
     ],
   },
 };
+
+export const QUEST_CHAINS: readonly QuestChainDefinition[] = [
+  {
+    id: 'grandpa_jam',
+    title: 'สูตรแยมคุณปู่ที่หายไป',
+    icon: '🫙',
+    steps: [
+      {
+        npcId: 'somsri',
+        title: 'ช่วยป้าสมศรีค้นสมุดบันทึก',
+        desc: 'ป้าสมศรีจำได้ว่าเคยเก็บสมุดสูตรของคุณปู่ไว้หลังร้าน ขอผักสดไปจัดแผงหน่อยนะ',
+        reqs: [
+          { cardId: 'turnip', qty: 1 },
+          { cardId: 'wheat', qty: 1 },
+        ],
+        hearts: { somsri: 1 },
+        reward: { type: 'tool', id: 'milling', label: '🥣 ทักษะโรงสี (Milling Skill)' },
+        doneText:
+          '“เจอแล้วจ้ะ! สมุดสูตรแยมของคุณปู่ แถมป้าสอนวิธีใช้โรงสีให้ด้วยนะ ลองเอาสมุดไปให้มิ้นท์ช่วยแกะลายมือดูสิ!”',
+      },
+      {
+        npcId: 'mint',
+        title: 'ให้มิ้นท์ช่วยถอดสูตรแยม',
+        desc: 'มิ้นท์ตื่นเต้นมากกับสูตรคุณปู่ ขอสตรอว์เบอร์รีสดไปทดลองวัดความหวาน',
+        reqs: [{ cardId: 'strawberry', qty: 2 }],
+        hearts: { mint: 1 },
+        reward: {
+          type: 'card',
+          id: 'strawberry_seed',
+          qty: 2,
+          label: '🍓 เมล็ดเบอร์รี ×2 + ปลดล็อกข่าวเมล็ดหิมะ',
+        },
+        doneText:
+          '“ถอดสูตรสำเร็จแล้วค่ะ! ใช้สตรอว์เบอร์รี + ข้าวสาลีปั่นในโรงสีได้เลย ลองทำแยมไปให้เสี่ยกำพลชิมดูนะคะ!”',
+      },
+      {
+        npcId: 'kamphon',
+        title: 'แยมรำลึกความหลัง',
+        desc: 'นำแยมเบอร์รีสูตรคุณปู่ไปให้เสี่ยกำพลชิม',
+        reqs: [{ cardId: 'berry_jam', qty: 1 }],
+        hearts: { kamphon: 2, somsri: 1 },
+        reward: {
+          type: 'meta',
+          id: 'artisan_seal',
+          deck: 'miller',
+          label: '🏅 ทักษะติดตัวถาวร: Artisan Seal (+1 มูลค่าแปรรูป) + ปลดล็อกเด็ค Miller',
+        },
+        doneText:
+          '“รสชาตินี้... เหมือนที่ปู่เอ็งเคยตักแบ่งให้ข้ากินตอนหนุ่มๆ เป๊ะเลย! เอาตราช่างฝีมือของปู่ไปติดตัวไว้เถอะ เอ็งคู่ควรแล้ว!”',
+      },
+    ],
+  },
+  {
+    id: 'winter_loom',
+    title: 'กี่ทอผ้าแห่งหุบเขา',
+    icon: '🧣',
+    steps: [
+      {
+        npcId: 'tom',
+        title: 'เสบียงสำหรับโรงตีเหล็ก',
+        desc: 'ช่างต้อมกำลังซ่อมฟันเฟืองเครื่องจักร ขอข้าวสาลีทำเสบียงหน่อย',
+        reqs: [{ cardId: 'wheat', qty: 2 }],
+        hearts: { tom: 1 },
+        reward: { type: 'tool', id: 'weaving', label: '🪡 ทักษะเย็บทอ (Weaving Skill)' },
+        doneText:
+          '“ขอบใจมาก! พี่สอนพื้นฐานการทอผ้าให้เลย เดี๋ยวลองไปคุยกับมิ้นท์เรื่องสีย้อมผ้าธรรมชาติดูนะ!”',
+      },
+      {
+        npcId: 'mint',
+        title: 'ทดลองเส้นใยฝ้ายกับสีย้อมหิมะ',
+        desc: 'มิ้นท์อยากลองย้อมปุยฝ้ายด้วยสูตรสีทนหนาว ขอปุยฝ้ายสดมาทดลอง',
+        reqs: [{ cardId: 'cotton', qty: 2 }],
+        hearts: { mint: 1 },
+        reward: { type: 'tool', id: 'frost_craft', label: '🧊 ทักษะงานหนาว (Frost Craft)' },
+        doneText:
+          '“สำเร็จค่ะ! มิ้นท์สอนทักษะงานหนาวให้แล้วนะ ต่อไปคุณทำแยมหิมะกับผ้าพันคอฤดูหนาวได้เลย เอาผ้าทอไปอวดช่างต้อมกัน!”',
+      },
+      {
+        npcId: 'tom',
+        title: 'ผ้าทอมือชั้นยอด',
+        desc: 'นำผ้าทอมือที่ทอเองไปให้ช่างต้อมช่วยตรวจสอบคุณภาพ',
+        reqs: [{ cardId: 'cloth', qty: 1 }],
+        hearts: { tom: 2, mint: 1 },
+        reward: {
+          type: 'deck_and_legacy',
+          deck: 'weaver',
+          legacy: 8,
+          label: '🧵 ปลดล็อกเด็ค Cozy Tailor + ✨ 8 Legacy',
+        },
+        doneText:
+          '“ฝีเข็มเนี้ยบสุดยอด! พี่จัดชุดเด็คช่างทอผ้าไว้ให้รอบหน้าเรียบร้อย พร้อมเงินทุนติดตัวอีกนิดหน่อย ลุยเลย!”',
+      },
+    ],
+  },
+  {
+    id: 'soup_festival',
+    title: 'เทศกาลซุปฟักทองหมู่บ้าน',
+    icon: '🍲',
+    steps: [
+      {
+        npcId: 'somsri',
+        title: 'เตรียมแป้งขนมปังงานเทศกาล',
+        desc: 'ป้าสมศรีอยากอบขนมปังกินคู่ซุปฟักทอง ขอแป้งสาลีชั้นดีจากโรงสีหน่อยจ้ะ',
+        reqs: [{ cardId: 'flour', qty: 1 }],
+        hearts: { somsri: 1 },
+        reward: {
+          type: 'tool',
+          id: 'soil_lore',
+          label: '📘 ทักษะบำรุงดิน (Soil Mastery: เก็บเกี่ยว +1)',
+        },
+        doneText:
+          '“แป้งเนื้อเนียนมาก! ป้ามอบตำราบำรุงดินของคุณปู่ให้เลย ต่อไปปลูกผักจะได้ผลผลิตเพิ่มทุกแปลง! ฝากทำซุปฟักทองไปให้เสี่ยกำพลด้วยนะ”',
+      },
+      {
+        npcId: 'kamphon',
+        title: 'ซุปฟักทองอุ่นใจทั้งหมู่บ้าน',
+        desc: 'เสี่ยกำพลรับเป็นเจ้าภาพงานเลี้ยง ขอซุปฟักทองร้อนๆ จากฟาร์มเรา',
+        reqs: [{ cardId: 'pumpkin_soup', qty: 1 }],
+        hearts: { kamphon: 2, tom: 1 },
+        reward: {
+          type: 'meta',
+          id: 'quick_hoe',
+          label: '✨ ทักษะติดตัวถาวร: Golden Hoe (ปลูกพืชเร็วขึ้น -1 สัปดาห์)',
+        },
+        doneText:
+          '“ฮ่าๆ ชาวบ้านชมซุปฟักทองเอ็งกันไม่ขาดปากเลย! ข้าขอคืน ‘จอบทองคำ’ ของปู่เอ็งให้เอาไว้ใช้ติดตัวไปทุกปีเลยละกัน!”',
+      },
+    ],
+  },
+];
+
+const SHORT_QUEST_POOL: Record<
+  Exclude<NpcId, 'grandpa'>,
+  Array<Omit<ShortQuestState, 'completed'>>
+> = {
+  somsri: [
+    {
+      id: 'sq_somsri_1',
+      npcId: 'somsri',
+      title: 'ผักสดหน้าร้านป้าสมศรี',
+      reqs: [{ cardId: 'turnip', qty: 2 }],
+      reward: { type: 'card', id: 'strawberry_seed', qty: 1, label: '🍓 เมล็ดเบอร์รี ×1' },
+    },
+    {
+      id: 'sq_somsri_2',
+      npcId: 'somsri',
+      title: 'เมล็ดพันธุ์ทดลอง',
+      reqs: [{ cardId: 'wheat', qty: 2 }],
+      reward: { type: 'card', id: 'cotton_seed', qty: 1, label: '☁️ เมล็ดฝ้าย ×1' },
+    },
+  ],
+  tom: [
+    {
+      id: 'sq_tom_1',
+      npcId: 'tom',
+      title: 'มื้อเที่ยงช่างตีเหล็ก',
+      reqs: [{ cardId: 'turnip', qty: 2 }],
+      reward: { type: 'card', id: 'wheat_seed', qty: 2, label: '🌾 เมล็ดข้าวสาลี ×2' },
+    },
+    {
+      id: 'sq_tom_2',
+      npcId: 'tom',
+      title: 'แป้งทำขนมปังช่างต้อม',
+      reqs: [{ cardId: 'flour', qty: 1 }],
+      reward: { type: 'legacy', legacy: 5, label: '✨ +5 Legacy' },
+    },
+  ],
+  mint: [
+    {
+      id: 'sq_mint_1',
+      npcId: 'mint',
+      title: 'ตัวอย่างผลไม้วิจัย',
+      reqs: [{ cardId: 'strawberry', qty: 1 }],
+      reward: { type: 'card', id: 'pumpkin_seed', qty: 1, label: '🎃 เมล็ดฟักทอง ×1' },
+    },
+    {
+      id: 'sq_mint_2',
+      npcId: 'mint',
+      title: 'เส้นใยธรรมชาติ',
+      reqs: [{ cardId: 'cotton', qty: 1 }],
+      reward: { type: 'card', id: 'frostberry_seed', qty: 1, label: '🫐 เมล็ดหิมะ ×1' },
+    },
+  ],
+  kamphon: [
+    {
+      id: 'sq_kamphon_1',
+      npcId: 'kamphon',
+      title: 'ตรวจคุณภาพผลผลิต',
+      reqs: [
+        { cardId: 'strawberry', qty: 1 },
+        { cardId: 'turnip', qty: 1 },
+      ],
+      reward: { type: 'legacy', legacy: 4, label: '✨ +4 Legacy' },
+    },
+    {
+      id: 'sq_kamphon_2',
+      npcId: 'kamphon',
+      title: 'ของฝากเจ้าหนี้',
+      reqs: [{ cardId: 'pumpkin', qty: 1 }],
+      reward: { type: 'legacy', legacy: 6, label: '✨ +6 Legacy' },
+    },
+  ],
+};
+
+export function generateShortQuestsForSeason(
+  seasonIdx: number,
+): Partial<Record<Exclude<NpcId, 'grandpa'>, ShortQuestState>> {
+  const out: Partial<Record<Exclude<NpcId, 'grandpa'>, ShortQuestState>> = {};
+  (Object.keys(SHORT_QUEST_POOL) as Array<Exclude<NpcId, 'grandpa'>>).forEach((npcId) => {
+    const list = SHORT_QUEST_POOL[npcId];
+    const pick = list[Math.abs(seasonIdx) % list.length];
+    out[npcId] = { ...pick, completed: false };
+  });
+  return out;
+}
 
 export const SEASONAL_SEEDS_BY_SEASON: Record<SeasonId, string[]> = {
   spring: ['turnip_seed', 'wheat_seed', 'strawberry_seed'],
@@ -746,4 +958,107 @@ export const ROAMING_NPC_IDS: Array<Exclude<NpcId, 'grandpa' | 'somsri'>> = [
   'kamphon',
   'tom',
   'mint',
+];
+
+export interface MetaUpgradeDefinition {
+  id: string;
+  name: string;
+  th: string;
+  icon: string;
+  cost: number;
+  desc: string;
+}
+
+export interface StartingDeckDefinition {
+  id: string;
+  name: string;
+  th: string;
+  icon: string;
+  unlockedByDefault: boolean;
+  unlockCost?: number;
+  unlockHint: string;
+  stations: string[];
+  tools: string[];
+  deck: string[];
+}
+
+export const META_UPGRADES: readonly MetaUpgradeDefinition[] = [
+  {
+    id: 'extra_plot',
+    name: 'Heirloom Plot',
+    th: 'แปลงมรดก (+1 แปลงปลูกเริ่มต้น)',
+    icon: '🟫',
+    cost: 8,
+    desc: 'เริ่มทุกรอบด้วย Farm Plot เพิ่มอีก 1 แปลง (รวมเป็น 3)',
+  },
+  {
+    id: 'extra_hand',
+    name: 'Forager Basket',
+    th: 'ตะกร้าเก็บของป่า (Forage +1)',
+    icon: '🧺',
+    cost: 10,
+    desc: 'กดเก็บของป่า (🌿) ได้สมุนไพรป่าเพิ่มเป็น 2 ชิ้นต่อสัปดาห์',
+  },
+  {
+    id: 'quick_hoe',
+    name: 'Golden Hoe',
+    th: 'จอบทองคำ (ปลูกพืชเร็วขึ้น)',
+    icon: '✨',
+    cost: 12,
+    desc: 'พืชที่ปลูกในแปลงใช้เวลาโตน้อยลง 1 สัปดาห์ (ขั้นต่ำ 1)',
+  },
+  {
+    id: 'artisan_seal',
+    name: 'Artisan Seal',
+    th: 'ตราช่างฝีมือ (+1 มูลค่าสินค้าแปรรูป)',
+    icon: '🏅',
+    cost: 14,
+    desc: 'สินค้าแปรรูปทุกชนิดมี Sell Value เพิ่มขึ้น +1 ถาวร',
+  },
+  {
+    id: 'winter_glass',
+    name: 'Frost Shield',
+    th: 'โดมกันหนาว (ปลูกในฤดูหนาวได้)',
+    icon: '❄️',
+    cost: 16,
+    desc: 'แปลงปลูกธรรมดาสามารถปลูกพืชทุกชนิดในฤดูหนาวได้',
+  },
+];
+
+export const STARTING_DECKS: readonly StartingDeckDefinition[] = [
+  {
+    id: 'classic',
+    name: 'Grandpa’s Farm',
+    th: 'เด็คไร่คุณปู่ (มาตรฐาน)',
+    icon: '🌱',
+    unlockedByDefault: true,
+    unlockHint: 'ปลดล็อกตั้งแต่เริ่มต้น',
+    stations: ['farm_plot', 'farm_plot'],
+    tools: ['hoe'],
+    deck: [],
+  },
+  {
+    id: 'miller',
+    name: 'Artisan Miller',
+    th: 'เด็คโรงสีแปรรูป',
+    icon: '⚙️',
+    unlockedByDefault: false,
+    unlockCost: 10,
+    unlockHint: 'ปลดล็อกด้วย 10 Legacy หรือ ป้าสมศรี ♥3',
+    stations: ['farm_plot', 'mill'],
+    tools: ['hoe', 'milling'],
+    deck: ['wheat_seed', 'wheat_seed', 'wheat_seed', 'strawberry_seed', 'wheat', 'wheat', 'strawberry'],
+  },
+  {
+    id: 'weaver',
+    name: 'Cozy Tailor',
+    th: 'เด็คช่างทอผ้า',
+    icon: '🧵',
+    unlockedByDefault: false,
+    unlockCost: 14,
+    unlockHint: 'ปลดล็อกด้วย 14 Legacy หรือ ช่างต้อม ♥4',
+    stations: ['farm_plot', 'loom'],
+    tools: ['hoe', 'weaving'],
+    deck: ['cotton_seed', 'cotton_seed', 'cotton_seed', 'turnip_seed', 'cotton', 'cotton'],
+  },
 ];

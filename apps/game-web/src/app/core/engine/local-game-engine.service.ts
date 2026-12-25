@@ -3,12 +3,16 @@ import {
   CARDS,
   FESTIVALS,
   GAME_CONSTANTS,
+  META_UPGRADES,
   NPCS,
   QUALITY_MULTIPLIERS,
+  QUEST_CHAINS,
   RECIPES,
   ROAMING_NPC_IDS,
   SEASONAL_SEEDS_BY_SEASON,
   SEASONS,
+  STARTING_DECKS,
+  generateShortQuestsForSeason,
 } from '../constants/game-data.constants';
 import {
   AssetBreakdown,
@@ -20,6 +24,8 @@ import {
   MarketStockItem,
   NpcId,
   PlotSlot,
+  QuestRequirement,
+  QuestReward,
   RecipeDefinition,
   SceneId,
   SeasonId,
@@ -40,6 +46,14 @@ export class LocalGameEngineService implements GameEngineApi {
       if (raw) {
         const parsed = JSON.parse(raw) as GameSaveState;
         if (parsed && parsed.saveId && Array.isArray(parsed.plots)) {
+          // Ensure seasonal short quests exist for saves created before quest support
+          if (!parsed.shortQuests || Object.keys(parsed.shortQuests).length === 0) {
+            const seasonIdx = Math.min(
+              3,
+              Math.max(0, Math.floor(((parsed.week || 1) - 1) / GAME_CONSTANTS.WEEKS_PER_SEASON)),
+            );
+            parsed.shortQuests = generateShortQuestsForSeason(seasonIdx);
+          }
           return Promise.resolve(parsed);
         }
       }
@@ -355,6 +369,8 @@ export class LocalGameEngineService implements GameEngineApi {
     if (seasonChanged) {
       next.flags.world.lastSeasonNotified = nextSeason;
       next.marketStock = this.generateMarketStock(nextSeason, next.flags.npcFavor.somsri, next.tools);
+      const nextSeasonIdx = SEASONS.findIndex((s) => s.id === nextSeason);
+      next.shortQuests = generateShortQuestsForSeason(Math.max(0, nextSeasonIdx));
 
       // Mint ♥2 perk: free seasonal seed at the start of every new season
       if (next.flags.npcFavor.mint >= 2) {
@@ -455,6 +471,263 @@ export class LocalGameEngineService implements GameEngineApi {
       next.flags.world.tutorialStep = 2;
     }
     next.updatedAt = new Date().toISOString();
+    this.persist(next);
+    return Promise.resolve(next);
+  }
+
+  completeQuestChainStep(state: GameSaveState, chainId: string): Promise<GameSaveState> {
+    const chain = QUEST_CHAINS.find((c) => c.id === chainId);
+    if (!chain) return Promise.resolve(state);
+
+    const idx = state.flags.oneTimeQuests.questChainProgress[chainId] ?? 0;
+    const step = chain.steps[idx];
+    if (!step || !this.canFulfillReqs(state.inventory, step.reqs)) {
+      return Promise.resolve(state);
+    }
+
+    const next = this.cloneState(state);
+    this.consumeReqs(next, step.reqs);
+    next.flags.oneTimeQuests.questChainProgress[chainId] = idx + 1;
+    this.applyNpcHearts(next, step.hearts);
+    this.grantQuestReward(next, step.reward);
+
+    next.activeBroadcasts = this.buildBroadcasts(
+      next,
+      this.createBroadcast(step.npcId, step.doneText, 'festival', next.week),
+    );
+    next.updatedAt = new Date().toISOString();
+    this.persist(next);
+    return Promise.resolve(next);
+  }
+
+  completeShortQuest(
+    state: GameSaveState,
+    npcId: Exclude<NpcId, 'grandpa'>,
+  ): Promise<GameSaveState> {
+    const sq = state.shortQuests?.[npcId];
+    if (!sq || sq.completed || !this.canFulfillReqs(state.inventory, sq.reqs)) {
+      return Promise.resolve(state);
+    }
+
+    const next = this.cloneState(state);
+    const nextSq = next.shortQuests[npcId];
+    if (!nextSq) return Promise.resolve(state);
+
+    this.consumeReqs(next, nextSq.reqs);
+    nextSq.completed = true;
+
+    const isFirstTime = !next.flags.oneTimeQuests.completedShortQuestIds.includes(nextSq.id);
+    if (isFirstTime) {
+      next.flags.oneTimeQuests.completedShortQuestIds.push(nextSq.id);
+      this.applyNpcHearts(next, { [npcId]: 1 });
+    }
+    this.grantQuestReward(next, nextSq.reward);
+
+    const npc = NPCS[npcId];
+    const hearts = next.flags.npcFavor[npcId] ?? 0;
+    const line = npc.dialogues[Math.min(npc.dialogues.length - 1, hearts)] ?? '';
+    next.activeBroadcasts = this.buildBroadcasts(
+      next,
+      this.createBroadcast(npcId, line, 'tip', next.week),
+    );
+    next.updatedAt = new Date().toISOString();
+    this.persist(next);
+    return Promise.resolve(next);
+  }
+
+  private canFulfillReqs(inventory: InventoryCard[], reqs: QuestRequirement[]): boolean {
+    return reqs.every(
+      (req) => inventory.filter((c) => c.cardId === req.cardId).length >= req.qty,
+    );
+  }
+
+  private consumeReqs(state: GameSaveState, reqs: QuestRequirement[]): void {
+    for (const req of reqs) {
+      let toRemove = req.qty;
+      state.inventory = state.inventory.filter((card) => {
+        if (toRemove > 0 && card.cardId === req.cardId) {
+          toRemove--;
+          return false;
+        }
+        return true;
+      });
+    }
+  }
+
+  private applyNpcHearts(
+    state: GameSaveState,
+    heartsMap: Partial<Record<Exclude<NpcId, 'grandpa'>, number>>,
+  ): void {
+    for (const [npcId, gain] of Object.entries(heartsMap) as Array<
+      [Exclude<NpcId, 'grandpa'>, number]
+    >) {
+      if (!gain) continue;
+      const oldH = state.flags.npcFavor[npcId] ?? 0;
+      const newH = Math.min(5, oldH + gain);
+      state.flags.npcFavor[npcId] = newH;
+
+      if (
+        npcId === 'somsri' &&
+        newH >= 3 &&
+        !state.flags.oneTimeQuests.unlockedDecks.includes('miller')
+      ) {
+        state.flags.oneTimeQuests.unlockedDecks.push('miller');
+      }
+      if (
+        npcId === 'tom' &&
+        newH >= 4 &&
+        !state.flags.oneTimeQuests.unlockedDecks.includes('weaver')
+      ) {
+        state.flags.oneTimeQuests.unlockedDecks.push('weaver');
+      }
+      if (npcId === 'somsri' && oldH < 2 && newH >= 2) {
+        state.marketStock = this.generateMarketStock(state.season, newH, state.tools);
+      }
+    }
+  }
+
+  private grantQuestReward(state: GameSaveState, reward: QuestReward): void {
+    if (reward.type === 'tool' && reward.id) {
+      if (!state.tools.includes(reward.id)) {
+        state.tools.push(reward.id);
+        state.marketStock = state.marketStock.filter(
+          (m) => !(CARDS[m.cardId]?.type === 'tool' && state.tools.includes(m.cardId)),
+        );
+      } else {
+        state.flags.oneTimeQuests.legacyPoints += 5;
+      }
+    } else if (reward.type === 'card' && reward.id) {
+      const def = CARDS[reward.id];
+      const qty = reward.qty ?? 1;
+      for (let i = 0; i < qty; i++) {
+        state.inventory.push({
+          uid: this.uid(),
+          cardId: reward.id,
+          tier: def?.tier ?? 0,
+          quality: 'normal',
+        });
+      }
+    } else if (reward.type === 'legacy') {
+      state.flags.oneTimeQuests.legacyPoints += reward.legacy ?? 0;
+    } else if (reward.type === 'meta') {
+      if (reward.id && !state.flags.oneTimeQuests.unlockedUpgrades.includes(reward.id)) {
+        state.flags.oneTimeQuests.unlockedUpgrades.push(reward.id);
+      }
+      if (reward.deck && !state.flags.oneTimeQuests.unlockedDecks.includes(reward.deck)) {
+        state.flags.oneTimeQuests.unlockedDecks.push(reward.deck);
+      }
+    } else if (reward.type === 'deck_and_legacy') {
+      if (reward.deck && !state.flags.oneTimeQuests.unlockedDecks.includes(reward.deck)) {
+        state.flags.oneTimeQuests.unlockedDecks.push(reward.deck);
+      }
+      state.flags.oneTimeQuests.legacyPoints += reward.legacy ?? 0;
+    }
+  }
+
+  goToSanctuary(state: GameSaveState): Promise<GameSaveState> {
+    const next = this.cloneState(state);
+    next.phase = 'sanctuary';
+    next.updatedAt = new Date().toISOString();
+    this.persist(next);
+    return Promise.resolve(next);
+  }
+
+  buyMetaUpgrade(state: GameSaveState, upgradeId: string): Promise<GameSaveState> {
+    const upg = META_UPGRADES.find((u) => u.id === upgradeId);
+    if (!upg || state.flags.oneTimeQuests.unlockedUpgrades.includes(upgradeId)) {
+      return Promise.resolve(state);
+    }
+    if (state.flags.oneTimeQuests.legacyPoints < upg.cost) {
+      return Promise.resolve(state);
+    }
+    const next = this.cloneState(state);
+    next.flags.oneTimeQuests.legacyPoints -= upg.cost;
+    next.flags.oneTimeQuests.unlockedUpgrades.push(upgradeId);
+    next.updatedAt = new Date().toISOString();
+    this.persist(next);
+    return Promise.resolve(next);
+  }
+
+  selectOrUnlockDeck(state: GameSaveState, deckId: string): Promise<GameSaveState> {
+    const deck = STARTING_DECKS.find((d) => d.id === deckId);
+    if (!deck) return Promise.resolve(state);
+
+    const next = this.cloneState(state);
+    if (!next.flags.oneTimeQuests.unlockedDecks.includes(deckId)) {
+      const cost = deck.unlockCost ?? 0;
+      if (next.flags.oneTimeQuests.legacyPoints < cost) {
+        return Promise.resolve(state);
+      }
+      next.flags.oneTimeQuests.legacyPoints -= cost;
+      next.flags.oneTimeQuests.unlockedDecks.push(deckId);
+    }
+    next.flags.oneTimeQuests.selectedDeck = deckId;
+    next.updatedAt = new Date().toISOString();
+    this.persist(next);
+    return Promise.resolve(next);
+  }
+
+  startNextCycle(state: GameSaveState): Promise<GameSaveState> {
+    const next = this.cloneState(state);
+    const deckDef =
+      STARTING_DECKS.find((d) => d.id === next.flags.oneTimeQuests.selectedDeck) ??
+      STARTING_DECKS[0];
+
+    const plots: PlotSlot[] = deckDef.stations.map((stationId) => ({
+      id: this.uid(),
+      stationId,
+      kind: stationId === 'farm_plot' || stationId === 'greenhouse' ? 'crop' : 'tool_station',
+      job: null,
+    }));
+    if (next.flags.oneTimeQuests.unlockedUpgrades.includes('extra_plot')) {
+      plots.push({ id: this.uid(), stationId: 'farm_plot', kind: 'crop', job: null });
+    }
+
+    const inventory: InventoryCard[] = deckDef.deck.map((cardId) => ({
+      uid: this.uid(),
+      cardId,
+      tier: CARDS[cardId]?.tier ?? 0,
+      quality: 'normal',
+    }));
+
+    next.year += 1;
+    next.season = 'spring';
+    next.week = 1;
+    next.plots = plots;
+    next.tools = [...deckDef.tools];
+    next.inventory = inventory;
+    next.marketStock = this.generateMarketStock('spring', next.flags.npcFavor.somsri, next.tools);
+    next.villageVisitors = this.rollVillageVisitors(1);
+    next.shortQuests = generateShortQuestsForSeason(0);
+    next.flags.world.foragedThisWeek = false;
+    next.flags.world.lastSeasonNotified = 'spring';
+    next.flags.world.activeFestivalId = null;
+    next.activeScene = 'farm';
+    next.phase = 'playing';
+    next.settlementReport = null;
+    next.activeBroadcasts = this.buildBroadcasts(
+      next,
+      this.createBroadcast(
+        'grandpa',
+        `“ยินดีต้อนรับสู่ปีที่ ${next.year} นะหลาน! ขอให้ปีนี้ผลผลิตงอกงามยิ่งกว่าเดิม!”`,
+        'festival',
+        1,
+      ),
+    );
+    next.updatedAt = new Date().toISOString();
+    this.persist(next);
+    return Promise.resolve(next);
+  }
+
+  importSaveState(state: GameSaveState): Promise<GameSaveState> {
+    const next = this.cloneState(state);
+    if (!next.shortQuests || Object.keys(next.shortQuests).length === 0) {
+      const seasonIdx = Math.min(
+        3,
+        Math.max(0, Math.floor(((next.week || 1) - 1) / GAME_CONSTANTS.WEEKS_PER_SEASON)),
+      );
+      next.shortQuests = generateShortQuestsForSeason(seasonIdx);
+    }
     this.persist(next);
     return Promise.resolve(next);
   }
@@ -702,7 +975,7 @@ export class LocalGameEngineService implements GameEngineApi {
       tools: initialTools,
       marketStock: this.generateMarketStock('spring', 0, initialTools),
       villageVisitors: this.rollVillageVisitors(1),
-      shortQuests: {},
+      shortQuests: generateShortQuestsForSeason(0),
       flags: {
         world: {
           foragedThisWeek: false,

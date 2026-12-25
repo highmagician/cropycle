@@ -4,6 +4,7 @@ import {
   FESTIVALS,
   GAME_CONSTANTS,
   QUALITY_MULTIPLIERS,
+  QUEST_CHAINS,
   RECIPES,
   SEASON_MAP,
 } from '../constants/game-data.constants';
@@ -13,17 +14,37 @@ import {
   CraftPayload,
   GameSaveState,
   InventoryStack,
+  NpcId,
+  QuestChainDefinition,
+  QuestChainStep,
   SceneId,
+  ShortQuestState,
   TradePayload,
 } from '../models/game-save.models';
+import { CloudSyncService } from './cloud-sync.service';
+
+export interface ActiveNpcChainQuest {
+  chain: QuestChainDefinition;
+  step: QuestChainStep;
+  stepIdx: number;
+  totalSteps: number;
+  ready: boolean;
+}
+
+export interface ActiveNpcShortQuest extends ShortQuestState {
+  ready: boolean;
+  isFirstTime: boolean;
+}
 
 /**
  * Reactive Single Source of Truth using Angular Signals.
- * Strictly delegates all state mutations to the injected GAME_ENGINE_API.
+ * Strictly delegates all state mutations to the injected GAME_ENGINE_API
+ * and coordinates optional Google Auth + Firestore cloud sync.
  */
 @Injectable({ providedIn: 'root' })
 export class GameStateService {
   private readonly engine = inject(GAME_ENGINE_API);
+  readonly cloudSync = inject(CloudSyncService);
 
   private readonly _state = signal<GameSaveState | null>(null);
   private readonly _isBusy = signal<boolean>(false);
@@ -41,6 +62,7 @@ export class GameStateService {
   readonly season = computed(() => SEASON_MAP[this.seasonId()]);
   readonly activeScene = computed<SceneId>(() => this._state()?.activeScene ?? 'farm');
   readonly phase = computed(() => this._state()?.phase ?? 'playing');
+  readonly settlementReport = computed(() => this._state()?.settlementReport ?? null);
 
   readonly weekInSeason = computed(
     () => ((this.week() - 1) % GAME_CONSTANTS.WEEKS_PER_SEASON) + 1,
@@ -76,6 +98,17 @@ export class GameStateService {
   );
   readonly isTutorialReplay = computed<boolean>(
     () => this._state()?.flags.world.tutorialRewardClaimed ?? false,
+  );
+
+  readonly legacyPoints = computed(() => this._state()?.flags.oneTimeQuests.legacyPoints ?? 0);
+  readonly unlockedUpgrades = computed(
+    () => this._state()?.flags.oneTimeQuests.unlockedUpgrades ?? [],
+  );
+  readonly unlockedDecks = computed(
+    () => this._state()?.flags.oneTimeQuests.unlockedDecks ?? ['classic'],
+  );
+  readonly selectedDeck = computed(
+    () => this._state()?.flags.oneTimeQuests.selectedDeck ?? 'classic',
   );
 
   readonly inventory = computed(() => this._state()?.inventory ?? []);
@@ -167,7 +200,7 @@ export class GameStateService {
   );
 
   // =========================================================================
-  // Command Dispatchers (Delegate to Injected Engine)
+  // Command Dispatchers (Delegate to Injected Engine + Trigger Cloud Sync)
   // =========================================================================
 
   async load(saveId = 'default'): Promise<void> {
@@ -175,6 +208,15 @@ export class GameStateService {
     try {
       const loaded = await this.engine.loadState(saveId);
       this._state.set(loaded);
+
+      // Initialize Firebase Auth + Firestore Auto-Sync
+      this.cloudSync.init(
+        () => this._state(),
+        async (cloudState) => {
+          const imported = await this.engine.importSaveState(cloudState);
+          this._state.set(imported);
+        },
+      );
     } finally {
       this._isBusy.set(false);
     }
@@ -185,6 +227,9 @@ export class GameStateService {
     try {
       const fresh = await this.engine.resetProgress(saveId);
       this._state.set(fresh);
+      if (this.cloudSync.isSignedIn()) {
+        await this.cloudSync.pushNow(true);
+      }
     } finally {
       this._isBusy.set(false);
     }
@@ -194,42 +239,42 @@ export class GameStateService {
     const current = this._state();
     if (!current) return;
     const next = await this.engine.plantCrop(current, plotId, seedId);
-    this._state.set(next);
+    this.commitState(next);
   }
 
   async harvestPlot(plotId: string): Promise<void> {
     const current = this._state();
     if (!current) return;
     const next = await this.engine.harvestPlot(current, plotId);
-    this._state.set(next);
+    this.commitState(next);
   }
 
   async craftItem(payload: CraftPayload): Promise<void> {
     const current = this._state();
     if (!current) return;
     const next = await this.engine.craftItem(current, payload);
-    this._state.set(next);
+    this.commitState(next);
   }
 
   async executeTrade(payload: TradePayload): Promise<void> {
     const current = this._state();
     if (!current) return;
     const next = await this.engine.executeTrade(current, payload);
-    this._state.set(next);
+    this.commitState(next);
   }
 
   async endWeek(): Promise<void> {
     const current = this._state();
     if (!current) return;
     const next = await this.engine.endWeek(current);
-    this._state.set(next);
+    this.commitState(next);
   }
 
   async forageWildHerb(): Promise<void> {
     const current = this._state();
     if (!current) return;
     const next = await this.engine.forageWildHerb(current);
-    this._state.set(next);
+    this.commitState(next);
   }
 
   async switchScene(scene: SceneId): Promise<void> {
@@ -239,18 +284,60 @@ export class GameStateService {
     this._state.set(next);
   }
 
+  async completeQuestChainStep(chainId: string): Promise<void> {
+    const current = this._state();
+    if (!current) return;
+    const next = await this.engine.completeQuestChainStep(current, chainId);
+    this.commitState(next);
+  }
+
+  async completeShortQuest(npcId: Exclude<NpcId, 'grandpa'>): Promise<void> {
+    const current = this._state();
+    if (!current) return;
+    const next = await this.engine.completeShortQuest(current, npcId);
+    this.commitState(next);
+  }
+
+  async goToSanctuary(): Promise<void> {
+    const current = this._state();
+    if (!current) return;
+    const next = await this.engine.goToSanctuary(current);
+    this.commitState(next);
+  }
+
+  async buyMetaUpgrade(upgradeId: string): Promise<void> {
+    const current = this._state();
+    if (!current) return;
+    const next = await this.engine.buyMetaUpgrade(current, upgradeId);
+    this.commitState(next);
+  }
+
+  async selectOrUnlockDeck(deckId: string): Promise<void> {
+    const current = this._state();
+    if (!current) return;
+    const next = await this.engine.selectOrUnlockDeck(current, deckId);
+    this.commitState(next);
+  }
+
+  async startNextCycle(): Promise<void> {
+    const current = this._state();
+    if (!current) return;
+    const next = await this.engine.startNextCycle(current);
+    this.commitState(next);
+  }
+
   async skipTutorial(): Promise<void> {
     const current = this._state();
     if (!current) return;
     const next = await this.engine.skipTutorial(current);
-    this._state.set(next);
+    this.commitState(next);
   }
 
   async completeTutorial(): Promise<void> {
     const current = this._state();
     if (!current) return;
     const next = await this.engine.completeTutorial(current);
-    this._state.set(next);
+    this.commitState(next);
   }
 
   async restartTutorial(): Promise<void> {
@@ -258,6 +345,76 @@ export class GameStateService {
     if (!current) return;
     const next = await this.engine.restartTutorial(current);
     this._state.set(next);
+  }
+
+  exportSaveCode(): string {
+    const current = this._state();
+    if (!current) return '';
+    const json = JSON.stringify(current);
+    return btoa(unescape(encodeURIComponent(json)));
+  }
+
+  async importSaveCode(code: string): Promise<boolean> {
+    try {
+      const trimmed = code.trim();
+      if (!trimmed) return false;
+      const jsonStr = trimmed.startsWith('{')
+        ? trimmed
+        : decodeURIComponent(escape(atob(trimmed)));
+      const parsed = JSON.parse(jsonStr) as GameSaveState;
+      if (!parsed || !Array.isArray(parsed.plots) || !parsed.flags) return false;
+      const imported = await this.engine.importSaveState(parsed);
+      this.commitState(imported);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  // =========================================================================
+  // Quest & Valuation Selectors
+  // =========================================================================
+
+  countInInventory(cardId: string): number {
+    return this.inventory().filter((c) => c.cardId === cardId).length;
+  }
+
+  getNpcActiveQuests(npcId: Exclude<NpcId, 'grandpa'>): {
+    chainSteps: ActiveNpcChainQuest[];
+    shortQuest: ActiveNpcShortQuest | null;
+  } {
+    const s = this._state();
+    if (!s) return { chainSteps: [], shortQuest: null };
+
+    const chainSteps: ActiveNpcChainQuest[] = [];
+    for (const chain of QUEST_CHAINS) {
+      const idx = s.flags.oneTimeQuests.questChainProgress[chain.id] ?? 0;
+      if (idx < chain.steps.length) {
+        const step = chain.steps[idx];
+        if (step.npcId === npcId) {
+          const ready = step.reqs.every((r) => this.countInInventory(r.cardId) >= r.qty);
+          chainSteps.push({
+            chain,
+            step,
+            stepIdx: idx,
+            totalSteps: chain.steps.length,
+            ready,
+          });
+        }
+      }
+    }
+
+    const sq = s.shortQuests?.[npcId];
+    const shortQuest: ActiveNpcShortQuest | null =
+      sq && !sq.completed
+        ? {
+            ...sq,
+            ready: sq.reqs.every((r) => this.countInInventory(r.cardId) >= r.qty),
+            isFirstTime: !s.flags.oneTimeQuests.completedShortQuestIds.includes(sq.id),
+          }
+        : null;
+
+    return { chainSteps, shortQuest };
   }
 
   getBuyValue(cardId: string): number {
@@ -281,9 +438,10 @@ export class GameStateService {
     return RECIPES.filter((r) => r.stations.includes(stationId));
   }
 
-  // =========================================================================
-  // Pure Read-Only Valuation Helper for Computed Signals
-  // =========================================================================
+  private commitState(next: GameSaveState): void {
+    this._state.set(next);
+    this.cloudSync.markDirtyAndSchedule();
+  }
 
   private computeSellValue(
     state: GameSaveState,

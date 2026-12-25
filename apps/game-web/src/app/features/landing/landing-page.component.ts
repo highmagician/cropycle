@@ -1,35 +1,44 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { GAME_ASSETS } from '../../core/constants/game-assets.constants';
+import { GameStateService } from '../../core/services/game-state.service';
 
 @Component({
   selector: 'app-landing-page',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule],
   templateUrl: './landing-page.component.html',
   styleUrl: './landing-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class LandingPageComponent {
+export class LandingPageComponent implements OnInit {
   private readonly router = inject(Router);
+  readonly store = inject(GameStateService);
 
   readonly heroBg = GAME_ASSETS.BACKGROUNDS.farm.spring;
   readonly grandpaPortrait = GAME_ASSETS.SPRITES.portraits.grandpa;
+  readonly isSigningIn = signal<boolean>(false);
 
-  email = '';
-  password = '';
-  readonly authNotice = signal<string | null>(null);
+  ngOnInit(): void {
+    // Initialize Firebase Auth listener so returning signed-in users are recognized immediately
+    void this.store.load('default');
+  }
 
-  onLoginSubmit(): void {
-    if (!this.email.trim() || !this.password.trim()) {
-      this.authNotice.set('กรุณากรอกอีเมลและรหัสผ่าน หรือกดเล่นแบบผู้เยี่ยมชมด้านล่างได้เลย');
-      return;
+  async onGoogleSignIn(): Promise<void> {
+    this.isSigningIn.set(true);
+    try {
+      const ok = await this.store.cloudSync.signInWithGoogle();
+      if (ok) {
+        void this.router.navigate(['/play/farm']);
+      }
+    } finally {
+      this.isSigningIn.set(false);
     }
-    this.authNotice.set(
-      'ระบบบัญชีสมาชิกกำลังอยู่ระหว่างเชื่อมต่อ — ตอนนี้คุณสามารถเข้าเล่นแบบผู้เยี่ยมชม (บันทึกในเครื่องอัตโนมัติ) ได้เลยครับ!',
-    );
+  }
+
+  onContinueSignedIn(): void {
+    void this.router.navigate(['/play/farm']);
   }
 
   onPlayAsGuest(): void {

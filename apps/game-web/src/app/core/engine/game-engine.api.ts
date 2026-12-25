@@ -2,6 +2,7 @@ import { InjectionToken } from '@angular/core';
 import {
   CraftPayload,
   GameSaveState,
+  NpcId,
   SceneId,
   TradePayload,
 } from '../models/game-save.models';
@@ -22,6 +23,16 @@ export interface GameEngineApi {
   endWeek(state: GameSaveState): Promise<GameSaveState>;
   forageWildHerb(state: GameSaveState): Promise<GameSaveState>;
   switchScene(state: GameSaveState, scene: SceneId): Promise<GameSaveState>;
+  completeQuestChainStep(state: GameSaveState, chainId: string): Promise<GameSaveState>;
+  completeShortQuest(
+    state: GameSaveState,
+    npcId: Exclude<NpcId, 'grandpa'>,
+  ): Promise<GameSaveState>;
+  goToSanctuary(state: GameSaveState): Promise<GameSaveState>;
+  buyMetaUpgrade(state: GameSaveState, upgradeId: string): Promise<GameSaveState>;
+  selectOrUnlockDeck(state: GameSaveState, deckId: string): Promise<GameSaveState>;
+  startNextCycle(state: GameSaveState): Promise<GameSaveState>;
+  importSaveState(state: GameSaveState): Promise<GameSaveState>;
   skipTutorial(state: GameSaveState): Promise<GameSaveState>;
   completeTutorial(state: GameSaveState): Promise<GameSaveState>;
   restartTutorial(state: GameSaveState): Promise<GameSaveState>;

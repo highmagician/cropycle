@@ -8,10 +8,18 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { GAME_ASSETS } from '../../../../core/constants/game-assets.constants';
-import { CARDS, NPCS } from '../../../../core/constants/game-data.constants';
+import {
+  CARDS,
+  META_UPGRADES,
+  NPCS,
+  QUEST_CHAINS,
+  RECIPES,
+  STARTING_DECKS,
+} from '../../../../core/constants/game-data.constants';
 import {
   InventoryStack,
   NpcId,
@@ -28,13 +36,21 @@ import { FarmingGridComponent } from '../farming-grid/farming-grid.component';
 import { HudOverlayComponent } from '../hud-overlay/hud-overlay.component';
 import { TutorialSpotlightComponent } from '../tutorial-spotlight/tutorial-spotlight.component';
 
-type ActiveDrawer = 'none' | 'bag' | 'plot' | 'quests' | 'market' | 'npc';
+type ActiveDrawer = 'none' | 'bag' | 'plot' | 'quests' | 'recipes' | 'settings' | 'market' | 'npc';
+
+interface StoryCompletionModal {
+  npcId: NpcId;
+  title: string;
+  body: string;
+  footer: string;
+}
 
 @Component({
   selector: 'app-game-shell',
   standalone: true,
   imports: [
     CommonModule,
+    FormsModule,
     HudOverlayComponent,
     DioramaSceneComponent,
     ChatBubbleComponent,
@@ -52,9 +68,20 @@ export class GameShellComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
+  readonly questChains = QUEST_CHAINS;
+  readonly allRecipes = RECIPES;
+  readonly metaUpgrades = META_UPGRADES;
+  readonly startingDecks = STARTING_DECKS;
+  readonly villagerIds: Array<Exclude<NpcId, 'grandpa'>> = ['somsri', 'tom', 'mint', 'kamphon'];
+
   readonly activeDrawer = signal<ActiveDrawer>('none');
   readonly selectedPlot = signal<PlotSlot | null>(null);
   readonly selectedNpcId = signal<NpcId | null>(null);
+  readonly storyModal = signal<StoryCompletionModal | null>(null);
+
+  // Settings Save Code UI state
+  importCodeInput = '';
+  readonly settingsNotice = signal<string | null>(null);
 
   // Value-Matching Barter Shop selection state
   readonly tradeOfferQty = signal<Record<string, number>>({});
@@ -89,8 +116,18 @@ export class GameShellComponent implements OnInit {
     () => this.cartCount() > 0 && this.offerSum() >= this.cartSum(),
   );
 
-  readonly hasWheatInCart = computed(() => (this.tradeCartQty()['wheat_seed'] ?? 0) > 0);
-  readonly wheatSeedCost = computed(() => this.store.getBuyValue('wheat_seed'));
+  readonly activeNpcQuests = computed(() => {
+    const id = this.selectedNpcId();
+    if (!id || id === 'grandpa') {
+      return { chainSteps: [], shortQuest: null };
+    }
+    return this.store.getNpcActiveQuests(id);
+  });
+
+  readonly presentVillageNpcs = computed<Array<Exclude<NpcId, 'grandpa'>>>(() => [
+    'somsri',
+    ...this.store.villageVisitors(),
+  ]);
 
   ngOnInit(): void {
     void this.initAndSyncRoute();
@@ -146,6 +183,68 @@ export class GameShellComponent implements OnInit {
   }
 
   // =========================================================================
+  // NPC Quest Completion (1:1 Prototype Flow)
+  // =========================================================================
+
+  async onCompleteChainStep(chainId: string): Promise<void> {
+    const chain = QUEST_CHAINS.find((c) => c.id === chainId);
+    const s = this.store.state();
+    if (!chain || !s) return;
+
+    const idx = s.flags.oneTimeQuests.questChainProgress[chainId] ?? 0;
+    const step = chain.steps[idx];
+    if (!step) return;
+
+    await this.store.completeQuestChainStep(chainId);
+
+    const heartNotes = (
+      Object.entries(step.hearts) as Array<[Exclude<NpcId, 'grandpa'>, number]>
+    )
+      .map(([id, g]) => `${NPCS[id].avatar} ${NPCS[id].name} +${g}❤️`)
+      .join(' · ');
+
+    const nextStep = chain.steps[idx + 1];
+    const nextHint = nextStep
+      ? `\n\n➡️ ขั้นต่อไป (${idx + 2}/${chain.steps.length}): ไปคุยกับ ${NPCS[nextStep.npcId].avatar} ${NPCS[nextStep.npcId].name}`
+      : `\n\n🎉 สำเร็จภารกิจต่อเนื่อง "${chain.title}" ครบทุกขั้นตอนแล้ว!`;
+
+    this.closeDrawer();
+    this.storyModal.set({
+      npcId: step.npcId,
+      title: `${chain.icon} ${step.title} — สำเร็จ!`,
+      body: `${step.doneText}${nextHint}`,
+      footer: `ความสนิท: ${heartNotes}\n🎁 ได้รับ: ${step.reward.label}`,
+    });
+  }
+
+  async onCompleteShortQuest(npcId: Exclude<NpcId, 'grandpa'>): Promise<void> {
+    const s = this.store.state();
+    const sq = s?.shortQuests?.[npcId];
+    if (!s || !sq || sq.completed) return;
+
+    const isFirstTime = !s.flags.oneTimeQuests.completedShortQuestIds.includes(sq.id);
+    await this.store.completeShortQuest(npcId);
+
+    const npc = NPCS[npcId];
+    const hearts = this.getNpcHearts(npcId);
+    const heartLine = isFirstTime
+      ? `ความสนิท (ครั้งแรก!): ${npc.avatar} ${npc.name} +1❤️`
+      : 'ความสนิท: (ภารกิจวนซ้ำนี้เคยทำแล้ว — ไม่เพิ่มหัวใจซ้ำ)';
+
+    this.closeDrawer();
+    this.storyModal.set({
+      npcId,
+      title: `✅ ${sq.title} — สำเร็จ!`,
+      body: npc.dialogues[Math.min(npc.dialogues.length - 1, hearts)] ?? '',
+      footer: `${heartLine}\n🎁 ได้รับ: ${sq.reward.label}`,
+    });
+  }
+
+  closeStoryModal(): void {
+    this.storyModal.set(null);
+  }
+
+  // =========================================================================
   // Barter Market Controls
   // =========================================================================
 
@@ -187,14 +286,8 @@ export class GameShellComponent implements OnInit {
       .map(([cardId, qty]) => ({ cardId, qty }))
       .filter((b) => b.qty > 0);
 
-    const prevTut = this.store.tutorialStep();
     await this.store.executeTrade({ offer, buy });
     this.clearTradeSelection();
-
-    // Auto-close market drawer when Tutorial Step 3 finishes so Step 4 highlights "Return to Farm"
-    if (prevTut === 2 && this.store.tutorialStep() === 3) {
-      this.closeDrawer();
-    }
   }
 
   clearTradeSelection(): void {
@@ -203,8 +296,52 @@ export class GameShellComponent implements OnInit {
   }
 
   // =========================================================================
-  // Turn, Forage & Tutorial Actions
+  // Cloud Sync, Save Backup, Turn, Tutorial & Sanctuary Actions
   // =========================================================================
+
+  async onSignInGoogle(): Promise<void> {
+    this.settingsNotice.set(null);
+    const ok = await this.store.cloudSync.signInWithGoogle();
+    if (ok) {
+      this.settingsNotice.set('☁️ เข้าสู่ระบบ Google และซิงก์เซฟเรียบร้อยแล้ว!');
+    }
+  }
+
+  async onSyncNow(): Promise<void> {
+    this.settingsNotice.set('กำลังซิงก์ข้อมูลกับ Firestore...');
+    await this.store.cloudSync.pullOrPush(true);
+    const status = this.store.cloudSync.status();
+    this.settingsNotice.set(
+      status === 'synced' ? '☁️ ซิงก์ข้อมูลล่าสุดกับ Firestore สำเร็จ!' : 'ไม่สามารถซิงก์ได้ในขณะนี้',
+    );
+  }
+
+  async onSignOutGoogle(): Promise<void> {
+    await this.store.cloudSync.signOutUser();
+    this.settingsNotice.set('ออกจากระบบ Google แล้ว (เซฟในเครื่องยังคงอยู่)');
+  }
+
+  async onCopySaveCode(): Promise<void> {
+    const code = this.store.exportSaveCode();
+    if (!code) return;
+    try {
+      await navigator.clipboard.writeText(code);
+      this.settingsNotice.set('📋 คัดลอก Save Code ลงคลิปบอร์ดแล้ว!');
+    } catch {
+      this.importCodeInput = code;
+      this.settingsNotice.set('แสดง Save Code ในช่องด้านล่างแล้ว (คัดลอกเก็บไว้ได้เลย)');
+    }
+  }
+
+  async onImportSaveCode(): Promise<void> {
+    const ok = await this.store.importSaveCode(this.importCodeInput);
+    if (ok) {
+      this.importCodeInput = '';
+      this.settingsNotice.set('✅ นำเข้า Save Code สำเร็จแล้ว!');
+    } else {
+      this.settingsNotice.set('❌ Save Code ไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง');
+    }
+  }
 
   onForage(): void {
     void this.store.forageWildHerb();
@@ -235,6 +372,7 @@ export class GameShellComponent implements OnInit {
   }
 
   onOpenDrawer(drawer: ActiveDrawer): void {
+    this.settingsNotice.set(null);
     if (drawer === 'market') {
       this.clearTradeSelection();
     }
@@ -283,6 +421,16 @@ export class GameShellComponent implements OnInit {
     }
     const hearts = this.getNpcHearts(npcId);
     return npc.dialogues[Math.min(npc.dialogues.length - 1, hearts)];
+  }
+
+  formatHeartsMap(hearts: Partial<Record<Exclude<NpcId, 'grandpa'>, number>>): string {
+    return (Object.entries(hearts) as Array<[Exclude<NpcId, 'grandpa'>, number]>)
+      .map(([id, g]) => `${NPCS[id].name} +${g}❤️`)
+      .join(', ');
+  }
+
+  getChainProgress(chainId: string): number {
+    return this.store.state()?.flags.oneTimeQuests.questChainProgress[chainId] ?? 0;
   }
 
   getSeedRecipeId(seedCardId: string): string {
