@@ -22,18 +22,19 @@
         <span class="hidden sm:inline">ภารกิจ</span>
       </button>
 
-      <button
-        type="button"
-        data-action="forage"
-        class="dock-btn px-2.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1"
-        [ngClass]="canForage() ? 'dock-btn-wood cursor-pointer' : 'dock-btn-disabled cursor-not-allowed'"
-        [disabled]="!canForage() || isBusy()"
-        title="เก็บสมุนไพรป่าฟรี 1 ครั้งต่อสัปดาห์"
-        aria-label="เก็บของป่า"
-        (click)="forageClick.emit()"
-      >
-        <span aria-hidden="true">🌿</span>
-      </button>
+      @if (canForage()) {
+        <button
+          type="button"
+          data-action="forage"
+          class="dock-btn dock-btn-wood px-2.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer"
+          [disabled]="isBusy()"
+          title="เก็บสมุนไพรป่าฟรี (เฉพาะเมื่อกระเป๋าว่างและไม่มีการผลิต)"
+          aria-label="เก็บของป่า"
+          (click)="forageClick.emit()"
+        >
+          <span aria-hidden="true">🌿</span>
+        </button>
+      }
     </div>
 
     <!-- Primary Turn Progression Action: End Week -->

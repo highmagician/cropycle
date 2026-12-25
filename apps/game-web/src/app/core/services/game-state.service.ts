@@ -59,7 +59,15 @@ export class GameStateService {
   readonly marketStock = computed(() => this._state()?.marketStock ?? []);
   readonly villageVisitors = computed(() => this._state()?.villageVisitors ?? []);
   readonly activeBroadcasts = computed(() => this._state()?.activeBroadcasts ?? []);
-  readonly canForage = computed(() => !(this._state()?.flags.world.foragedThisWeek ?? true));
+  readonly canForage = computed(() => {
+    const s = this._state();
+    if (!s) return false;
+    return (
+      !s.flags.world.foragedThisWeek &&
+      s.inventory.length === 0 &&
+      !s.plots.some((p) => p.job !== null)
+    );
+  });
   readonly tutorialStep = computed<number | null>(
     () => this._state()?.flags.world.tutorialStep ?? null,
   );

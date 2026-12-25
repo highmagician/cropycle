@@ -73,6 +73,21 @@
 
         <!-- Simulated Interactive Target Area -->
         <div class="w-full max-w-[410px] pointer-events-auto">
+          <!-- Step 1 fallback when real forage button is hidden (e.g., replay with items in bag) -->
+          @if (step.id === 'forage') {
+            <div class="flex flex-col items-center">
+              <div class="text-2xl mb-1 tut-pointer-inline">👇</div>
+              <button
+                type="button"
+                class="sim-btn-wood tut-spotlight-static px-5 py-3 rounded-2xl text-sm font-extrabold flex items-center gap-2 cursor-pointer font-ui"
+                (click)="onSimulatedAction()"
+              >
+                <span>🌿</span>
+                <span>เก็บสมุนไพรป่า (จำลอง)</span>
+              </button>
+            </div>
+          }
+
           <!-- Step 3a: Simulated Village Barter Stall -->
           @if (step.id === 'open_shop') {
             <div class="relative">

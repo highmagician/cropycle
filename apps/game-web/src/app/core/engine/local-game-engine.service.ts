@@ -406,7 +406,9 @@ export class LocalGameEngineService implements GameEngineApi {
   }
 
   forageWildHerb(state: GameSaveState): Promise<GameSaveState> {
-    if (state.flags.world.foragedThisWeek) {
+    const hasItems = state.inventory.length > 0;
+    const hasActiveJobs = state.plots.some((p) => p.job !== null);
+    if (state.flags.world.foragedThisWeek || hasItems || hasActiveJobs) {
       return Promise.resolve(state);
     }
 
