@@ -63,6 +63,7 @@ export interface GameFlags {
     activeFestivalId: string | null;
     tutorialStep: number | null;
     tutorialDone: boolean;
+    tutorialRewardClaimed: boolean;
     seenIntro: boolean;
   };
   /** NPC & Creditor Favor (0-5 hearts) */

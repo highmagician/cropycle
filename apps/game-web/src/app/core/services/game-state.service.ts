@@ -66,6 +66,9 @@ export class GameStateService {
   readonly tutorialDone = computed<boolean>(
     () => this._state()?.flags.world.tutorialDone ?? false,
   );
+  readonly isTutorialReplay = computed<boolean>(
+    () => this._state()?.flags.world.tutorialRewardClaimed ?? false,
+  );
 
   readonly inventory = computed(() => this._state()?.inventory ?? []);
   readonly bagCount = computed(() => this.inventory().length);

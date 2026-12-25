@@ -338,6 +338,7 @@
     <!-- Self-Contained Simulated Spotlight Tutorial Overlay (Never mutates real game state) -->
     <app-tutorial-spotlight
       [active]="store.tutorialStep() !== null"
+      [isReplay]="store.isTutorialReplay()"
       (skipClick)="onSkipTutorial()"
       (completeClick)="onCompleteTutorial()"
     />

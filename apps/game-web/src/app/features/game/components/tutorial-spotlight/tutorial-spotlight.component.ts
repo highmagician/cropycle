@@ -216,6 +216,8 @@ export class TutorialSpotlightComponent {
 
   /** Active whenever tutorialStep !== null (managed by engine without altering real farm state) */
   readonly active = input<boolean>(false);
+  /** True when replaying tutorial without resetting progress (no week change / no extra reward) */
+  readonly isReplay = input<boolean>(false);
 
   readonly skipClick = output<void>();
   readonly completeClick = output<void>();
@@ -223,7 +225,34 @@ export class TutorialSpotlightComponent {
   readonly simIndex = signal<number>(0);
   readonly anchorBox = signal<AnchorBox | null>(null);
 
-  readonly currentStep = computed<SimStepConfig>(() => SIM_STEPS[this.simIndex()] ?? SIM_STEPS[0]);
+  readonly currentStep = computed<SimStepConfig>(() => {
+    const step = SIM_STEPS[this.simIndex()] ?? SIM_STEPS[0];
+    if (step.id !== 'done') return step;
+
+    if (this.isReplay()) {
+      return {
+        ...step,
+        hint: 'ทบทวนครบทุกขั้นตอนแล้ว (โหมดเล่นซ้ำ)',
+        storyParts: [
+          { text: '“ทบทวน Tutorial ครบแล้วนะหลาน! เนื่องจากเป็นการเล่นซ้ำโดยไม่ได้รีเซ็ต ' },
+          { text: 'สัปดาห์และของในกระเป๋าจริงของคุณจะยังคงเดิม', highlight: true },
+          { text: ' ไม่มีการเปลี่ยนแปลงครับ”' },
+        ],
+      };
+    }
+
+    return {
+      ...step,
+      hint: 'เข้าสู่สัปดาห์ที่ 2 + รับ 🌾 ข้าวสาลี ×2!',
+      storyParts: [
+        { text: '“เยี่ยมมากหลาน! คุณผ่านการฝึกสอนครบแล้ว — เริ่มลุยต่อที่ ' },
+        { text: 'สัปดาห์ที่ 2', highlight: true },
+        { text: ' พร้อมรับรางวัล ' },
+        { text: '🌾 ข้าวสาลี ×2', highlight: true },
+        { text: ' เข้ากระเป๋าได้เลย!”' },
+      ],
+    };
+  });
 
   readonly plotSprite = GAME_ASSETS.SPRITES.stations['farm_plot'];
   readonly cropPreviewSlots = [0, 1, 2, 3, 4, 5];

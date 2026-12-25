@@ -461,6 +461,8 @@ export class LocalGameEngineService implements GameEngineApi {
     const next = this.cloneState(state);
     next.flags.world.tutorialStep = null;
     next.flags.world.tutorialDone = true;
+    // Mark reward claimed when skipping so a later mid-run replay cannot reset week or grant free items
+    next.flags.world.tutorialRewardClaimed = true;
     next.updatedAt = new Date().toISOString();
     this.persist(next);
     return Promise.resolve(next);
@@ -468,17 +470,51 @@ export class LocalGameEngineService implements GameEngineApi {
 
   completeTutorial(state: GameSaveState): Promise<GameSaveState> {
     const next = this.cloneState(state);
+    const isFreshTutorial = !next.flags.world.tutorialRewardClaimed;
+
     next.flags.world.tutorialStep = null;
     next.flags.world.tutorialDone = true;
-    next.activeBroadcasts = this.buildBroadcasts(
-      next,
-      this.createBroadcast(
-        'grandpa',
-        '“เยี่ยมมากหลาน! ผ่าน Tutorial เรียบร้อยแล้ว ลองเริ่มเก็บสมุนไพรป่าและดูแลฟาร์มของจริงได้เลย!”',
-        'festival',
-        next.week,
-      ),
-    );
+    next.flags.world.tutorialRewardClaimed = true;
+
+    if (isFreshTutorial) {
+      // Fresh game / post-reset tutorial ends at Week 2 with 2 Wheat harvested
+      next.week = 2;
+      next.season = this.getSeasonByWeek(2);
+      next.flags.world.foragedThisWeek = false;
+      next.villageVisitors = this.rollVillageVisitors(2);
+
+      const wheatDef = CARDS['wheat'];
+      for (let i = 0; i < 2; i++) {
+        next.inventory.push({
+          uid: this.uid(),
+          cardId: 'wheat',
+          tier: wheatDef?.tier ?? 1,
+          quality: 'normal',
+        });
+      }
+
+      next.activeBroadcasts = this.buildBroadcasts(
+        next,
+        this.createBroadcast(
+          'grandpa',
+          '“เยี่ยมมากหลาน! ผ่าน Tutorial เข้าสู่สัปดาห์ที่ 2 พร้อมรับ 🌾 ข้าวสาลี ×2 เข้ากระเป๋าเรียบร้อยแล้ว!”',
+          'festival',
+          next.week,
+        ),
+      );
+    } else {
+      // Replay without reset: preserve real week and inventory without adding items
+      next.activeBroadcasts = this.buildBroadcasts(
+        next,
+        this.createBroadcast(
+          'grandpa',
+          '“ทบทวน Tutorial เรียบร้อยแล้วนะหลาน! เวลาและของในกระเป๋าจริงของคุณยังอยู่ครบเหมือนเดิมเลย”',
+          'tip',
+          next.week,
+        ),
+      );
+    }
+
     next.updatedAt = new Date().toISOString();
     this.persist(next);
     return Promise.resolve(next);
@@ -672,6 +708,7 @@ export class LocalGameEngineService implements GameEngineApi {
           activeFestivalId: null,
           tutorialStep: 0,
           tutorialDone: false,
+          tutorialRewardClaimed: false,
           seenIntro: false,
         },
         npcFavor: {
