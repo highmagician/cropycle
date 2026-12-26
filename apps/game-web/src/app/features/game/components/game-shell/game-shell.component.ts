@@ -319,11 +319,6 @@ export class GameShellComponent implements OnInit {
     await this.store.dismissSeasonIntro();
   }
 
-  async onDeferSeasonEnd(): Promise<void> {
-    this.missionOfferQty.set({});
-    await this.store.deferSeasonEnd();
-  }
-
   async onResolveSeasonEnd(accepted: boolean): Promise<void> {
     const m = this.store.seasonalMission();
     if (!m || m.status !== 'active') return;

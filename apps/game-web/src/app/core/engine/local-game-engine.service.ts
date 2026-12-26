@@ -736,17 +736,6 @@ export class LocalGameEngineService implements GameEngineApi {
     return Promise.resolve(next);
   }
 
-  deferSeasonEnd(state: GameSaveState): Promise<GameSaveState> {
-    if (!state.flags.world.pendingSeasonEnd) {
-      return Promise.resolve(state);
-    }
-    const next = this.cloneState(state);
-    next.flags.world.pendingSeasonEnd = false;
-    next.updatedAt = new Date().toISOString();
-    this.persist(next);
-    return Promise.resolve(next);
-  }
-
   resolveSeasonEnd(
     state: GameSaveState,
     payload: SeasonEndResolvePayload,

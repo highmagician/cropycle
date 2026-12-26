@@ -331,13 +331,6 @@ export class GameStateService {
     this.commitState(next);
   }
 
-  async deferSeasonEnd(): Promise<void> {
-    const current = this._state();
-    if (!current) return;
-    const next = await this.engine.deferSeasonEnd(current);
-    this.commitState(next);
-  }
-
   async resolveSeasonEnd(payload: SeasonEndResolvePayload): Promise<void> {
     const current = this._state();
     if (!current) return;
