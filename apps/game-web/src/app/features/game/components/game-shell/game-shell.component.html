@@ -1329,6 +1329,8 @@
           !storyModal()
         "
         [isReplay]="store.isTutorialReplay()"
+        [activeScene]="store.activeScene()"
+        (sceneRequest)="onSwitchScene($event)"
         (skipClick)="onSkipTutorial()"
         (completeClick)="onCompleteTutorial()"
       />

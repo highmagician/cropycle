@@ -34,11 +34,9 @@
 @keyframes tutAnchoredCardIn {
   from {
     opacity: 0;
-    transform: translate(-50%, 8px) scale(0.98);
   }
   to {
     opacity: 1;
-    transform: translate(-50%, 0) scale(1);
   }
 }
 
@@ -65,7 +63,7 @@
 
 .tut-anchored-wrap {
   position: fixed;
-  z-index: 68;
+  z-index: 70;
   border-radius: 16px;
   padding: 2px;
 }
@@ -82,7 +80,7 @@
 
 .tut-pointer {
   position: fixed;
-  z-index: 69;
+  z-index: 71;
   pointer-events: none;
   font-size: 24px;
   line-height: 1;
@@ -93,15 +91,36 @@
 .tut-story-card {
   position: fixed;
   z-index: 68;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(410px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
   pointer-events: auto;
-  animation: tutAnchoredCardIn 0.22s ease-out both;
+  animation: tutAnchoredCardIn 0.2s ease-out both;
 }
 
 .tut-card-anim {
   animation: tutCardIn 0.22s ease-out both;
+}
+
+@media (orientation: landscape) and (max-height: 580px) {
+  .tut-drawer-stage {
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 12px !important;
+  }
+
+  .tut-drawer-story {
+    width: 42% !important;
+    max-width: 340px !important;
+    max-height: 90dvh;
+    overflow-y: auto;
+  }
+
+  .tut-drawer-sheet {
+    width: 54% !important;
+    max-width: 440px !important;
+    max-height: 90dvh !important;
+  }
 }
 
 /* Exact copies of real component styles so simulated elements look 1:1 identical */

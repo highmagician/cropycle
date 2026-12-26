@@ -11,7 +11,7 @@ import {
   signal,
 } from '@angular/core';
 import { GAME_ASSETS } from '../../../../core/constants/game-assets.constants';
-import { NpcId } from '../../../../core/models/game-save.models';
+import { NpcId, SceneId } from '../../../../core/models/game-save.models';
 
 export type SimStepId =
   | 'forage'
@@ -31,6 +31,7 @@ type LayoutMode = 'anchored' | 'drawer' | 'done';
 interface SimStepConfig {
   id: SimStepId;
   mode: LayoutMode;
+  requiredScene: SceneId;
   stepNum: number;
   totalSteps: number;
   npcId: NpcId;
@@ -49,12 +50,17 @@ interface AnchorBox {
   pointerEmoji: string;
   cardTop: string;
   cardBottom: string;
+  cardLeft: string;
+  cardRight: string;
+  cardTransform: string;
+  cardMaxWidth: string;
 }
 
 const SIM_STEPS: readonly SimStepConfig[] = [
   {
     id: 'forage',
     mode: 'anchored',
+    requiredScene: 'farm',
     stepNum: 1,
     totalSteps: 6,
     npcId: 'grandpa',
@@ -69,6 +75,7 @@ const SIM_STEPS: readonly SimStepConfig[] = [
   {
     id: 'go_village',
     mode: 'anchored',
+    requiredScene: 'farm',
     stepNum: 2,
     totalSteps: 6,
     npcId: 'grandpa',
@@ -83,6 +90,7 @@ const SIM_STEPS: readonly SimStepConfig[] = [
   {
     id: 'open_shop',
     mode: 'anchored',
+    requiredScene: 'village',
     stepNum: 3,
     totalSteps: 6,
     npcId: 'somsri',
@@ -97,6 +105,7 @@ const SIM_STEPS: readonly SimStepConfig[] = [
   {
     id: 'offer_herb',
     mode: 'drawer',
+    requiredScene: 'village',
     stepNum: 3,
     totalSteps: 6,
     npcId: 'somsri',
@@ -113,6 +122,7 @@ const SIM_STEPS: readonly SimStepConfig[] = [
   {
     id: 'pick_wheat',
     mode: 'drawer',
+    requiredScene: 'village',
     stepNum: 3,
     totalSteps: 6,
     npcId: 'somsri',
@@ -129,6 +139,7 @@ const SIM_STEPS: readonly SimStepConfig[] = [
   {
     id: 'confirm_barter',
     mode: 'drawer',
+    requiredScene: 'village',
     stepNum: 3,
     totalSteps: 6,
     npcId: 'somsri',
@@ -143,6 +154,7 @@ const SIM_STEPS: readonly SimStepConfig[] = [
   {
     id: 'open_plot',
     mode: 'anchored',
+    requiredScene: 'farm',
     stepNum: 4,
     totalSteps: 6,
     npcId: 'grandpa',
@@ -157,6 +169,7 @@ const SIM_STEPS: readonly SimStepConfig[] = [
   {
     id: 'plant_wheat',
     mode: 'drawer',
+    requiredScene: 'farm',
     stepNum: 4,
     totalSteps: 6,
     npcId: 'grandpa',
@@ -171,6 +184,7 @@ const SIM_STEPS: readonly SimStepConfig[] = [
   {
     id: 'end_week',
     mode: 'anchored',
+    requiredScene: 'farm',
     stepNum: 5,
     totalSteps: 6,
     npcId: 'mint',
@@ -185,6 +199,7 @@ const SIM_STEPS: readonly SimStepConfig[] = [
   {
     id: 'harvest',
     mode: 'anchored',
+    requiredScene: 'farm',
     stepNum: 6,
     totalSteps: 6,
     npcId: 'grandpa',
@@ -199,6 +214,7 @@ const SIM_STEPS: readonly SimStepConfig[] = [
   {
     id: 'done',
     mode: 'done',
+    requiredScene: 'farm',
     stepNum: 6,
     totalSteps: 6,
     npcId: 'grandpa',
@@ -223,9 +239,12 @@ export class TutorialSpotlightComponent {
   readonly active = input<boolean>(false);
   /** True when replaying tutorial without resetting progress (no week change / no extra reward) */
   readonly isReplay = input<boolean>(false);
+  /** Current active scene in GameShell so tutorial can auto-switch between farm and village */
+  readonly activeScene = input<SceneId>('farm');
 
   readonly skipClick = output<void>();
   readonly completeClick = output<void>();
+  readonly sceneRequest = output<SceneId>();
 
   readonly simIndex = signal<number>(0);
   readonly anchorBox = signal<AnchorBox | null>(null);
@@ -263,22 +282,26 @@ export class TutorialSpotlightComponent {
   readonly cropPreviewSlots = [0, 1, 2, 3, 4, 5];
 
   private rafId: number | null = null;
+  private settleTimerId: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
     const onViewportChange = () => this.scheduleAnchorMeasure();
     window.addEventListener('resize', onViewportChange, { passive: true });
+    window.addEventListener('orientationchange', onViewportChange, { passive: true });
     window.addEventListener('scroll', onViewportChange, { passive: true, capture: true });
 
     this.destroyRef.onDestroy(() => {
       window.removeEventListener('resize', onViewportChange);
+      window.removeEventListener('orientationchange', onViewportChange);
       window.removeEventListener('scroll', onViewportChange, true);
       if (this.rafId !== null) cancelAnimationFrame(this.rafId);
+      if (this.settleTimerId !== null) clearTimeout(this.settleTimerId);
     });
 
     effect(() => {
       if (this.active()) {
         this.simIndex.set(0);
-        this.scheduleAnchorMeasure();
+        this.scheduleAnchorMeasure(true);
       } else {
         this.anchorBox.set(null);
       }
@@ -286,9 +309,15 @@ export class TutorialSpotlightComponent {
 
     effect(() => {
       const step = this.currentStep();
+      const scene = this.activeScene();
       if (!this.active()) return;
+
+      if (step.requiredScene !== scene) {
+        this.sceneRequest.emit(step.requiredScene);
+      }
+
       if (step.mode === 'anchored') {
-        this.scheduleAnchorMeasure();
+        this.scheduleAnchorMeasure(true);
       } else {
         this.anchorBox.set(null);
       }
@@ -312,88 +341,93 @@ export class TutorialSpotlightComponent {
     this.completeClick.emit();
   }
 
-  private scheduleAnchorMeasure(): void {
+  private scheduleAnchorMeasure(withSettlePass = false): void {
     if (this.rafId !== null) cancelAnimationFrame(this.rafId);
     this.rafId = requestAnimationFrame(() => {
       this.rafId = null;
       this.measureAnchor();
     });
+    if (withSettlePass) {
+      if (this.settleTimerId !== null) clearTimeout(this.settleTimerId);
+      this.settleTimerId = setTimeout(() => {
+        this.settleTimerId = null;
+        this.measureAnchor();
+      }, 90);
+    }
+  }
+
+  private readVisibleRect(el: HTMLElement | null): { top: number; left: number; width: number; height: number } | null {
+    if (!el) return null;
+    let r = el.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0) return null;
+    const vh = window.innerHeight;
+    if (r.top < 4 || r.bottom > vh - 4) {
+      el.scrollIntoView({ block: 'center', inline: 'nearest' });
+      r = el.getBoundingClientRect();
+    }
+    return { top: r.top, left: r.left, width: r.width, height: r.height };
   }
 
   /**
    * Computes the exact screen bounding box of the real UI element for each anchored step,
-   * including exact slot fallbacks when the user is on the other scene or the forage button is hidden.
+   * including exact slot fallbacks if the real button is temporarily hidden.
    */
   private resolveRawRect(stepId: SimStepId): { top: number; left: number; width: number; height: number } | null {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
 
     if (stepId === 'forage') {
-      const realForage = document.querySelector<HTMLElement>('[data-action="forage"]');
-      if (realForage) {
-        const r = realForage.getBoundingClientRect();
-        if (r.width > 0 && r.height > 0) return { top: r.top, left: r.left, width: r.width, height: r.height };
-      }
+      const realForage = this.readVisibleRect(document.querySelector<HTMLElement>('[data-action="forage"]'));
+      if (realForage) return realForage;
       // If real forage button is hidden (replay with items in bag), sit in its exact dock slot right after Quests
-      const questBtn = document.querySelector<HTMLElement>('[data-action="open-quests"]');
+      const questBtn = this.readVisibleRect(document.querySelector<HTMLElement>('[data-action="open-quests"]'));
       if (questBtn) {
-        const qr = questBtn.getBoundingClientRect();
-        if (qr.width > 0 && qr.height > 0) {
-          return { top: qr.top, left: qr.right + 6, width: 38, height: qr.height };
-        }
+        return { top: questBtn.top, left: questBtn.left + questBtn.width + 6, width: 38, height: questBtn.height };
       }
     }
 
     if (stepId === 'go_village') {
+      // Prefer the square wooden HUD scene switcher (matches simulated button 1:1 on all viewports)
+      const hudSwitch = this.readVisibleRect(
+        document.querySelector<HTMLElement>('app-hud-overlay [data-tab="village"], app-hud-overlay [data-tab]'),
+      );
+      if (hudSwitch) return hudSwitch;
+
       const candidates = Array.from(
         document.querySelectorAll<HTMLElement>('[data-tab="village"], [data-tab]'),
       );
       for (const el of candidates) {
-        const r = el.getBoundingClientRect();
-        if (r.width > 0 && r.height > 0) {
-          return { top: r.top, left: r.left, width: r.width, height: r.height };
-        }
+        const rect = this.readVisibleRect(el);
+        if (rect) return rect;
       }
     }
 
     if (stepId === 'open_shop') {
-      const realMarket = document.querySelector<HTMLElement>('[data-action="open-market"]');
-      if (realMarket) {
-        const r = realMarket.getBoundingClientRect();
-        if (r.width > 0 && r.height > 0) return { top: r.top, left: r.left, width: r.width, height: r.height };
-      }
-      // Exact position of the Village Barter Stall at the top of the workbench
-      const wb = document.querySelector<HTMLElement>('main.workbench-surface');
+      const realMarket = this.readVisibleRect(document.querySelector<HTMLElement>('[data-action="open-market"]'));
+      if (realMarket) return realMarket;
+      // Fallback: exact top slot of workbench scroll container
+      const wb = document.querySelector<HTMLElement>('main.workbench-scroll, .wood-workbench');
       if (wb) {
         const wr = wb.getBoundingClientRect();
-        const chatEl = wb.querySelector<HTMLElement>('app-chat-bubble');
-        const topOffset = chatEl ? chatEl.getBoundingClientRect().bottom + 8 : wr.top + 12;
         return {
-          top: Math.min(vh - 150, topOffset),
+          top: Math.max(12, Math.min(vh - 96, wr.top + 12)),
           left: wr.left + 12,
-          width: Math.max(240, wr.width - 24),
+          width: Math.max(220, wr.width - 24),
           height: 70,
         };
       }
     }
 
     if (stepId === 'open_plot' || stepId === 'harvest') {
-      const realPlot = document.querySelector<HTMLElement>('app-farming-grid .ground-station');
-      if (realPlot) {
-        const r = realPlot.getBoundingClientRect();
-        if (r.width > 0 && r.height > 0) {
-          return { top: r.top, left: r.left, width: r.width, height: r.height };
-        }
-      }
-      // Exact top-left 2-column grid cell of FarmingGrid inside workbench
-      const wb = document.querySelector<HTMLElement>('main.workbench-surface');
+      const realPlot = this.readVisibleRect(document.querySelector<HTMLElement>('app-farming-grid .ground-station'));
+      if (realPlot) return realPlot;
+      // Fallback: exact top-left 2-column grid cell of FarmingGrid inside workbench
+      const wb = document.querySelector<HTMLElement>('main.workbench-scroll, .wood-workbench');
       if (wb) {
         const wr = wb.getBoundingClientRect();
-        const chatEl = wb.querySelector<HTMLElement>('app-chat-bubble');
-        const topOffset = chatEl ? chatEl.getBoundingClientRect().bottom + 8 : wr.top + 12;
         const colW = Math.floor((wr.width - 36) / 2);
         return {
-          top: Math.min(vh - 220, topOffset),
+          top: Math.max(12, Math.min(vh - 180, wr.top + 12)),
           left: wr.left + 12,
           width: Math.max(140, colW),
           height: 152,
@@ -402,11 +436,8 @@ export class TutorialSpotlightComponent {
     }
 
     if (stepId === 'end_week') {
-      const endBtn = document.querySelector<HTMLElement>('[data-action="end-turn"]');
-      if (endBtn) {
-        const r = endBtn.getBoundingClientRect();
-        if (r.width > 0 && r.height > 0) return { top: r.top, left: r.left, width: r.width, height: r.height };
-      }
+      const endBtn = this.readVisibleRect(document.querySelector<HTMLElement>('[data-action="end-turn"]'));
+      if (endBtn) return endBtn;
     }
 
     // Safe centered fallback
@@ -431,26 +462,59 @@ export class TutorialSpotlightComponent {
     const bottom = rect.top + rect.height;
     const spaceAbove = rect.top;
     const spaceBelow = vh - bottom;
-    const placeCardAbove = spaceAbove >= spaceBelow;
-
-    const pointerLeft = Math.max(24, Math.min(vw - 24, rect.left + rect.width / 2));
-    const pointerAbove = placeCardAbove && rect.top >= 38;
-    const pointerEmoji = pointerAbove ? '👇' : '👆';
-    const pointerTop = pointerAbove ? rect.top - 32 : Math.min(vh - 30, bottom + 8);
-
-    const estimatedCardH = 175;
     const margin = 12;
+    const estimatedCardH = 180;
+
+    // On mobile landscape or short wide screens, place the story card on the opposite horizontal side
+    // of the spotlighted target so it NEVER overlaps the target button.
+    const targetCenterX = rect.left + rect.width / 2;
+    const useSideLayout =
+      vw >= 580 &&
+      (vh <= 580 || (spaceAbove < estimatedCardH + 44 && spaceBelow < estimatedCardH + 44));
+
+    const pointerLeft = Math.max(24, Math.min(vw - 24, targetCenterX));
+    let pointerAbove: boolean;
+    let pointerTop: number;
     let cardTop = 'auto';
     let cardBottom = 'auto';
+    let cardLeft = '50%';
+    let cardRight = 'auto';
+    let cardTransform = 'translateX(-50%)';
+    let cardMaxWidth = 'min(410px, calc(100vw - 24px))';
 
-    if (placeCardAbove) {
-      const desiredBottom = vh - rect.top + 42;
-      const maxBottom = Math.max(margin, vh - margin - estimatedCardH);
-      cardBottom = `${Math.max(margin, Math.min(maxBottom, desiredBottom))}px`;
+    if (useSideLayout) {
+      pointerAbove = spaceAbove >= spaceBelow && rect.top >= 36;
+      pointerTop = pointerAbove ? Math.max(6, rect.top - 32) : Math.min(vh - 30, bottom + 8);
+      cardTop = '50%';
+      cardBottom = 'auto';
+      cardTransform = 'translateY(-50%)';
+
+      const targetOnRight = targetCenterX >= vw * 0.44;
+      if (targetOnRight) {
+        const availW = Math.floor(rect.left - 24);
+        cardLeft = `${margin}px`;
+        cardRight = 'auto';
+        cardMaxWidth = `${Math.max(220, Math.min(370, availW))}px`;
+      } else {
+        const availW = Math.floor(vw - (rect.left + rect.width) - 24);
+        cardLeft = 'auto';
+        cardRight = `${margin}px`;
+        cardMaxWidth = `${Math.max(220, Math.min(370, availW))}px`;
+      }
     } else {
-      const desiredTop = bottom + 42;
-      const maxTop = Math.max(margin, vh - margin - estimatedCardH);
-      cardTop = `${Math.max(margin, Math.min(maxTop, desiredTop))}px`;
+      const placeCardAbove = spaceAbove >= spaceBelow;
+      pointerAbove = placeCardAbove && rect.top >= 38;
+      pointerTop = pointerAbove ? rect.top - 32 : Math.min(vh - 30, bottom + 8);
+
+      if (placeCardAbove) {
+        const desiredBottom = vh - rect.top + 42;
+        const maxBottom = Math.max(margin, vh - margin - estimatedCardH);
+        cardBottom = `${Math.max(margin, Math.min(maxBottom, desiredBottom))}px`;
+      } else {
+        const desiredTop = bottom + 42;
+        const maxTop = Math.max(margin, vh - margin - estimatedCardH);
+        cardTop = `${Math.max(margin, Math.min(maxTop, desiredTop))}px`;
+      }
     }
 
     this.anchorBox.set({
@@ -460,9 +524,13 @@ export class TutorialSpotlightComponent {
       height: rect.height,
       pointerLeft,
       pointerTop,
-      pointerEmoji,
+      pointerEmoji: pointerAbove ? '👇' : '👆',
       cardTop,
       cardBottom,
+      cardLeft,
+      cardRight,
+      cardTransform,
+      cardMaxWidth,
     });
   }
 }
