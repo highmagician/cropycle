@@ -1,0 +1,102 @@
+<div
+  class="npc-dialog-backdrop fixed inset-0 bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
+  [style.z-index]="config().zIndex ?? 55"
+  (click)="onBackdropClick()"
+>
+  <div
+    class="npc-dialog-card font-ui w-full flex flex-col overflow-hidden shadow-2xl rounded-3xl"
+    [class.npc-dialog-card--gold]="config().accentBorder === 'gold'"
+    (click)="$event.stopPropagation()"
+  >
+    <!-- LEFT (landscape/desktop) / TOP (mobile portrait): NPC Banner + Dialogue -->
+    <div class="npc-dialog-speaker shrink-0">
+      <div class="npc-dialog-banner-stage overflow-hidden bg-[#3a2212]">
+        <img
+          [src]="config().backgroundSrc"
+          [alt]="config().speakerName + ' scene'"
+          class="npc-dialog-bg-img w-full h-full object-cover object-center block"
+        />
+        @if (config().characterSrc; as charSrc) {
+          <img
+            [src]="charSrc"
+            [alt]="config().speakerName"
+            class="npc-dialog-character-img pointer-events-none select-none"
+          />
+        }
+        <div class="npc-dialog-banner-scrim absolute inset-0 pointer-events-none"></div>
+      </div>
+
+      <div class="npc-dialog-speech-slot">
+        <div
+          class="npc-dialog-speech-box w-full max-h-full overflow-y-auto rounded-2xl p-2.5 sm:p-3 shadow-lg font-dialogue text-xs sm:text-sm leading-relaxed text-ink font-semibold whitespace-pre-line"
+        >
+          {{ config().dialogue }}
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT (landscape/desktop) / BOTTOM (mobile portrait): Header + Player Choices / Item Selection -->
+    <div class="npc-dialog-panel flex flex-col min-h-0 flex-1">
+      <div class="npc-dialog-header p-3 border-b border-[#a97648]/60 flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-11 h-11 rounded-2xl border-2 border-[#f5c969] overflow-hidden bg-parchment shrink-0 shadow">
+            <img
+              [src]="config().portraitSrc"
+              [alt]="config().speakerName"
+              class="w-full h-full object-cover object-top"
+            />
+          </div>
+          <div class="min-w-0">
+            @if (config().eyebrow; as eyebrow) {
+              <div class="text-[11px] font-bold text-[#ffd89b] truncate">
+                {{ eyebrow }}
+              </div>
+            }
+            <h3 class="font-extrabold text-sm sm:text-base text-[#fff6e5] leading-tight truncate m-0">
+              {{ config().title }}
+            </h3>
+            @if (config().subtitle; as subtitle) {
+              <p class="text-xs text-[#e5caa5] truncate m-0">
+                {{ subtitle }}
+              </p>
+            }
+            @if (config().hearts !== undefined && config().hearts !== null) {
+              <div class="text-xs mt-0.5 leading-none">
+                {{ filledHearts }}{{ emptyHearts }}
+              </div>
+            }
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          @for (badge of config().badges ?? []; track badge.label) {
+            <span
+              class="px-2 py-0.5 rounded-full text-[10px] font-bold tabular-nums"
+              [ngClass]="
+                badge.tone === 'amber'
+                  ? 'bg-amber-600 text-white'
+                  : 'bg-black/35 border border-[#a97648]/70 text-[#ffebb8]'
+              "
+            >
+              {{ badge.label }}
+            </span>
+          }
+
+          @if (config().showClose) {
+            <button
+              type="button"
+              class="npc-close-pill px-3 py-1 rounded-xl text-xs font-bold cursor-pointer shrink-0"
+              (click)="onCloseClick()"
+            >
+              ปิด
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="npc-dialog-body p-3 pb-4 overflow-y-auto space-y-2.5 text-xs flex-1 min-h-0">
+        <ng-content />
+      </div>
+    </div>
+  </div>
+</div>

@@ -359,6 +359,7 @@ export class LocalGameEngineService implements GameEngineApi {
     const nextSeason = this.getSeasonByWeek(next.week);
     const seasonChanged = yearChanged || nextSeason !== next.season;
     next.season = nextSeason;
+    next.activeScene = 'farm';
     next.flags.world.foragedThisWeek = false;
 
     const activeFestival = FESTIVALS[next.week] ?? null;
@@ -1235,6 +1236,7 @@ export class LocalGameEngineService implements GameEngineApi {
     return {
       id: def.id,
       storyOrder: def.storyOrder,
+      scene: def.scene,
       objectiveType: def.objectiveType,
       deliveryRule,
       npcId: def.npcId,

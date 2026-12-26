@@ -11,9 +11,15 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { GAME_ASSETS } from '../../../../core/constants/game-assets.constants';
+import {
+  GAME_ASSETS,
+  getDialogSceneBackground,
+  getNpcBustSprite,
+  getNpcDefaultDialogScene,
+} from '../../../../core/constants/game-assets.constants';
 import {
   ActiveSeasonalMissionState,
+  DialogSceneId,
   DialogueLine,
   InventoryStack,
   NpcId,
@@ -27,6 +33,11 @@ import { BottomActionBarComponent } from '../bottom-action-bar/bottom-action-bar
 import { DioramaSceneComponent } from '../diorama-scene/diorama-scene.component';
 import { FarmingGridComponent } from '../farming-grid/farming-grid.component';
 import { HudOverlayComponent } from '../hud-overlay/hud-overlay.component';
+import {
+  NpcDialogBadge,
+  NpcDialogConfig,
+  NpcDialogModalComponent,
+} from '../npc-dialog-modal/npc-dialog-modal.component';
 import { TutorialSpotlightComponent } from '../tutorial-spotlight/tutorial-spotlight.component';
 
 type ActiveDrawer = 'none' | 'bag' | 'plot' | 'quests' | 'recipes' | 'settings' | 'market' | 'npc';
@@ -36,7 +47,34 @@ interface StoryCompletionModal {
   lines: DialogueLine[];
   currentIdx: number;
   footer: string;
+  defaultScene?: DialogSceneId;
 }
+
+type ActiveNpcDialog =
+  | {
+      kind: 'story';
+      config: NpcDialogConfig;
+      story: StoryCompletionModal;
+      isLastLine: boolean;
+    }
+  | {
+      kind: 'season-end';
+      config: NpcDialogConfig;
+      mission: ActiveSeasonalMissionState;
+      npcName: string;
+    }
+  | {
+      kind: 'season-intro';
+      config: NpcDialogConfig;
+      mission: ActiveSeasonalMissionState;
+      isLastLine: boolean;
+    }
+  | {
+      kind: 'npc';
+      config: NpcDialogConfig;
+      npcId: NpcId;
+      npcName: string;
+    };
 
 @Component({
   selector: 'app-game-shell',
@@ -47,6 +85,7 @@ interface StoryCompletionModal {
     DioramaSceneComponent,
     FarmingGridComponent,
     BottomActionBarComponent,
+    NpcDialogModalComponent,
     TutorialSpotlightComponent,
   ],
   templateUrl: './game-shell.component.html',
@@ -179,8 +218,267 @@ export class GameShellComponent implements OnInit {
     ...this.store.villageVisitors(),
   ]);
 
+  /**
+   * Unified resolver for all NPC quest and event popup dialogs so every dialog
+   * shares a single modal component, layout, and configuration builder.
+   */
+  readonly activeNpcDialog = computed<ActiveNpcDialog | null>(() => {
+    // 1. Multi-NPC Story / Outcome Event Modal (highest priority)
+    const story = this.storyModal();
+    if (story) {
+      const curLine = story.lines[story.currentIdx];
+      if (!curLine) return null;
+      const speaker = this.getNpc(curLine.npcId);
+      const isLastLine = story.currentIdx >= story.lines.length - 1;
+      const badges: NpcDialogBadge[] =
+        story.lines.length > 1
+          ? [{ label: `${story.currentIdx + 1}/${story.lines.length}`, tone: 'dark' }]
+          : [];
+      return {
+        kind: 'story',
+        story,
+        isLastLine,
+        config: this.buildNpcDialogConfig(curLine.npcId, {
+          scene: curLine.scene ?? story.defaultScene,
+          dialogue: curLine.text,
+          eyebrow: story.title,
+          title: speaker.name,
+          badges,
+          accentBorder: 'gold',
+          zIndex: 60,
+          backdropDismiss: true,
+        }),
+      };
+    }
+
+    // 2. Season-End NPC Visit Event Modal
+    const mission = this.store.seasonalMission();
+    if (this.store.tutorialStep() === null && this.store.pendingSeasonEnd() && mission) {
+      const endNpc = this.getNpc(mission.npcId);
+      const season = this.store.season();
+      return {
+        kind: 'season-end',
+        mission,
+        npcName: endNpc.name,
+        config: this.buildNpcDialogConfig(mission.npcId, {
+          scene: mission.scene,
+          dialogue: mission.seasonEndPrompt,
+          eyebrow: `${season.icon} สิ้นสุด${season.th} (สัปดาห์ที่ ${this.store.week()})`,
+          title: `${mission.icon} ${mission.title}`,
+          badges: [
+            {
+              label: `เป้า ${mission.targetAssets}${this.store.seasonalMissionUnit()}`,
+              tone: 'amber',
+            },
+          ],
+          zIndex: 55,
+          backdropDismiss: false,
+        }),
+      };
+    }
+
+    // 3. Season Intro NPC Story Event Modal
+    if (this.store.pendingSeasonIntro() && mission) {
+      const introLine = this.getSeasonIntroLine(mission);
+      const introSpeaker = this.getNpc(introLine.npcId);
+      const isLastLine = this.isSeasonIntroLastLine(mission);
+      const season = this.store.season();
+      const badges: NpcDialogBadge[] = [];
+      if (mission.introLines.length > 1) {
+        badges.push({
+          label: `${this.seasonIntroLineIdx() + 1}/${mission.introLines.length}`,
+          tone: 'dark',
+        });
+      }
+      if (mission.storyOrder) {
+        badges.push({ label: `บทที่ ${mission.storyOrder}`, tone: 'amber' });
+      }
+      return {
+        kind: 'season-intro',
+        mission,
+        isLastLine,
+        config: this.buildNpcDialogConfig(introLine.npcId, {
+          scene: introLine.scene ?? mission.scene,
+          dialogue: introLine.text,
+          eyebrow: `${season.icon} ปีที่ ${this.store.year()} · ${season.th}`,
+          title: `${introSpeaker.name} — ${introSpeaker.role}`,
+          badges,
+          zIndex: 55,
+          backdropDismiss: false,
+        }),
+      };
+    }
+
+    // 4. NPC Dialogue & Quest Modal
+    const npcId = this.selectedNpcId();
+    if (this.activeDrawer() === 'npc' && npcId) {
+      const npc = this.getNpc(npcId);
+      const hearts = npcId !== 'grandpa' ? this.getNpcHearts(npcId) : null;
+      return {
+        kind: 'npc',
+        npcId,
+        npcName: npc.name,
+        config: this.buildNpcDialogConfig(npcId, {
+          scene: this.store.activeScene() === 'farm' ? 'farm' : undefined,
+          dialogue: this.getNpcDialogue(npcId),
+          title: npc.name,
+          subtitle:
+            npcId === 'grandpa'
+              ? `คำแนะนำประจำสัปดาห์ที่ ${this.store.week()}`
+              : npc.role,
+          hearts,
+          showClose: true,
+          zIndex: 50,
+          backdropDismiss: true,
+        }),
+      };
+    }
+
+    return null;
+  });
+
+  private buildNpcDialogConfig(
+    npcId: NpcId,
+    options: Omit<
+      NpcDialogConfig,
+      'speakerName' | 'backgroundSrc' | 'characterSrc' | 'portraitSrc'
+    > & {
+      scene?: DialogSceneId;
+    },
+  ): NpcDialogConfig {
+    const { scene, ...rest } = options;
+    const npc = this.getNpc(npcId);
+    const resolvedScene = scene ?? getNpcDefaultDialogScene(npcId);
+    return {
+      speakerName: npc.name,
+      backgroundSrc: getDialogSceneBackground(resolvedScene),
+      characterSrc: getNpcBustSprite(npcId),
+      portraitSrc: this.getNpcPortrait(npcId),
+      ...rest,
+    };
+  }
+
+  onNpcDialogBackdrop(): void {
+    const dialog = this.activeNpcDialog();
+    if (!dialog) return;
+    if (dialog.kind === 'story') {
+      this.onAdvanceStoryModal();
+    } else if (dialog.kind === 'npc') {
+      this.closeDrawer();
+    }
+  }
+
+  onNpcDialogClose(): void {
+    const dialog = this.activeNpcDialog();
+    if (!dialog) return;
+    if (dialog.kind === 'npc') {
+      this.closeDrawer();
+    } else if (dialog.kind === 'story') {
+      this.closeStoryModal();
+    }
+  }
+
+  private allowExitNavigation = false;
+  private hasVillageHistoryEntry = false;
+
   ngOnInit(): void {
+    this.setupBackButtonInterception();
     void this.initAndSyncRoute();
+  }
+
+  /**
+   * Called by Angular Router's canDeactivate guard whenever browser/Android Back
+   * attempts to leave /play/:scene (e.g. back to the landing page '/').
+   * Returning false cancels the exit and keeps the player in-game.
+   */
+  canDeactivateGame(nextUrl?: string): boolean {
+    if (this.allowExitNavigation) {
+      return true;
+    }
+
+    // Never block imperative in-app navigation (tab clicks, swipe, reset, etc.)
+    const nav = this.router.getCurrentNavigation();
+    if (nav && nav.trigger !== 'popstate') {
+      return true;
+    }
+
+    // Allow in-game back navigation (e.g. /play/village -> /play/farm)
+    if (nextUrl?.startsWith('/play/')) {
+      return true;
+    }
+
+    if (this.store.activeScene() !== 'farm') {
+      this.closeDrawer();
+      this.closeStoryModal();
+      void this.store.switchScene('farm');
+      this.hasVillageHistoryEntry = false;
+      void this.router.navigate(['/play/farm'], { replaceUrl: true });
+      return false;
+    }
+
+    // Already on farm scene: only close any open popup/drawer and stay in the game
+    this.closeTopmostPopup();
+    return false;
+  }
+
+  private closeTopmostPopup(): void {
+    if (this.storyModal()) {
+      this.closeStoryModal();
+    } else if (this.activeDrawer() !== 'none') {
+      this.closeDrawer();
+    }
+  }
+
+  private setupBackButtonInterception(): void {
+    if (typeof window === 'undefined' || !window.history?.pushState) return;
+
+    // Chrome/Android History Manipulation Intervention ignores pushState entries
+    // created without a real user gesture. Arm the same-document guard inside a
+    // genuine user interaction (pointerdown / keydown) for cold-load / PWA sessions.
+    const armOnUserGesture = () => {
+      if (this.allowExitNavigation) return;
+      const state = window.history.state as { cropycleGuard?: boolean } | null;
+      if (!state?.cropycleGuard && window.location.pathname.startsWith('/play')) {
+        window.history.pushState(
+          { ...state, cropycleGuard: true },
+          '',
+          window.location.href,
+        );
+      }
+    };
+
+    const onPopState = () => {
+      if (this.allowExitNavigation) return;
+      // If browser stepped back to a non-/play route (e.g. '/'), let canDeactivateGame handle it
+      if (!window.location.pathname.startsWith('/play')) {
+        return;
+      }
+
+      const currentScene = this.store.activeScene();
+      if (currentScene !== 'farm') {
+        this.closeDrawer();
+        this.closeStoryModal();
+        this.hasVillageHistoryEntry = false;
+        void this.store.switchScene('farm');
+        if (window.location.pathname !== '/play/farm') {
+          void this.router.navigate(['/play/farm'], { replaceUrl: true });
+        }
+        return;
+      }
+
+      // Same-URL popstate on /play/farm (from user-gesture guard): only close open popup
+      this.closeTopmostPopup();
+    };
+
+    window.addEventListener('pointerdown', armOnUserGesture, { capture: true, passive: true });
+    window.addEventListener('keydown', armOnUserGesture, { capture: true, passive: true });
+    window.addEventListener('popstate', onPopState);
+
+    this.destroyRef.onDestroy(() => {
+      window.removeEventListener('pointerdown', armOnUserGesture, true);
+      window.removeEventListener('keydown', armOnUserGesture, true);
+      window.removeEventListener('popstate', onPopState);
+    });
   }
 
   private async initAndSyncRoute(): Promise<void> {
@@ -191,6 +489,10 @@ export class GameShellComponent implements OnInit {
       .subscribe((params) => {
         const sceneParam = params.get('scene');
         if (sceneParam === 'farm' || sceneParam === 'village') {
+          if (sceneParam === 'farm' && this.store.activeScene() !== 'farm') {
+            this.closeDrawer();
+            this.hasVillageHistoryEntry = false;
+          }
           void this.store.switchScene(sceneParam);
         } else {
           void this.router.navigate(['/play/farm'], { replaceUrl: true });
@@ -200,10 +502,21 @@ export class GameShellComponent implements OnInit {
 
   onSwitchScene(scene: SceneId): void {
     this.closeDrawer();
-    void this.router.navigate(['/play', scene]);
+    if (scene === 'village' && !this.hasVillageHistoryEntry) {
+      // Push /play/village on top of /play/farm inside this real user gesture so
+      // Chrome/Android Back naturally steps back from village -> farm.
+      this.hasVillageHistoryEntry = true;
+      void this.router.navigate(['/play/village']);
+      return;
+    }
+    if (scene === 'farm') {
+      this.hasVillageHistoryEntry = false;
+    }
+    void this.router.navigate(['/play', scene], { replaceUrl: true });
   }
 
   onReturnHome(): void {
+    this.allowExitNavigation = true;
     this.closeDrawer();
     void this.router.navigate(['/']);
   }
@@ -345,13 +658,14 @@ export class GameShellComponent implements OnInit {
       `${m.icon} ${m.title} — สำเร็จ!`,
       m.doneLines,
       `ความสนิท: ${npc.avatar} ${npc.name} +${m.heartGain}❤️\n🎁 ได้รับ: 🪙 +${baseGold}G${bonusText}`,
+      m.scene,
     );
   }
 
   getSeasonIntroLine(mission: ActiveSeasonalMissionState): DialogueLine {
     const lines = mission.introLines;
     if (!lines || lines.length === 0) {
-      return { npcId: mission.npcId, text: mission.desc };
+      return { npcId: mission.npcId, text: mission.desc, scene: mission.scene };
     }
     const idx = Math.min(this.seasonIntroLineIdx(), lines.length - 1);
     return lines[idx];
@@ -405,6 +719,7 @@ export class GameShellComponent implements OnInit {
     this.missionOfferQty.set({});
     this.seasonIntroLineIdx.set(0);
     this.closeDrawer();
+    this.syncRouteToActiveScene();
 
     // Show follow-up multi-NPC dialogue based on outcome; closing it proceeds to the next season intro
     if (accepted) {
@@ -412,6 +727,7 @@ export class GameShellComponent implements OnInit {
         `${m.icon} ${m.title} — สำเร็จ!`,
         m.doneLines,
         `ความสนิท: ${npc.avatar} ${npc.name} +${m.heartGain}❤️\n🎁 ได้รับ: 🪙 +${baseGold}G${bonusText}`,
+        m.scene,
       );
     } else {
       const policy = m.deliveryRule?.shortfallPolicy ?? (isDelivery ? 'take_matching' : 'none');
@@ -426,13 +742,19 @@ export class GameShellComponent implements OnInit {
         `${m.icon} ${m.title} — ไม่สำเร็จในฤดูนี้`,
         m.failLines,
         failFooter,
+        m.scene,
       );
     }
   }
 
-  openStorySequence(title: string, lines: DialogueLine[], footer: string): void {
+  openStorySequence(
+    title: string,
+    lines: DialogueLine[],
+    footer: string,
+    defaultScene?: DialogSceneId,
+  ): void {
     if (!lines.length) return;
-    this.storyModal.set({ title, lines, currentIdx: 0, footer });
+    this.storyModal.set({ title, lines, currentIdx: 0, footer, defaultScene });
   }
 
   onAdvanceStoryModal(): void {
@@ -530,9 +852,20 @@ export class GameShellComponent implements OnInit {
     void this.store.forageWildHerb();
   }
 
-  onEndWeek(): void {
+  async onEndWeek(): Promise<void> {
     this.closeDrawer();
-    void this.store.endWeek();
+    await this.store.endWeek();
+    this.syncRouteToActiveScene();
+  }
+
+  private syncRouteToActiveScene(): void {
+    const activeScene = this.store.activeScene();
+    if (activeScene === 'farm') {
+      this.hasVillageHistoryEntry = false;
+    }
+    if (this.route.snapshot.paramMap.get('scene') !== activeScene) {
+      void this.router.navigate(['/play', activeScene], { replaceUrl: true });
+    }
   }
 
   onSkipTutorial(): void {

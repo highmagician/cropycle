@@ -100,15 +100,21 @@ export interface SeasonalMissionDeliveryRule {
   shortfallPolicy?: SeasonalMissionShortfallPolicy;
 }
 
+export type DialogSceneId = 'farm' | 'office' | 'greenhouse' | 'shop' | 'workshop';
+
 export interface DialogueLine {
   npcId: NpcId;
   text: string;
+  /** Optional dialog backdrop scene; defaults to the speaker's home scene when omitted */
+  scene?: DialogSceneId;
 }
 
 export interface SeasonalMissionDefinition {
   id: string;
   storyOrder?: number;
   season?: SeasonId;
+  /** Default dialog scene used for this mission's intro/season-end/outcome dialogues */
+  scene?: DialogSceneId;
   objectiveType: SeasonalMissionObjectiveType;
   deliveryRule?: SeasonalMissionDeliveryRule;
   npcId: Exclude<NpcId, 'grandpa'>;
@@ -127,6 +133,7 @@ export interface SeasonalMissionDefinition {
 export interface ActiveSeasonalMissionState {
   id: string;
   storyOrder?: number;
+  scene?: DialogSceneId;
   objectiveType: SeasonalMissionObjectiveType;
   deliveryRule?: SeasonalMissionDeliveryRule;
   npcId: Exclude<NpcId, 'grandpa'>;
