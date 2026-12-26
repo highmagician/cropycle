@@ -110,6 +110,23 @@ export class GameShellComponent implements OnInit {
     );
   });
 
+  readonly hasSelectedAllTradeable = computed(() => {
+    const qtyMap = this.missionOfferQty();
+    return this.tradeableStacks().every((st) => (qtyMap[st.key] ?? 0) >= st.count);
+  });
+
+  readonly canSubmitForfeitBag = computed(() => {
+    const m = this.store.seasonalMission();
+    return Boolean(
+      m &&
+        m.status === 'active' &&
+        m.objectiveType === 'deliver_value' &&
+        m.failBehavior === 'forfeit_bag' &&
+        this.missionOfferSum() < m.targetAssets &&
+        this.hasSelectedAllTradeable(),
+    );
+  });
+
   readonly offerSum = computed(() => {
     const qtyMap = this.tradeOfferQty();
     return this.tradeableStacks().reduce((sum, st) => {
