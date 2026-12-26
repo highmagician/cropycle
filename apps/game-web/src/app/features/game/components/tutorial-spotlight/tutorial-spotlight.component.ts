@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -211,7 +212,7 @@ const SIM_STEPS: readonly SimStepConfig[] = [
 @Component({
   selector: 'app-tutorial-spotlight',
   standalone: true,
-  imports: [],
+  imports: [NgTemplateOutlet],
   templateUrl: './tutorial-spotlight.component.html',
   styleUrl: './tutorial-spotlight.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
