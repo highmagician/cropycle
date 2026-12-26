@@ -18,6 +18,7 @@ import {
   QuestChainDefinition,
   QuestChainStep,
   SceneId,
+  SeasonEndResolvePayload,
   ShortQuestState,
   TradeOfferItem,
   TradePayload,
@@ -102,6 +103,12 @@ export class GameStateService {
   );
   readonly isTutorialReplay = computed<boolean>(
     () => this._state()?.flags.world.tutorialRewardClaimed ?? false,
+  );
+  readonly pendingSeasonIntro = computed<boolean>(
+    () => Boolean(this._state()?.flags.world.pendingSeasonIntro),
+  );
+  readonly pendingSeasonEnd = computed<boolean>(
+    () => Boolean(this._state()?.flags.world.pendingSeasonEnd),
   );
 
   readonly unlockedUpgrades = computed(
@@ -314,6 +321,20 @@ export class GameStateService {
     const current = this._state();
     if (!current) return;
     const next = await this.engine.claimSeasonalMission(current, offer);
+    this.commitState(next);
+  }
+
+  async dismissSeasonIntro(): Promise<void> {
+    const current = this._state();
+    if (!current) return;
+    const next = await this.engine.dismissSeasonIntro(current);
+    this.commitState(next);
+  }
+
+  async resolveSeasonEnd(payload: SeasonEndResolvePayload): Promise<void> {
+    const current = this._state();
+    if (!current) return;
+    const next = await this.engine.resolveSeasonEnd(current, payload);
     this.commitState(next);
   }
 

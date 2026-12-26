@@ -297,11 +297,10 @@ export class GameShellComponent implements OnInit {
       return;
     }
 
-    const onTime = !m.overdue;
     const baseGold = m.baseGoldReward ?? 5;
     const bonusText =
-      onTime && m.onTimeBonusGold > 0
-        ? ` + 🪙 ${m.onTimeBonusGold}G (โบนัสเสร็จทันฤดู!)`
+      m.onTimeBonusGold > 0
+        ? ` + 🪙 ${m.onTimeBonusGold}G (โบนัสสำเร็จในฤดู!)`
         : '';
     const npc = NPCS[m.npcId];
 
@@ -314,6 +313,60 @@ export class GameShellComponent implements OnInit {
       body: m.doneText,
       footer: `ความสนิท: ${npc.avatar} ${npc.name} +${m.heartGain}❤️\n🎁 ได้รับ: 🪙 +${baseGold}G${bonusText}`,
     });
+  }
+
+  async onDismissSeasonIntro(): Promise<void> {
+    await this.store.dismissSeasonIntro();
+  }
+
+  async onResolveSeasonEnd(accepted: boolean): Promise<void> {
+    const m = this.store.seasonalMission();
+    if (!m || m.status !== 'active') return;
+
+    let offer: TradeOfferItem[] | undefined;
+    if (accepted) {
+      if (m.objectiveType === 'deliver_value') {
+        if (!this.canSubmitMissionDelivery()) return;
+        offer = this.tradeableStacks()
+          .map((st) => ({
+            cardId: st.cardId,
+            quality: st.quality,
+            qty: Math.min(st.count, this.getMissionOfferQty(st.key)),
+          }))
+          .filter((item) => item.qty > 0);
+        if (!offer.length) return;
+      } else if (!this.store.isSeasonalMissionReady()) {
+        return;
+      }
+    }
+
+    const npc = NPCS[m.npcId];
+    const baseGold = m.baseGoldReward ?? 5;
+    const bonusText =
+      m.onTimeBonusGold > 0
+        ? ` + 🪙 ${m.onTimeBonusGold}G (โบนัสสำเร็จในฤดู!)`
+        : '';
+
+    await this.store.resolveSeasonEnd({ accepted, offer });
+    this.missionOfferQty.set({});
+    this.closeDrawer();
+
+    // Show follow-up NPC dialogue based on outcome; closing it reveals the next season's intro popup
+    if (accepted) {
+      this.storyModal.set({
+        npcId: m.npcId,
+        title: `${m.icon} ${m.title} — สำเร็จ!`,
+        body: m.doneText,
+        footer: `ความสนิท: ${npc.avatar} ${npc.name} +${m.heartGain}❤️\n🎁 ได้รับ: 🪙 +${baseGold}G${bonusText}`,
+      });
+    } else {
+      this.storyModal.set({
+        npcId: m.npcId,
+        title: `${m.icon} ${m.title} — หมดเวลาประจำฤดู`,
+        body: m.failText,
+        footer: 'ภารกิจประจำฤดูนี้สิ้นสุดลงแล้ว — เตรียมพบภารกิจใหม่ในฤดูถัดไป!',
+      });
+    }
   }
 
   closeStoryModal(): void {

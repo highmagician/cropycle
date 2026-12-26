@@ -4,6 +4,7 @@ import {
   GameSaveState,
   NpcId,
   SceneId,
+  SeasonEndResolvePayload,
   TradeOfferItem,
   TradePayload,
 } from '../models/game-save.models';
@@ -32,6 +33,11 @@ export interface GameEngineApi {
   claimSeasonalMission(
     state: GameSaveState,
     offer?: TradeOfferItem[],
+  ): Promise<GameSaveState>;
+  dismissSeasonIntro(state: GameSaveState): Promise<GameSaveState>;
+  resolveSeasonEnd(
+    state: GameSaveState,
+    payload: SeasonEndResolvePayload,
   ): Promise<GameSaveState>;
   importSaveState(state: GameSaveState): Promise<GameSaveState>;
   skipTutorial(state: GameSaveState): Promise<GameSaveState>;

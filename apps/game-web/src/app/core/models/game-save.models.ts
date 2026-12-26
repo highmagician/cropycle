@@ -99,7 +99,10 @@ export interface SeasonalMissionDefinition {
   icon: string;
   title: string;
   desc: string;
+  introText: string;
+  seasonEndPrompt: string;
   doneText: string;
+  failText: string;
   baseGoldReward: number;
   heartGain: number;
   onTimeBonusGold: number;
@@ -113,16 +116,23 @@ export interface ActiveSeasonalMissionState {
   icon: string;
   title: string;
   desc: string;
+  introText: string;
+  seasonEndPrompt: string;
   doneText: string;
+  failText: string;
   targetAssets: number;
   baselineAssets: number;
   startedYear: number;
   startedSeason: SeasonId;
-  status: 'active' | 'completed';
-  overdue: boolean;
+  status: 'active' | 'completed' | 'failed';
   baseGoldReward: number;
   heartGain: number;
   onTimeBonusGold: number;
+}
+
+export interface SeasonEndResolvePayload {
+  accepted: boolean;
+  offer?: TradeOfferItem[];
 }
 
 export interface GameFlags {
@@ -135,6 +145,8 @@ export interface GameFlags {
     tutorialDone: boolean;
     tutorialRewardClaimed: boolean;
     seenIntro: boolean;
+    pendingSeasonIntro?: boolean;
+    pendingSeasonEnd?: boolean;
   };
   /** NPC & Creditor Favor (0-5 hearts) */
   npcFavor: Record<Exclude<NpcId, 'grandpa'>, number>;
@@ -143,6 +155,7 @@ export interface GameFlags {
     questChainProgress: Record<string, number>;
     completedShortQuestIds: string[];
     completedSeasonalMissionIds?: string[];
+    failedSeasonalMissionIds?: string[];
     unlockedUpgrades: string[];
     victories: number;
     bestAssetValue: number;

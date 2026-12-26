@@ -265,6 +265,7 @@ export class CloudSyncService {
         questProgress: state.flags.oneTimeQuests.questChainProgress,
         completedShortQuestIds: state.flags.oneTimeQuests.completedShortQuestIds,
         completedSeasonalMissionIds: state.flags.oneTimeQuests.completedSeasonalMissionIds ?? [],
+        failedSeasonalMissionIds: state.flags.oneTimeQuests.failedSeasonalMissionIds ?? [],
         unlockedUpgrades: state.flags.oneTimeQuests.unlockedUpgrades,
         tutorialDone: state.flags.world.tutorialDone,
         tutorialRewardClaimed: state.flags.world.tutorialRewardClaimed,
