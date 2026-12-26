@@ -207,7 +207,7 @@
                   type="button"
                   data-action="open-market"
                   class="village-stall-card w-full rounded-2xl p-3 flex items-center justify-between gap-3 text-left cursor-pointer"
-                  (click)="onOpenDrawer('market')"
+                  (click)="onMenuMarketClick()"
                 >
                   <div class="min-w-0">
                     <div class="text-sm font-extrabold text-ink">🏪 ร้านแลกเปลี่ยนป้าสมศรี</div>
@@ -227,7 +227,7 @@
                     <button
                       type="button"
                       class="villager-card rounded-2xl p-2.5 text-left cursor-pointer flex items-center gap-2"
-                      (click)="onNpcSelect(npcId)"
+                      (click)="onMenuNpcSelect(npcId)"
                     >
                       <img
                         [src]="getNpcPortrait(npcId)"

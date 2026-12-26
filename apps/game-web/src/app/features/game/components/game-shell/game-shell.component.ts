@@ -7,6 +7,7 @@ import {
   computed,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -65,6 +66,8 @@ export class GameShellComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+
+  readonly dioramaRef = viewChild(DioramaSceneComponent);
 
   readonly questChains = QUEST_CHAINS;
   readonly allRecipes = RECIPES;
@@ -380,6 +383,24 @@ export class GameShellComponent implements OnInit {
   onNpcSelect(npcId: NpcId): void {
     this.selectedNpcId.set(npcId);
     this.activeDrawer.set('npc');
+  }
+
+  onMenuNpcSelect(npcId: NpcId): void {
+    const diorama = this.dioramaRef();
+    if (diorama) {
+      diorama.walkToNpc(npcId, () => this.onNpcSelect(npcId));
+    } else {
+      this.onNpcSelect(npcId);
+    }
+  }
+
+  onMenuMarketClick(): void {
+    const diorama = this.dioramaRef();
+    if (diorama) {
+      diorama.walkToNpc('somsri', () => this.onOpenDrawer('market'));
+    } else {
+      this.onOpenDrawer('market');
+    }
   }
 
   closeDrawer(): void {

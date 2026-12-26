@@ -5,9 +5,9 @@
     [style.backgroundImage]="'url(' + skyBgUrl() + ')'"
   ></div>
 
-  <!-- Layer 2: Main Cottage / Village Diorama Artwork with subtle Tilt-Shift depth -->
+  <!-- Layer 2: Main Cottage / Village Diorama Artwork (shifted up so ground/plaza sits in lower walkable zone) -->
   <div
-    class="diorama-layer scene-layer absolute inset-0 bg-cover bg-center"
+    class="diorama-layer scene-layer absolute inset-0 bg-cover"
     [style.backgroundImage]="'url(' + sceneBgUrl() + ')'"
   ></div>
 
@@ -23,15 +23,25 @@
     </div>
   }
 
-  <!-- Layer 5: Interactive Miniature Chibi Stage (offset below top HUD) -->
-  <div class="mini-stage z-20">
+  <!-- Layer 5: Interactive Miniature Chibi Stage (tap ground to walk!) -->
+  <div #miniStage class="mini-stage z-20 cursor-pointer" (click)="onStageClick($event)">
+    <!-- Walk destination ripples -->
+    @for (ripple of ripples(); track ripple.id) {
+      <div
+        class="walk-target-dot"
+        [style.left.px]="ripple.left"
+        [style.top.px]="ripple.top"
+      ></div>
+    }
+
     @if (scene() === 'farm') {
       <!-- Strolling Grandpa Figurine -->
       <button
         type="button"
+        data-npc-figurine="grandpa"
         class="mini-figurine stroll-grandpa"
         title="ฟังคำแนะนำจากคุณปู่"
-        (click)="npcSelect.emit('grandpa')"
+        (click)="onNpcFigurineClick($event, 'grandpa')"
       >
         <div class="mini-doll bob-walk">
           <div class="relative flex items-end justify-center">
@@ -46,9 +56,14 @@
       </button>
 
       <!-- Player Avatar -->
-      <div class="mini-figurine player-avatar" style="left: 72%; bottom: 10%;">
-        <div class="mini-doll bob-idle">
-          <img [src]="playerChibi" alt="คุณ" class="mini-chibi" />
+      <div #playerAvatar class="mini-figurine player-avatar" style="left: 70%; bottom: 4%;">
+        <div class="mini-doll" [ngClass]="isWalking() ? 'bob-walk' : 'bob-idle'">
+          <div class="relative flex items-end justify-center">
+            <img [src]="playerChibi" alt="คุณ" class="mini-chibi" />
+            @if (playerBadge(); as badge) {
+              <span class="absolute -top-2 -right-1.5 text-sm drop-shadow">{{ badge }}</span>
+            }
+          </div>
           <div class="mini-shadow"></div>
         </div>
         <span class="mini-label player-label font-ui">คุณ</span>
@@ -57,10 +72,11 @@
       <!-- Village Shopkeeper: Auntie Somsri -->
       <button
         type="button"
+        data-npc-figurine="somsri"
         class="mini-figurine"
-        style="right: 10%; bottom: 38%;"
+        style="right: 10%; bottom: 20%;"
         title="เปิดร้านแลกเปลี่ยนป้าสมศรี"
-        (click)="shopSelect.emit()"
+        (click)="onShopFigurineClick($event)"
       >
         <div class="mini-doll bob-idle">
           <img [src]="somsriChibi" alt="ป้าสมศรี" class="mini-chibi" />
@@ -73,10 +89,11 @@
       @for (npcId of visitors(); track npcId; let idx = $index) {
         <button
           type="button"
+          [attr.data-npc-figurine]="npcId"
           class="mini-figurine"
           [ngClass]="'stroll-' + (idx % 3)"
           [title]="'คุยกับ ' + getNpcName(npcId)"
-          (click)="npcSelect.emit(npcId)"
+          (click)="onNpcFigurineClick($event, npcId)"
         >
           <div class="mini-doll bob-walk">
             <img [src]="getNpcChibi(npcId)" [alt]="getNpcName(npcId)" class="mini-chibi" />
@@ -87,9 +104,14 @@
       }
 
       <!-- Player Avatar in Village -->
-      <div class="mini-figurine player-avatar" style="left: 44%; bottom: 6%;">
-        <div class="mini-doll bob-idle">
-          <img [src]="playerChibi" alt="คุณ" class="mini-chibi" />
+      <div #playerAvatar class="mini-figurine player-avatar" style="left: 44%; bottom: 4%;">
+        <div class="mini-doll" [ngClass]="isWalking() ? 'bob-walk' : 'bob-idle'">
+          <div class="relative flex items-end justify-center">
+            <img [src]="playerChibi" alt="คุณ" class="mini-chibi" />
+            @if (playerBadge(); as badge) {
+              <span class="absolute -top-2 -right-1.5 text-sm drop-shadow">{{ badge }}</span>
+            }
+          </div>
           <div class="mini-shadow"></div>
         </div>
         <span class="mini-label player-label font-ui">คุณ</span>

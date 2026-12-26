@@ -1,5 +1,17 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { GAME_ASSETS, getSceneBackground } from '../../../../core/constants/game-assets.constants';
 import { NPCS } from '../../../../core/constants/game-data.constants';
 import {
@@ -8,6 +20,12 @@ import {
   SceneId,
   SeasonId,
 } from '../../../../core/models/game-save.models';
+
+interface WalkRipple {
+  id: number;
+  left: number;
+  top: number;
+}
 
 @Component({
   selector: 'app-diorama-scene',
@@ -18,6 +36,8 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DioramaSceneComponent {
+  private readonly destroyRef = inject(DestroyRef);
+
   readonly scene = input.required<SceneId>();
   readonly season = input.required<SeasonId>();
   readonly visitors = input<Array<Exclude<NpcId, 'grandpa'>>>([]);
@@ -26,11 +46,38 @@ export class DioramaSceneComponent {
   readonly npcSelect = output<NpcId>();
   readonly shopSelect = output<void>();
 
+  readonly stageRef = viewChild<ElementRef<HTMLElement>>('miniStage');
+  readonly playerRef = viewChild<ElementRef<HTMLElement>>('playerAvatar');
+
   readonly skyBgUrl = computed(() => GAME_ASSETS.BACKGROUNDS.sky[this.season()]);
   readonly sceneBgUrl = computed(() => getSceneBackground(this.scene(), this.season()));
   readonly playerChibi = GAME_ASSETS.SPRITES.characters.player;
   readonly grandpaChibi = GAME_ASSETS.SPRITES.characters.grandpa;
   readonly somsriChibi = GAME_ASSETS.SPRITES.characters.somsri;
+
+  readonly isWalking = signal<boolean>(false);
+  readonly playerBadge = signal<string | null>(null);
+  readonly ripples = signal<WalkRipple[]>([]);
+
+  private walkTimer: ReturnType<typeof setTimeout> | null = null;
+  private pausedTargetEl: HTMLElement | null = null;
+  private rippleSeq = 0;
+
+  /** Unified walkable ground ratio across BOTH Farm and Village scenes (bottom ~38% of stage) */
+  private readonly WALKABLE_GROUND_TOP_RATIO = 0.62;
+
+  constructor() {
+    this.destroyRef.onDestroy(() => {
+      this.cancelActiveWalk();
+    });
+
+    // Reset player walk animation cleanly when switching between farm and village
+    effect(() => {
+      this.scene();
+      this.cancelActiveWalk();
+      requestAnimationFrame(() => this.resetPlayerToDefaultGround());
+    });
+  }
 
   getNpcChibi(npcId: NpcId): string {
     return GAME_ASSETS.SPRITES.characters[npcId] ?? GAME_ASSETS.SPRITES.characters.player;
@@ -38,5 +85,183 @@ export class DioramaSceneComponent {
 
   getNpcName(npcId: NpcId): string {
     return NPCS[npcId]?.name ?? npcId;
+  }
+
+  /** Tap anywhere on the diorama stage to walk the player avatar within the unified ground area */
+  onStageClick(event: MouseEvent): void {
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('[data-npc-figurine]')) {
+      return;
+    }
+
+    const stage = this.stageRef()?.nativeElement;
+    const avatar = this.playerRef()?.nativeElement;
+    if (!stage || !avatar) return;
+
+    const stageRect = stage.getBoundingClientRect();
+    const avRect = avatar.getBoundingClientRect();
+    const avW = avRect.width || 44;
+    const avH = avRect.height || 66;
+
+    // Aim avatar feet at the tapped point
+    const rawLeft = event.clientX - stageRect.left - avW / 2;
+    const rawTop = event.clientY - stageRect.top - avH + 10;
+
+    this.walkPlayerTo(rawLeft, rawTop, { showRipple: true });
+  }
+
+  /** Clicking an NPC figurine directly walks the player over, then emits npcSelect */
+  onNpcFigurineClick(event: MouseEvent, npcId: NpcId): void {
+    event.stopPropagation();
+    this.walkToNpc(npcId, () => this.npcSelect.emit(npcId));
+  }
+
+  /** Clicking Auntie Somsri figurine walks the player over, then opens the shop/NPC action */
+  onShopFigurineClick(event: MouseEvent): void {
+    event.stopPropagation();
+    this.walkToNpc('somsri', () => this.shopSelect.emit());
+  }
+
+  /**
+   * Public method callable from GameShellComponent (e.g. when selecting an NPC from the menu cards).
+   * Walks the player avatar to the NPC's figurine in the scene, then invokes onArrive.
+   */
+  walkToNpc(npcId: NpcId, onArrive: () => void): void {
+    const stage = this.stageRef()?.nativeElement;
+    const avatar = this.playerRef()?.nativeElement;
+    const npcEl = stage?.querySelector<HTMLElement>(`[data-npc-figurine="${npcId}"]`) ?? null;
+
+    if (!stage || !avatar || !npcEl) {
+      onArrive();
+      return;
+    }
+
+    const stageRect = stage.getBoundingClientRect();
+    const tgtRect = npcEl.getBoundingClientRect();
+    const tgtLeft = tgtRect.left - stageRect.left;
+    const tgtTop = tgtRect.top - stageRect.top;
+    const preferLeft = tgtLeft > 58 ? tgtLeft - 42 : tgtLeft + 42;
+
+    this.walkPlayerTo(preferLeft, tgtTop + 4, {
+      badge: '💬',
+      pauseTargetEl: npcEl,
+      onArrive,
+    });
+  }
+
+  // =========================================================================
+  // Unified Walkable Bounds & Smooth Walking Engine
+  // =========================================================================
+
+  private getUnifiedGroundBounds(stage: HTMLElement, avW: number, avH: number) {
+    const stageRect = stage.getBoundingClientRect();
+    const minLeft = 8;
+    const maxLeft = Math.max(minLeft, stageRect.width - avW - 8);
+    const maxTop = Math.max(4, stageRect.height - avH - 4);
+    // Identical walkable ground horizon across BOTH Farm and Village scenes
+    const groundTopY = stageRect.height * this.WALKABLE_GROUND_TOP_RATIO;
+    const rawMinTop = groundTopY - avH + 14;
+    const minTop = Math.max(4, Math.min(maxTop, rawMinTop));
+    return { stageRect, minLeft, maxLeft, minTop, maxTop };
+  }
+
+  private resetPlayerToDefaultGround(): void {
+    const avatar = this.playerRef()?.nativeElement;
+    if (!avatar) return;
+    avatar.style.transition = 'none';
+    avatar.style.top = '';
+    avatar.style.right = '';
+    avatar.style.left = this.scene() === 'farm' ? '70%' : '44%';
+    avatar.style.bottom = '4%';
+  }
+
+  private walkPlayerTo(
+    rawDestLeft: number,
+    rawDestTop: number,
+    opts: {
+      showRipple?: boolean;
+      badge?: string;
+      pauseTargetEl?: HTMLElement | null;
+      onArrive?: () => void;
+    } = {},
+  ): void {
+    this.cancelActiveWalk();
+
+    const stage = this.stageRef()?.nativeElement;
+    const avatar = this.playerRef()?.nativeElement;
+    if (!stage || !avatar) {
+      opts.onArrive?.();
+      return;
+    }
+
+    const avRect = avatar.getBoundingClientRect();
+    const avW = avRect.width || 44;
+    const avH = avRect.height || 66;
+    const bounds = this.getUnifiedGroundBounds(stage, avW, avH);
+
+    // Freeze avatar at its exact current visual coordinates (works smoothly even mid-walk)
+    const curLeft = avRect.left - bounds.stageRect.left;
+    const curTop = avRect.top - bounds.stageRect.top;
+    avatar.style.transition = 'none';
+    avatar.style.bottom = 'auto';
+    avatar.style.right = 'auto';
+    avatar.style.left = `${curLeft}px`;
+    avatar.style.top = `${curTop}px`;
+    void avatar.offsetWidth;
+
+    const destLeft = Math.max(bounds.minLeft, Math.min(bounds.maxLeft, rawDestLeft));
+    const destTop = Math.max(bounds.minTop, Math.min(bounds.maxTop, rawDestTop));
+
+    const dist = Math.hypot(destLeft - curLeft, destTop - curTop);
+    const durationMs =
+      dist < 16 ? 200 : Math.round(Math.max(420, Math.min(1300, (dist / 115) * 1000)));
+
+    if (opts.showRipple) {
+      this.spawnRipple(destLeft + avW / 2, destTop + avH - 8);
+    }
+
+    if (opts.pauseTargetEl) {
+      this.pausedTargetEl = opts.pauseTargetEl;
+      this.pausedTargetEl.style.animationPlayState = 'paused';
+    }
+
+    this.isWalking.set(true);
+    this.playerBadge.set(opts.badge ?? null);
+
+    avatar.style.transition = `left ${durationMs}ms linear, top ${durationMs}ms linear`;
+    avatar.style.left = `${destLeft}px`;
+    avatar.style.top = `${destTop}px`;
+
+    this.walkTimer = setTimeout(() => {
+      this.walkTimer = null;
+      this.isWalking.set(false);
+      this.playerBadge.set(null);
+      if (this.pausedTargetEl) {
+        this.pausedTargetEl.style.animationPlayState = '';
+        this.pausedTargetEl = null;
+      }
+      opts.onArrive?.();
+    }, durationMs + 25);
+  }
+
+  private spawnRipple(centerX: number, footY: number): void {
+    const id = ++this.rippleSeq;
+    this.ripples.update((list) => [...list, { id, left: centerX, top: footY }]);
+    setTimeout(() => {
+      this.ripples.update((list) => list.filter((r) => r.id !== id));
+    }, 680);
+  }
+
+  private cancelActiveWalk(): void {
+    if (this.walkTimer) {
+      clearTimeout(this.walkTimer);
+      this.walkTimer = null;
+    }
+    if (this.pausedTargetEl) {
+      this.pausedTargetEl.style.animationPlayState = '';
+      this.pausedTargetEl = null;
+    }
+    this.isWalking.set(false);
+    this.playerBadge.set(null);
   }
 }
