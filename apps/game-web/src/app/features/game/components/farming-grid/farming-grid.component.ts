@@ -1,4 +1,3 @@
-import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { getStationSprite } from '../../../../core/constants/game-assets.constants';
 import { CARDS } from '../../../../core/constants/game-data.constants';
@@ -7,7 +6,7 @@ import { PlotSlot } from '../../../../core/models/game-save.models';
 @Component({
   selector: 'app-farming-grid',
   standalone: true,
-  imports: [CommonModule],
+  imports: [],
   templateUrl: './farming-grid.component.html',
   styleUrl: './farming-grid.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

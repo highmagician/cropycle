@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+import { NgClass } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -49,7 +49,7 @@ interface StoryCompletionModal {
   selector: 'app-game-shell',
   standalone: true,
   imports: [
-    CommonModule,
+    NgClass,
     HudOverlayComponent,
     DioramaSceneComponent,
     FarmingGridComponent,

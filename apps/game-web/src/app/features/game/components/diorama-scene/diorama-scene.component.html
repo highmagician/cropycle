@@ -1,20 +1,14 @@
 <section class="diorama-viewport relative w-full h-full overflow-hidden select-none">
-  <!-- Layer 1: Seasonal Sky Backdrop (with graceful gradient fallback) -->
-  <div
-    class="diorama-layer sky-layer absolute inset-0 bg-cover bg-top"
-    [style.backgroundImage]="'url(' + skyBgUrl() + ')'"
-  ></div>
-
-  <!-- Layer 2: Main Cottage / Village Diorama Artwork (shifted up so ground/plaza sits in lower walkable zone) -->
+  <!-- Layer 1: Main Cottage / Village Diorama Artwork (shifted up so ground/plaza sits in lower walkable zone) -->
   <div
     class="diorama-layer scene-layer absolute inset-0 bg-cover"
     [style.backgroundImage]="'url(' + sceneBgUrl() + ')'"
   ></div>
 
-  <!-- Layer 3: Subtle Tilt-Shift Soft Edge Blur + Seasonal Atmosphere -->
+  <!-- Layer 2: Subtle Tilt-Shift Soft Edge Blur + Seasonal Atmosphere -->
   <div class="tilt-shift-vignette absolute inset-0 pointer-events-none" [ngClass]="'tint-' + season()"></div>
 
-  <!-- Layer 4: Festival Lanterns (Village Scene) -->
+  <!-- Layer 3: Festival Lanterns (Village Scene) -->
   @if (scene() === 'village' && activeFestival(); as fest) {
     <div class="absolute inset-x-0 top-14 flex justify-between px-6 pointer-events-none z-10 text-2xl">
       <span class="festival-lantern" style="animation-delay: 0s">{{ fest.lantern }}</span>
@@ -23,7 +17,7 @@
     </div>
   }
 
-  <!-- Layer 5: Interactive Miniature Chibi Stage (tap ground to walk!) -->
+  <!-- Layer 4: Interactive Miniature Chibi Stage (tap ground to walk!) -->
   <div #miniStage class="mini-stage z-20 cursor-pointer" (click)="onStageClick($event)">
     <!-- Walk destination ripples -->
     @for (ripple of ripples(); track ripple.id) {
@@ -45,7 +39,7 @@
       >
         <div class="mini-doll bob-walk">
           <div class="relative flex items-end justify-center">
-            <img [src]="grandpaChibi" alt="คุณปู่" class="mini-chibi" />
+            <img [src]="grandpaChibi" alt="คุณปู่" class="mini-chibi" decoding="async" />
             <span class="font-ui absolute -top-1.5 -right-1.5 text-[11px] px-1 rounded-full bg-amber-300 text-ink border border-wood-mid shadow">
               💬
             </span>
@@ -59,7 +53,7 @@
       <div #playerAvatar class="mini-figurine player-avatar" style="left: 70%; bottom: 4%;">
         <div class="mini-doll" [ngClass]="isWalking() ? 'bob-walk' : 'bob-idle'">
           <div class="relative flex items-end justify-center">
-            <img [src]="playerChibi" alt="คุณ" class="mini-chibi" />
+            <img [src]="playerChibi" alt="คุณ" class="mini-chibi" decoding="async" />
             @if (playerBadge(); as badge) {
               <span class="absolute -top-2 -right-1.5 text-sm drop-shadow">{{ badge }}</span>
             }
@@ -79,7 +73,7 @@
         (click)="onShopFigurineClick($event)"
       >
         <div class="mini-doll bob-idle">
-          <img [src]="somsriChibi" alt="ป้าสมศรี" class="mini-chibi" />
+          <img [src]="somsriChibi" alt="ป้าสมศรี" class="mini-chibi" decoding="async" />
           <div class="mini-shadow"></div>
         </div>
         <span class="mini-label font-ui">🏪 ป้าสมศรี</span>
@@ -96,7 +90,7 @@
           (click)="onNpcFigurineClick($event, npcId)"
         >
           <div class="mini-doll bob-walk">
-            <img [src]="getNpcChibi(npcId)" [alt]="getNpcName(npcId)" class="mini-chibi" />
+            <img [src]="getNpcChibi(npcId)" [alt]="getNpcName(npcId)" class="mini-chibi" decoding="async" />
             <div class="mini-shadow"></div>
           </div>
           <span class="mini-label font-ui">💬 {{ getNpcName(npcId) }}</span>
@@ -107,7 +101,7 @@
       <div #playerAvatar class="mini-figurine player-avatar" style="left: 44%; bottom: 4%;">
         <div class="mini-doll" [ngClass]="isWalking() ? 'bob-walk' : 'bob-idle'">
           <div class="relative flex items-end justify-center">
-            <img [src]="playerChibi" alt="คุณ" class="mini-chibi" />
+            <img [src]="playerChibi" alt="คุณ" class="mini-chibi" decoding="async" />
             @if (playerBadge(); as badge) {
               <span class="absolute -top-2 -right-1.5 text-sm drop-shadow">{{ badge }}</span>
             }

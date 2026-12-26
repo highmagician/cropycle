@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+import { NgClass } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -28,10 +28,15 @@ interface WalkRipple {
   top: number;
 }
 
+interface DepthEntry {
+  fig: HTMLElement;
+  anchor: HTMLElement;
+}
+
 @Component({
   selector: 'app-diorama-scene',
   standalone: true,
-  imports: [CommonModule],
+  imports: [NgClass],
   templateUrl: './diorama-scene.component.html',
   styleUrl: './diorama-scene.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -51,7 +56,6 @@ export class DioramaSceneComponent {
   readonly stageRef = viewChild<ElementRef<HTMLElement>>('miniStage');
   readonly playerRef = viewChild<ElementRef<HTMLElement>>('playerAvatar');
 
-  readonly skyBgUrl = computed(() => GAME_ASSETS.BACKGROUNDS.sky[this.season()]);
   readonly sceneBgUrl = computed(() => getSceneBackground(this.scene(), this.season()));
   readonly playerChibi = GAME_ASSETS.SPRITES.characters.player;
   readonly grandpaChibi = GAME_ASSETS.SPRITES.characters.grandpa;
@@ -63,6 +67,9 @@ export class DioramaSceneComponent {
 
   private walkTimer: ReturnType<typeof setTimeout> | null = null;
   private depthRafId: number | null = null;
+  private cachedFigurines: DepthEntry[] = [];
+  private figurinesDirty = true;
+  private lastDepthSortAt = 0;
   private pausedTargetEl: HTMLElement | null = null;
   private rippleSeq = 0;
 
@@ -72,12 +79,11 @@ export class DioramaSceneComponent {
   constructor() {
     this.startDepthSortLoop();
 
-    this.destroyRef.onDestroy(() => {
-      this.cancelActiveWalk();
-      if (this.depthRafId !== null) {
-        cancelAnimationFrame(this.depthRafId);
-        this.depthRafId = null;
-      }
+    // Mark figurine cache dirty whenever scene or visitors change
+    effect(() => {
+      this.scene();
+      this.visitors();
+      this.figurinesDirty = true;
     });
 
     // Reset player walk animation cleanly when switching between farm and village
@@ -91,27 +97,87 @@ export class DioramaSceneComponent {
   /**
    * Bird's-eye view depth sorting: avatars further down the stage (larger foot Y)
    * are closer to the camera and always render in front of avatars higher up.
+   * Optimized to avoid layout thrashing (batched DOM reads before writes),
+   * cache figurine references, throttle when idle, and pause when tab is hidden.
    */
   private startDepthSortLoop(): void {
     this.ngZone.runOutsideAngular(() => {
-      const syncDepth = () => {
-        const stage = this.stageRef()?.nativeElement;
-        if (stage) {
-          const stageTop = stage.getBoundingClientRect().top;
-          const figurines = stage.querySelectorAll<HTMLElement>('.mini-figurine');
-          for (let i = 0; i < figurines.length; i++) {
-            const fig = figurines[i];
-            const anchor = fig.querySelector<HTMLElement>('.mini-doll') ?? fig;
-            const footY = anchor.getBoundingClientRect().bottom - stageTop;
-            const nextZ = String(Math.max(20, 100 + Math.round(footY)));
-            if (fig.style.zIndex !== nextZ) {
-              fig.style.zIndex = nextZ;
+      const syncDepth = (now: number) => {
+        this.depthRafId = null;
+        if (document.hidden) return;
+
+        const minInterval = this.isWalking() ? 32 : 66;
+        if (now - this.lastDepthSortAt >= minInterval) {
+          this.lastDepthSortAt = now;
+          const stage = this.stageRef()?.nativeElement;
+          if (stage) {
+            if (this.figurinesDirty) {
+              const nodes = stage.querySelectorAll<HTMLElement>('.mini-figurine');
+              const entries: DepthEntry[] = [];
+              for (let i = 0; i < nodes.length; i++) {
+                const fig = nodes[i];
+                entries.push({
+                  fig,
+                  anchor: fig.querySelector<HTMLElement>('.mini-doll') ?? fig,
+                });
+              }
+              this.cachedFigurines = entries;
+              this.figurinesDirty = false;
+            }
+
+            if (this.cachedFigurines.length > 0) {
+              // Phase 1: Batch all layout reads to avoid forced synchronous reflow per item
+              const stageTop = stage.getBoundingClientRect().top;
+              const nextZList = new Array<string>(this.cachedFigurines.length);
+              for (let i = 0; i < this.cachedFigurines.length; i++) {
+                const footY =
+                  this.cachedFigurines[i].anchor.getBoundingClientRect().bottom - stageTop;
+                nextZList[i] = String(Math.max(20, 100 + Math.round(footY)));
+              }
+
+              // Phase 2: Batch all style writes
+              for (let i = 0; i < this.cachedFigurines.length; i++) {
+                const fig = this.cachedFigurines[i].fig;
+                const nextZ = nextZList[i];
+                if (fig.style.zIndex !== nextZ) {
+                  fig.style.zIndex = nextZ;
+                }
+              }
             }
           }
         }
+
         this.depthRafId = requestAnimationFrame(syncDepth);
       };
-      this.depthRafId = requestAnimationFrame(syncDepth);
+
+      const schedule = () => {
+        if (!document.hidden && this.depthRafId === null) {
+          this.depthRafId = requestAnimationFrame(syncDepth);
+        }
+      };
+
+      const onVisibilityChange = () => {
+        if (document.hidden) {
+          if (this.depthRafId !== null) {
+            cancelAnimationFrame(this.depthRafId);
+            this.depthRafId = null;
+          }
+        } else {
+          schedule();
+        }
+      };
+
+      document.addEventListener('visibilitychange', onVisibilityChange);
+      schedule();
+
+      this.destroyRef.onDestroy(() => {
+        document.removeEventListener('visibilitychange', onVisibilityChange);
+        this.cancelActiveWalk();
+        if (this.depthRafId !== null) {
+          cancelAnimationFrame(this.depthRafId);
+          this.depthRafId = null;
+        }
+      });
     });
   }
 

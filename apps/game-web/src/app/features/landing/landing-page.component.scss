@@ -30,10 +30,6 @@
 .wood-card {
   background: linear-gradient(180deg, #754a2b 0%, #52321b 100%);
   border: 2.5px solid #a97648;
-  border-image-source: url('/assets/ui/frame-wood-panel-9slice.png');
-  border-image-slice: 16 fill;
-  border-image-width: 12px;
-  border-image-repeat: stretch;
   box-shadow:
     inset 0 1.5px 0 rgba(255, 235, 200, 0.35),
     inset 0 -3px 0 rgba(28, 14, 4, 0.6),

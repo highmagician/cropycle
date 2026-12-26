@@ -1,15 +1,7 @@
-import { Injectable, computed, signal } from '@angular/core';
-import { FirebaseApp, getApps, initializeApp } from 'firebase/app';
-import {
-  Auth,
-  GoogleAuthProvider,
-  User,
-  getAuth,
-  onAuthStateChanged,
-  signInWithPopup,
-  signOut,
-} from 'firebase/auth';
-import { Firestore, doc, getDoc, getFirestore, setDoc } from 'firebase/firestore';
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import type { FirebaseApp } from 'firebase/app';
+import type { Auth, User } from 'firebase/auth';
+import type { Firestore } from 'firebase/firestore/lite';
 import { FIREBASE_CONFIG } from '../constants/firebase.config';
 import {
   CARDS,
@@ -25,17 +17,27 @@ const SYNC_READ_COOLDOWN_MS = 60_000;
 const SYNC_WRITE_DEBOUNCE_MS = 6_000;
 const DEVICE_ID_KEY = 'cropycle_device_id_v1';
 
+type FirestoreLiteModule = typeof import('firebase/firestore/lite');
+
 /**
- * Firebase Auth (Google Sign-In) + Firestore quota-optimized Auto-Sync service.
+ * Firebase Auth (Google Sign-In) + Firestore Lite quota-optimized Auto-Sync service.
+ * Dynamically imports Firebase SDKs so initial route paint is never blocked and
+ * guest players never download Firestore.
  * Strictly conforms to firestore.rules: users/{uid}/saves/cropycle with
  * { meta, run, savedAt, deviceId, schemaVersion: 1 }.
  */
 @Injectable({ providedIn: 'root' })
 export class CloudSyncService {
+  private readonly destroyRef = inject(DestroyRef);
+
   private app: FirebaseApp | null = null;
   private auth: Auth | null = null;
   private db: Firestore | null = null;
+  private firestoreMod: FirestoreLiteModule | null = null;
+  private authInitPromise: Promise<Auth | null> | null = null;
+  private firestoreInitPromise: Promise<Firestore | null> | null = null;
   private initialized = false;
+  private listenersAttached = false;
 
   private readonly _user = signal<User | null>(null);
   private readonly _status = signal<CloudSyncStatus>('idle');
@@ -66,52 +68,122 @@ export class CloudSyncService {
     if (this.initialized) return;
     this.initialized = true;
 
-    try {
-      this.app = getApps().length > 0 ? getApps()[0] : initializeApp(FIREBASE_CONFIG);
-      this.auth = getAuth(this.app);
-      this.db = getFirestore(this.app);
+    this.attachLifecycleListeners();
+    void this.ensureAuth();
+  }
 
-      onAuthStateChanged(this.auth, async (user) => {
-        this._user.set(user);
-        this._errorMessage.set(null);
-        if (user) {
-          await this.pullOrPush(true);
-        } else {
-          this._status.set('idle');
-          this.lastSyncedHash = null;
-        }
-      });
+  private attachLifecycleListeners(): void {
+    if (this.listenersAttached) return;
+    this.listenersAttached = true;
 
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') {
-          void this.pullOrPush(false);
-        } else if (document.visibilityState === 'hidden' && this.dirty) {
-          void this.pushNow(false);
-        }
-      });
-
-      window.addEventListener('online', () => {
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
         void this.pullOrPush(false);
-      });
-    } catch (err) {
-      this._status.set('error');
-      this._errorMessage.set(err instanceof Error ? err.message : 'Firebase init failed');
+      } else if (document.visibilityState === 'hidden' && this.dirty) {
+        void this.pushNow(false);
+      }
+    };
+
+    const onOnline = () => {
+      void this.pullOrPush(false);
+    };
+
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('online', onOnline);
+
+    this.destroyRef.onDestroy(() => {
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('online', onOnline);
+      if (this.writeTimer) {
+        clearTimeout(this.writeTimer);
+        this.writeTimer = null;
+      }
+    });
+  }
+
+  private async ensureAuth(): Promise<Auth | null> {
+    if (this.auth) return this.auth;
+    if (this.authInitPromise) return this.authInitPromise;
+
+    this.authInitPromise = (async () => {
+      try {
+        const [{ getApps, initializeApp }, { getAuth, onAuthStateChanged }] = await Promise.all([
+          import('firebase/app'),
+          import('firebase/auth'),
+        ]);
+
+        this.app = getApps().length > 0 ? getApps()[0] : initializeApp(FIREBASE_CONFIG);
+        this.auth = getAuth(this.app);
+
+        onAuthStateChanged(this.auth, async (user) => {
+          this._user.set(user);
+          this._errorMessage.set(null);
+          if (user) {
+            await this.pullOrPush(true);
+          } else {
+            this._status.set('idle');
+            this.lastSyncedHash = null;
+          }
+        });
+
+        return this.auth;
+      } catch (err) {
+        this._status.set('error');
+        this._errorMessage.set(err instanceof Error ? err.message : 'Firebase init failed');
+        this.authInitPromise = null;
+        return null;
+      }
+    })();
+
+    return this.authInitPromise;
+  }
+
+  private async ensureFirestore(): Promise<{ db: Firestore; mod: FirestoreLiteModule } | null> {
+    if (this.db && this.firestoreMod) {
+      return { db: this.db, mod: this.firestoreMod };
     }
+
+    const auth = await this.ensureAuth();
+    if (!auth || !this.app) return null;
+
+    if (!this.firestoreInitPromise) {
+      this.firestoreInitPromise = (async () => {
+        try {
+          const mod = await import('firebase/firestore/lite');
+          this.firestoreMod = mod;
+          this.db = mod.getFirestore(this.app!);
+          return this.db;
+        } catch (err) {
+          this._status.set('error');
+          this._errorMessage.set(
+            err instanceof Error ? err.message : 'Firestore Lite init failed',
+          );
+          this.firestoreInitPromise = null;
+          return null;
+        }
+      })();
+    }
+
+    const db = await this.firestoreInitPromise;
+    return db && this.firestoreMod ? { db, mod: this.firestoreMod } : null;
   }
 
   async signInWithGoogle(): Promise<boolean> {
-    if (!this.auth) {
+    if (!this.initialized) {
       this.init(
         this.getStateFn ?? (() => null),
         this.applyCloudStateFn ?? (async () => undefined),
       );
     }
-    if (!this.auth) return false;
+
+    const auth = await this.ensureAuth();
+    if (!auth) return false;
 
     this._errorMessage.set(null);
     try {
+      const { GoogleAuthProvider, signInWithPopup } = await import('firebase/auth');
       const provider = new GoogleAuthProvider();
-      await signInWithPopup(this.auth, provider);
+      await signInWithPopup(auth, provider);
       return true;
     } catch (err: unknown) {
       const code = (err as { code?: string })?.code ?? '';
@@ -131,12 +203,13 @@ export class CloudSyncService {
     if (this.dirty) {
       await this.pushNow(false);
     }
+    const { signOut } = await import('firebase/auth');
     await signOut(this.auth);
   }
 
   markDirtyAndSchedule(): void {
     this.dirty = true;
-    if (!this._user() || !this.db) return;
+    if (!this._user()) return;
     if (this.writeTimer) clearTimeout(this.writeTimer);
     this.writeTimer = setTimeout(() => {
       void this.pushNow(false);
@@ -145,7 +218,7 @@ export class CloudSyncService {
 
   async pullOrPush(forceRead = false): Promise<void> {
     const user = this._user();
-    if (!this.db || !user) return;
+    if (!user) return;
     if (!navigator.onLine) {
       this._status.set('offline');
       return;
@@ -154,12 +227,15 @@ export class CloudSyncService {
     const now = Date.now();
     if (!forceRead && now - this.lastReadAt < SYNC_READ_COOLDOWN_MS) return;
 
+    const fs = await this.ensureFirestore();
+    if (!fs) return;
+
     this._status.set('syncing');
     this.lastReadAt = now;
 
     try {
-      const ref = doc(this.db, 'users', user.uid, 'saves', 'cropycle');
-      const snap = await getDoc(ref);
+      const ref = fs.mod.doc(fs.db, 'users', user.uid, 'saves', 'cropycle');
+      const snap = await fs.mod.getDoc(ref);
       const localState = this.getStateFn?.() ?? null;
       const localAt = localState ? Date.parse(localState.updatedAt) || 0 : 0;
 
@@ -210,7 +286,7 @@ export class CloudSyncService {
   async pushNow(force = false): Promise<boolean> {
     const user = this._user();
     const state = this.getStateFn?.() ?? null;
-    if (!this.db || !user || !state) return false;
+    if (!user || !state) return false;
 
     if (!navigator.onLine) {
       this._status.set('offline');
@@ -229,12 +305,15 @@ export class CloudSyncService {
       return true;
     }
 
+    const fs = await this.ensureFirestore();
+    if (!fs) return false;
+
     this._status.set('syncing');
     try {
-      const ref = doc(this.db, 'users', user.uid, 'saves', 'cropycle');
+      const ref = fs.mod.doc(fs.db, 'users', user.uid, 'saves', 'cropycle');
       const savedAt = Math.max(1, Math.floor(Date.parse(state.updatedAt) || Date.now()));
       const payload = this.buildFirestorePayload(state, savedAt);
-      await setDoc(ref, payload);
+      await fs.mod.setDoc(ref, payload);
 
       this.lastSyncedHash = hash;
       this.dirty = false;
