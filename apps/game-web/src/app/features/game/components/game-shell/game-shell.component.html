@@ -682,15 +682,15 @@
         @let hearts = getNpcHearts(npcId);
         @let npcQuests = activeNpcQuests();
         <div
-          class="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-end justify-center"
+          class="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
           (click)="closeDrawer()"
         >
           <div
-            class="npc-modal-wrap font-ui w-full max-w-[480px] max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl"
+            class="npc-modal-wrap font-ui w-full max-w-[480px] max-h-[88dvh] flex flex-col overflow-hidden shadow-2xl rounded-3xl"
             (click)="$event.stopPropagation()"
           >
             <!-- Top Full-Width Borderless 16:9 Character Scene Banner with Overlaid Mali Dialogue -->
-            <div class="relative w-full aspect-[16/9] shrink-0 overflow-hidden bg-[#3a2212]">
+            <div class="npc-modal-banner relative w-full aspect-[16/9] shrink-0 overflow-hidden bg-[#3a2212]">
               <img
                 [src]="getNpcBanner(npcId)"
                 [alt]="npc.name"
@@ -996,10 +996,10 @@
         as endMission
       ) {
         @let endNpc = getNpc(endMission.npcId);
-        <div class="fixed inset-0 z-[55] bg-black/75 backdrop-blur-xs flex items-center justify-center p-3 pb-8 sm:p-4">
-          <div class="npc-modal-wrap font-ui w-full max-w-[480px] max-h-[86dvh] flex flex-col overflow-hidden shadow-2xl rounded-3xl">
+        <div class="fixed inset-0 z-[55] bg-black/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+          <div class="npc-modal-wrap font-ui w-full max-w-[480px] max-h-[88dvh] flex flex-col overflow-hidden shadow-2xl rounded-3xl">
             <!-- Top 16:9 Character Scene Banner with Season-End Prompt -->
-            <div class="relative w-full aspect-[16/9] shrink-0 overflow-hidden bg-[#3a2212]">
+            <div class="npc-modal-banner relative w-full aspect-[16/9] shrink-0 overflow-hidden bg-[#3a2212]">
               <img
                 [src]="getNpcBanner(endMission.npcId)"
                 [alt]="endNpc.name"
@@ -1167,10 +1167,10 @@
         @let introLine = getSeasonIntroLine(introMission);
         @let introSpeaker = getNpc(introLine.npcId);
         @let introLast = isSeasonIntroLastLine(introMission);
-        <div class="fixed inset-0 z-[55] bg-black/75 backdrop-blur-xs flex items-center justify-center p-3 pb-8 sm:p-4">
-          <div class="npc-modal-wrap font-ui w-full max-w-[480px] max-h-[86dvh] flex flex-col overflow-hidden shadow-2xl rounded-3xl">
+        <div class="fixed inset-0 z-[55] bg-black/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+          <div class="npc-modal-wrap font-ui w-full max-w-[480px] max-h-[88dvh] flex flex-col overflow-hidden shadow-2xl rounded-3xl">
             <!-- Top 16:9 Character Scene Banner switching per speaker -->
-            <div class="relative w-full aspect-[16/9] shrink-0 overflow-hidden bg-[#3a2212]">
+            <div class="npc-modal-banner relative w-full aspect-[16/9] shrink-0 overflow-hidden bg-[#3a2212]">
               <img
                 [src]="getNpcBanner(introLine.npcId)"
                 [alt]="introSpeaker.name"
@@ -1256,15 +1256,15 @@
         @let speaker = getNpc(curLine.npcId);
         @let isLastLine = story.currentIdx >= story.lines.length - 1;
         <div
-          class="fixed inset-0 z-[60] bg-black/75 backdrop-blur-xs flex items-center justify-center p-3 pb-8 sm:p-4"
+          class="fixed inset-0 z-[60] bg-black/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
           (click)="onAdvanceStoryModal()"
         >
           <div
-            class="npc-modal-wrap font-ui w-full max-w-[460px] max-h-[86dvh] flex flex-col overflow-hidden shadow-2xl rounded-3xl border-2 border-[#f4c864]"
+            class="npc-modal-wrap font-ui w-full max-w-[460px] max-h-[88dvh] flex flex-col overflow-hidden shadow-2xl rounded-3xl border-2 border-[#f4c864]"
             (click)="$event.stopPropagation()"
           >
             <!-- Top 16:9 Speaker Scene Banner -->
-            <div class="relative w-full aspect-[16/9] shrink-0 overflow-hidden bg-[#3a2212]">
+            <div class="npc-modal-banner relative w-full aspect-[16/9] shrink-0 overflow-hidden bg-[#3a2212]">
               <img
                 [src]="getNpcBanner(curLine.npcId)"
                 [alt]="speaker.name"
