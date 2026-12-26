@@ -16,7 +16,7 @@ export class LandingPageComponent implements OnInit {
   private readonly router = inject(Router);
   readonly store = inject(GameStateService);
 
-  readonly heroBg = GAME_ASSETS.BACKGROUNDS.farm.spring;
+  readonly heroBanner = GAME_ASSETS.BACKGROUNDS.landingHero;
   readonly grandpaPortrait = GAME_ASSETS.SPRITES.portraits.grandpa;
   readonly isSigningIn = signal<boolean>(false);
 

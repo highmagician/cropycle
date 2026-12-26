@@ -8,6 +8,7 @@ import { NpcId, SceneId, SeasonId } from '../models/game-save.models';
  */
 export const GAME_ASSETS = {
   BACKGROUNDS: {
+    landingHero: '/assets/banner-landing-hero.jpg',
     sky: {
       spring: '/assets/backgrounds/sky-spring.png',
       summer: '/assets/backgrounds/sky-summer.png',
