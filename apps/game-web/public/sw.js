@@ -1,5 +1,7 @@
-const CACHE_NAME = 'cropycle-pwa-v2';
+const CACHE_NAME = 'cropycle-pwa-v3';
 const CORE_ASSETS = [
+  '/',
+  '/index.html',
   '/play/farm',
   '/manifest.webmanifest',
   '/icons/icon-192.png',

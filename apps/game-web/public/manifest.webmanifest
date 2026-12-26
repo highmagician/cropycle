@@ -9,6 +9,7 @@
   "orientation": "any",
   "background_color": "#153b28",
   "theme_color": "#153b28",
+  "prefer_related_applications": false,
   "categories": ["games", "entertainment"],
   "icons": [
     {
