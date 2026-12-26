@@ -1,7 +1,7 @@
-const CACHE_NAME = 'cropycle-play-pwa-v1';
+const CACHE_NAME = 'cropycle-pwa-v2';
 const CORE_ASSETS = [
   '/play/farm',
-  '/play/manifest.webmanifest',
+  '/manifest.webmanifest',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/apple-touch-icon.png',

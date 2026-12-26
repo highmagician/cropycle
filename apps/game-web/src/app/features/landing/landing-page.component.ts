@@ -21,6 +21,15 @@ export class LandingPageComponent implements OnInit {
   readonly isSigningIn = signal<boolean>(false);
 
   ngOnInit(): void {
+    // If launched as an installed PWA (including iOS Home Screen bookmarks), jump straight into the farm scene
+    const isStandalone =
+      window.matchMedia?.('(display-mode: standalone)').matches ||
+      (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
+    if (isStandalone) {
+      void this.router.navigate(['/play/farm'], { replaceUrl: true });
+      return;
+    }
+
     // Initialize Firebase Auth listener so returning signed-in users are recognized immediately
     void this.store.load('default');
   }
