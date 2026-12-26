@@ -192,12 +192,6 @@
 
           <!-- Scrollable Workbench Body -->
           <main class="workbench-scroll flex-1 flex flex-col min-h-0 overflow-y-auto no-scrollbar">
-            <!-- NPC Speech / Broadcast Chat Bubbles (Mali font-dialogue) -->
-            <app-chat-bubble
-              [broadcasts]="store.activeBroadcasts()"
-              (speakerClick)="onNpcSelect($event)"
-            />
-
             <!-- Active Scene Body -->
             @if (store.activeScene() === 'farm') {
               <app-farming-grid

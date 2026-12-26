@@ -30,7 +30,6 @@ import {
 } from '../../../../core/models/game-save.models';
 import { GameStateService } from '../../../../core/services/game-state.service';
 import { BottomActionBarComponent } from '../bottom-action-bar/bottom-action-bar.component';
-import { ChatBubbleComponent } from '../chat-bubble/chat-bubble.component';
 import { DioramaSceneComponent } from '../diorama-scene/diorama-scene.component';
 import { FarmingGridComponent } from '../farming-grid/farming-grid.component';
 import { HudOverlayComponent } from '../hud-overlay/hud-overlay.component';
@@ -53,7 +52,6 @@ interface StoryCompletionModal {
     FormsModule,
     HudOverlayComponent,
     DioramaSceneComponent,
-    ChatBubbleComponent,
     FarmingGridComponent,
     BottomActionBarComponent,
     TutorialSpotlightComponent,

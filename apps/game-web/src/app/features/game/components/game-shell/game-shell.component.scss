@@ -46,15 +46,15 @@
   }
 
   .diorama-playing .diorama-showcase {
-    flex: 0 0 48dvh;
-    height: 48dvh;
-    min-height: 290px;
+    flex: 0 0 52dvh;
+    height: 52dvh;
+    min-height: 320px;
     overflow: hidden;
   }
 
   .diorama-playing .wood-workbench {
     flex: 1 0 auto;
-    min-height: 52dvh;
+    min-height: 48dvh;
     overflow: visible;
     padding-bottom: calc(74px + env(safe-area-inset-bottom));
   }

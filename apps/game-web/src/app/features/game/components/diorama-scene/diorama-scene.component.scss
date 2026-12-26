@@ -4,8 +4,24 @@
 }
 
 .scene-layer {
-  background-position: center 42%;
+  background-position: center top;
   transition: background-image 0.35s ease;
+}
+
+/* Keep walkable avatar area strictly below the top HUD & scene-switch buttons */
+.mini-stage {
+  position: absolute;
+  top: 136px;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: auto;
+}
+
+@media (orientation: landscape) and (max-height: 580px), (min-width: 1024px) and (min-height: 581px) {
+  .mini-stage {
+    top: 84px;
+  }
 }
 
 /* Subtle Miniature Tilt-Shift Edge Blur & Seasonal Atmospheric Tint */
@@ -142,28 +158,28 @@
 }
 
 @keyframes strollGrandpa {
-  0% { left: 14%; bottom: 12%; }
-  35% { left: 46%; bottom: 24%; }
-  70% { left: 62%; bottom: 14%; }
-  100% { left: 14%; bottom: 12%; }
+  0% { left: 14%; bottom: 8%; }
+  35% { left: 46%; bottom: 20%; }
+  70% { left: 62%; bottom: 10%; }
+  100% { left: 14%; bottom: 8%; }
 }
 
 @keyframes strollPath0 {
-  0% { left: 10%; bottom: 16%; }
-  50% { left: 44%; bottom: 26%; }
-  100% { left: 10%; bottom: 16%; }
+  0% { left: 10%; bottom: 12%; }
+  50% { left: 44%; bottom: 22%; }
+  100% { left: 10%; bottom: 12%; }
 }
 
 @keyframes strollPath1 {
-  0% { left: 68%; bottom: 20%; }
-  50% { left: 26%; bottom: 18%; }
-  100% { left: 68%; bottom: 20%; }
+  0% { left: 66%; bottom: 14%; }
+  50% { left: 26%; bottom: 14%; }
+  100% { left: 66%; bottom: 14%; }
 }
 
 @keyframes strollPath2 {
-  0% { left: 28%; bottom: 36%; }
-  50% { left: 58%; bottom: 34%; }
-  100% { left: 28%; bottom: 36%; }
+  0% { left: 26%; bottom: 28%; }
+  50% { left: 56%; bottom: 26%; }
+  100% { left: 26%; bottom: 28%; }
 }
 
 .bob-walk { animation: stepBob 0.72s ease-in-out infinite; }
