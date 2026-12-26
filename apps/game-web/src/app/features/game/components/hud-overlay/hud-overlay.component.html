@@ -10,13 +10,35 @@
       <span class="text-wood-gold shrink-0 tabular-nums">🪙 {{ goldCount() }}G</span>
     </div>
 
-    <!-- Row 2: Debt / Festival Indicator + Bag Count -->
+    <!-- Row 2: Seasonal Countdown + Seasonal Mission Target + Bag Count -->
     <div class="wood-pill rounded-xl px-2.5 py-1 flex items-center justify-between gap-2 text-xs font-semibold">
       <span class="truncate">📅 {{ countdownText() }}</span>
       <div class="flex items-center gap-2 shrink-0 tabular-nums">
-        <span class="text-[#ffd89b]" title="ทรัพย์สินรวม / เป้าหมายหนี้คุณปู่">
-          ⚖️ {{ assets().total }}/{{ debtTarget() }}G
-        </span>
+        <button
+          type="button"
+          class="cursor-pointer rounded-md px-1 -mx-1 transition"
+          [ngClass]="
+            isMissionReady()
+              ? 'bg-emerald-600/90 text-white font-extrabold animate-pulse'
+              : seasonalMission()?.status === 'completed'
+                ? 'text-emerald-300 font-bold'
+                : 'text-[#ffd89b]'
+          "
+          [title]="seasonalMission()?.title || 'ภารกิจประจำฤดู'"
+          (click)="missionClick.emit()"
+        >
+          @if (seasonalMission(); as m) {
+            @if (m.status === 'completed') {
+              ✅ สำเร็จฤดูนี้
+            } @else if (isMissionReady()) {
+              🎁 {{ m.icon }} ส่งภารกิจ!
+            } @else {
+              {{ m.icon }} {{ assets().total }}/{{ m.targetAssets }}G
+            }
+          } @else {
+            🎯 {{ assets().total }}/{{ debtTarget() }}G
+          }
+        </button>
         <span class="text-wood-gold" title="จำนวนการ์ดในกระเป๋า">
           🎒 {{ bagCount() }}
         </span>

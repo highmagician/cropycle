@@ -8,6 +8,7 @@ import {
   RecipeDefinition,
   SeasonDefinition,
   SeasonId,
+  SeasonalMissionDefinition,
   ShortQuestState,
 } from '../models/game-save.models';
 
@@ -16,7 +17,7 @@ export const GAME_CONSTANTS = {
   STORAGE_PREFIX: 'cropycle_ng_save_',
   WEEKS_PER_SEASON: 12,
   MAX_WEEKS: 48,
-  BASE_DEBT_TARGET: 120,
+  BASE_DEBT_TARGET: 40,
   CREDITOR_FAVOR_DISCOUNT_HEARTS: 3,
   CREDITOR_FAVOR_DISCOUNT_AMOUNT: 10,
   GOLD_CARD_ID: 'gold_coin',
@@ -29,14 +30,6 @@ export const QUALITY_MULTIPLIERS: Record<CardQuality, { label: string; badge: st
 };
 
 export const SEASONS: readonly SeasonDefinition[] = [
-  {
-    id: 'spring',
-    name: 'Spring',
-    th: 'ฤดูใบไม้ผลิ',
-    icon: '🌸',
-    themeClass: 'theme-spring',
-    desc: 'พืชฤดูใบไม้ผลิโตไวขึ้น 1 สัปดาห์ (Turnip, Strawberry, Wheat)',
-  },
   {
     id: 'summer',
     name: 'Summer',
@@ -61,29 +54,27 @@ export const SEASONS: readonly SeasonDefinition[] = [
     themeClass: 'theme-winter',
     desc: 'หิมะตก! แปลงปกติปลูกได้เฉพาะข้าวสาลี (1G) และ Frostberry (เว้นแต่มีเรือนกระจก)',
   },
+  {
+    id: 'spring',
+    name: 'Spring',
+    th: 'ฤดูใบไม้ผลิ',
+    icon: '🌸',
+    themeClass: 'theme-spring',
+    desc: 'พืชฤดูใบไม้ผลิโตไวขึ้น 1 สัปดาห์ (Turnip, Strawberry, Wheat)',
+  },
 ];
 
 export const SEASON_MAP: Record<SeasonId, SeasonDefinition> = {
-  spring: SEASONS[0],
-  summer: SEASONS[1],
-  autumn: SEASONS[2],
-  winter: SEASONS[3],
+  summer: SEASONS[0],
+  autumn: SEASONS[1],
+  winter: SEASONS[2],
+  spring: SEASONS[3],
 };
 
 export const FESTIVALS: Record<number, FestivalDefinition> = {
   6: {
-    id: 'sakura_festival',
-    week: 6,
-    name: 'เทศกาลดอกซากุระ',
-    icon: '🌸',
-    lantern: '🏮',
-    particle: '🌸',
-    colors: ['#f9a8d4', '#fde68a', '#fbcfe8', '#ffffff'],
-    desc: 'ชาวบ้านทุกคนออกมาชมดอกไม้ที่จัตุรัสหมู่บ้าน!',
-  },
-  18: {
     id: 'lantern_festival',
-    week: 18,
+    week: 6,
     name: 'เทศกาลโคมไฟฤดูร้อน',
     icon: '🏮',
     lantern: '🏮',
@@ -91,9 +82,9 @@ export const FESTIVALS: Record<number, FestivalDefinition> = {
     colors: ['#fbbf24', '#f87171', '#fef08a', '#fb923c'],
     desc: 'โคมไฟสว่างไสวทั่วหมู่บ้าน ชาวบ้านรวมตัวกันครบทุกคน!',
   },
-  30: {
+  18: {
     id: 'harvest_festival',
-    week: 30,
+    week: 18,
     name: 'เทศกาลเก็บเกี่ยวฟักทอง',
     icon: '🎃',
     lantern: '🎃',
@@ -101,15 +92,25 @@ export const FESTIVALS: Record<number, FestivalDefinition> = {
     colors: ['#f97316', '#dc2626', '#facc15', '#fb923c'],
     desc: 'กลิ่นซุปฟักทองหอมฟุ้ง ชาวบ้านทุกคนออกมาฉลองฤดูเก็บเกี่ยว!',
   },
-  42: {
+  30: {
     id: 'starlight_festival',
-    week: 42,
+    week: 30,
     name: 'เทศกาลหิมะและแสงดาว',
     icon: '🌟',
     lantern: '🌟',
     particle: '❄️',
     colors: ['#93c5fd', '#fde68a', '#e0f2fe', '#ffffff'],
     desc: 'ค่ำคืนแห่งดวงดาวกลางฤดูหนาว ชาวบ้านทุกคนมารวมตัวกัน!',
+  },
+  42: {
+    id: 'sakura_festival',
+    week: 42,
+    name: 'เทศกาลดอกซากุระ',
+    icon: '🌸',
+    lantern: '🏮',
+    particle: '🌸',
+    colors: ['#f9a8d4', '#fde68a', '#fbcfe8', '#ffffff'],
+    desc: 'ชาวบ้านทุกคนออกมาชมดอกไม้ที่จัตุรัสหมู่บ้าน!',
   },
 };
 
@@ -683,10 +684,10 @@ export const NPCS: Record<NpcId, NpcDefinition> = {
     role: 'เจ้าหนี้ประจำหมู่บ้าน',
     avatar: '🎩',
     dialogues: [
-      '“ที่นาผืนนี้ปู่เอ็งติดหนี้ข้าไว้ 120 แต้ม! ข้าให้เวลา 1 ปีเต็ม (48 สัปดาห์) ถ้าหามาหักลบไม่พอ ข้าจะยึดคืนแล้วให้เอ็งเริ่มนับหนึ่งใหม่!”',
+      '“ที่นาผืนนี้ปู่เอ็งติดหนี้ข้าอยู่! ฤดูร้อนนี้ทำให้ทรัพย์สินฟาร์มถึงเป้าหมายให้ได้ ถ้าเสร็จทันฤดูข้ามีโบนัสให้ด้วย แต่ถ้าไม่ทันก็ทำต่อฤดูหน้าได้ ข้าไม่ยึดฟาร์มหรอกน่า!”',
       '“หืม... ส่งงานตรงเวลาใช้ได้นี่นา แต่อย่าเพิ่งเหลิงล่ะ ยังเหลือทางอีกไกล”',
       '“จริงๆ สมัยหนุ่มๆ ข้ากับปู่เอ็งก็เคยช่วยกันบุกเบิกหมู่บ้านนี้มาก่อน... ปู่เอ็งดื้อจะตายไป แต่ใจสู้เหมือนเอ็งนี่แหละ”',
-      '“เอ็งทำให้ข้านึกถึงวันเก่าๆ... ถ้าทำภารกิจให้ข้าสำเร็จ ข้าจะลดดอกเบี้ยให้เป็นพิเศษเลย!”',
+      '“เอ็งทำให้ข้านึกถึงวันเก่าๆ... ถ้าทำภารกิจให้ข้าสำเร็จ ข้าจะลดเป้าหมายภารกิจประจำฤดูให้เป็นพิเศษเลย!”',
     ],
   },
   somsri: {
@@ -727,13 +728,124 @@ export const NPCS: Record<NpcId, NpcDefinition> = {
   },
 };
 
+export const SEASONAL_STORY_MISSIONS: readonly SeasonalMissionDefinition[] = [
+  {
+    id: 'story_repay_grandpa_debt',
+    storyOrder: 1,
+    season: 'summer',
+    npcId: 'kamphon',
+    icon: '⚖️',
+    title: 'ใช้หนี้คุณปู่',
+    desc: 'สะสมมูลค่าทรัพย์สินรวมของฟาร์มให้ถึงเป้าหมาย เพื่อยืนยันกับเสี่ยกำพลและปลดหนี้ให้คุณปู่!',
+    doneText:
+      '“ไม่เลวเลยหลาน! ทรัพย์สินฟาร์มถึงเป้าแล้ว ข้ายกหนี้ของคุณปู่ให้ทั้งหมดเลย ตั้งแต่นี้ไปฟาร์มนี้เป็นของเอ็งเต็มตัวแล้วนะ!”',
+    baseGoldReward: 5,
+    heartGain: 1,
+    onTimeBonusGold: 3,
+  },
+  {
+    id: 'story_autumn_stockpile',
+    storyOrder: 2,
+    season: 'autumn',
+    npcId: 'somsri',
+    icon: '🍂',
+    title: 'คลังเสบียงรับลมหนาว',
+    desc: 'ขยายแปลงปลูกและสะสมผลผลิตแปรรูปให้ฟาร์มมั่นคง ก่อนที่ลมหนาวจะพัดมาเยือนหุบเขา',
+    doneText:
+      '“เก่งมากจ้ะหลาน! คลังเสบียงแน่นปึ้กแบบนี้ หน้าหนาวปีนี้หมู่บ้านเราอุ่นใจแน่นอน!”',
+    baseGoldReward: 6,
+    heartGain: 1,
+    onTimeBonusGold: 4,
+  },
+  {
+    id: 'story_winter_warmth',
+    storyOrder: 3,
+    season: 'winter',
+    npcId: 'tom',
+    icon: '❄️',
+    title: 'ฟาร์มกลางหิมะที่อบอุ่น',
+    desc: 'พิสูจน์ว่าฟาร์มคุณปู่ยังสร้างรายได้และงานฝีมือได้ดีแม้ท่ามกลางหิมะฤดูหนาว',
+    doneText:
+      '“สุดยอดไปเลย! ขนาดหิมะตกหนักยังทำฟาร์มรุ่งขนาดนี้ คุณปู่ต้องภูมิใจแน่ๆ!”',
+    baseGoldReward: 8,
+    heartGain: 1,
+    onTimeBonusGold: 5,
+  },
+  {
+    id: 'story_spring_revival',
+    storyOrder: 4,
+    season: 'spring',
+    npcId: 'mint',
+    icon: '🌸',
+    title: 'ฟื้นฟูสวนมรดกคุณปู่',
+    desc: 'เมื่อฤดูใบไม้ผลิเวียนมาถึง มาพัฒนาฟาร์มคุณปู่ให้เบ่งบานและรุ่งเรืองที่สุดในหุบเขากันเถอะ!',
+    doneText:
+      '“ยินดีด้วยค่ะ! ฟาร์มคุณปู่กลับมามีชีวิตชีวาและโด่งดังไปทั่วทั้งหุบเขาแล้วนะคะ!”',
+    baseGoldReward: 10,
+    heartGain: 1,
+    onTimeBonusGold: 6,
+  },
+];
+
+export const REPEATABLE_SEASONAL_MISSIONS: Record<SeasonId, SeasonalMissionDefinition> = {
+  summer: {
+    id: 'repeat_summer_harvest',
+    season: 'summer',
+    npcId: 'kamphon',
+    icon: '☀️',
+    title: 'มหกรรมผลผลิตฤดูร้อน',
+    desc: 'เร่งเพาะปลูกและแปรรูปผลผลิตฤดูร้อนเพื่อขยายมูลค่าฟาร์มให้เติบโตยิ่งขึ้น',
+    doneText: '“ฤดูร้อนปีนี้ผลประกอบการยอดเยี่ยมมากหลาน! เอาโบนัสไปต่อยอดเลย!”',
+    baseGoldReward: 6,
+    heartGain: 1,
+    onTimeBonusGold: 4,
+  },
+  autumn: {
+    id: 'repeat_autumn_harvest',
+    season: 'autumn',
+    npcId: 'somsri',
+    icon: '🍂',
+    title: 'ฤดูเก็บเกี่ยวทองคำ',
+    desc: 'ใช้จังหวะโบนัสผลผลิตฤดูใบไม้ร่วงสร้างมูลค่าทรัพย์สินให้ถึงเป้าหมาย',
+    doneText: '“ฟักทองและผลผลิตฤดูใบไม้ร่วงปีนี้งามมากจ้ะ ป้าภูมิใจในตัวหลานจริงๆ!”',
+    baseGoldReward: 6,
+    heartGain: 1,
+    onTimeBonusGold: 4,
+  },
+  winter: {
+    id: 'repeat_winter_craft',
+    season: 'winter',
+    npcId: 'tom',
+    icon: '❄️',
+    title: 'ช่างฝีมือแห่งเหมันต์',
+    desc: 'ใช้เครื่องแปรรูปและพืชทนหนาวรักษามูลค่าฟาร์มให้เติบโตข้ามฤดูหนาว',
+    doneText: '“ฝีมือแปรรูปหน้าหนาวไม่เป็นสองรองใครจริงๆ เอารางวัลไปเลย!”',
+    baseGoldReward: 8,
+    heartGain: 1,
+    onTimeBonusGold: 5,
+  },
+  spring: {
+    id: 'repeat_spring_bloom',
+    season: 'spring',
+    npcId: 'mint',
+    icon: '🌸',
+    title: 'เทศกาลบุปผาและผลผลิต',
+    desc: 'ปลูกพืชฤดูใบไม้ผลิที่โตไวและต่อยอดฟาร์มให้รุ่งเรืองรับปีใหม่',
+    doneText: '“ฟาร์มฤดูใบไม้ผลิสดใสและเติบโตขึ้นมากเลยค่ะ เก่งมากๆ เลย!”',
+    baseGoldReward: 8,
+    heartGain: 1,
+    onTimeBonusGold: 5,
+  },
+};
+
 export const QUEST_PERKS: readonly { id: string; icon: string; label: string }[] = [
   { id: 'frostberry_stock', icon: '❄️', label: 'ปลดล็อกเมล็ด Frostberry ในร้านทุกฤดู' },
   { id: 'somsri_seed_discount', icon: '🏷️', label: 'ส่วนลดเมล็ดพันธุ์ในร้าน -1G' },
   { id: 'tom_station_discount', icon: '🔨', label: 'ส่วนลดเครื่องจักรในตลาด -2G' },
   { id: 'mint_seasonal_seed', icon: '🌱', label: 'รับเมล็ดฟรี 1 ซองทุกต้นฤดูใหม่' },
   { id: 'mint_processed_bonus', icon: '✨', label: 'สินค้าแปรรูปมูลค่าขาย +1G' },
-  { id: 'debt_discount_10', icon: '⚖️', label: 'ลดหนี้เป้าหมายประจำปี -10G (120 → 110)' },
+  { id: 'debt_discount_10', icon: '⚖️', label: 'ลดเป้าหมายภารกิจรายฤดู -10G' },
+  { id: 'winter_glass', icon: '🧊', label: 'โดมกันหนาว: แปลงปลูกปกติปลูกพืชได้ทุกชนิดในฤดูหนาว' },
 ];
 
 export const QUEST_CHAINS: readonly QuestChainDefinition[] = [
@@ -788,12 +900,11 @@ export const QUEST_CHAINS: readonly QuestChainDefinition[] = [
         reward: {
           type: 'meta',
           id: 'artisan_seal',
-          deck: 'miller',
           perk: 'debt_discount_10',
-          label: '🏅 Artisan Seal (+1 มูลค่าแปรรูป) + ⚖️ ลดหนี้ -10G + เด็ค Miller',
+          label: '🏅 Artisan Seal (+1 มูลค่าแปรรูป) + ⚖️ ลดเป้าหมายภารกิจรายฤดู -10G',
         },
         doneText:
-          '“รสชาตินี้... เหมือนที่ปู่เอ็งเคยตักแบ่งให้ข้ากินตอนหนุ่มๆ เป๊ะเลย! ข้าลดหนี้ให้ 10 แต้ม พร้อมมอบตราช่างฝีมือของปู่ให้เอ็งเลย!”',
+          '“รสชาตินี้... เหมือนที่ปู่เอ็งเคยตักแบ่งให้ข้ากินตอนหนุ่มๆ เป๊ะเลย! ข้าลดเป้าหมายภารกิจให้ 10G พร้อมมอบตราช่างฝีมือของปู่ให้เอ็งเลย!”',
       },
     ],
   },
@@ -842,13 +953,14 @@ export const QUEST_CHAINS: readonly QuestChainDefinition[] = [
         reqs: [{ cardId: 'cloth', qty: 1 }],
         hearts: { tom: 2, mint: 1 },
         reward: {
-          type: 'deck_and_legacy',
-          deck: 'weaver',
-          legacy: 8,
-          label: '🧵 ปลดล็อกเด็ค Cozy Tailor + ✨ 8 Legacy',
+          type: 'card',
+          id: 'gold_coin',
+          qty: 8,
+          perk: 'winter_glass',
+          label: '🪙 เหรียญทอง ×8 + 🧊 โดมกันหนาว (ปลูกพืชได้ทุกชนิดในฤดูหนาว)',
         },
         doneText:
-          '“ฝีเข็มเนี้ยบสุดยอด! พี่จัดชุดเด็คช่างทอผ้าไว้ให้รอบหน้าเรียบร้อย พร้อมเงินทุนติดตัวอีกนิดหน่อย ลุยเลย!”',
+          '“ฝีเข็มเนี้ยบสุดยอด! พี่ติดโดมกันหนาวให้แปลงปลูก แถมให้เหรียญทองเป็นทุนติดตัวอีก 8G ลุยเลย!”',
       },
     ],
   },
@@ -886,7 +998,7 @@ export const QUEST_CHAINS: readonly QuestChainDefinition[] = [
           label: '✨ ทักษะติดตัวถาวร: Golden Hoe (ปลูกพืชเร็วขึ้น -1 สัปดาห์)',
         },
         doneText:
-          '“ฮ่าๆ ชาวบ้านชมซุปฟักทองเอ็งกันไม่ขาดปากเลย! ข้าขอคืน ‘จอบทองคำ’ ของปู่เอ็งให้เอาไว้ใช้ติดตัวไปทุกปีเลยละกัน!”',
+          '“ฮ่าๆ ชาวบ้านชมซุปฟักทองเอ็งกันไม่ขาดปากเลย! ข้าขอคืน ‘จอบทองคำ’ ของปู่เอ็งให้เอาไว้ใช้ติดตัวไปทุกฤดูเลยละกัน!”',
       },
     ],
   },
@@ -925,7 +1037,7 @@ const SHORT_QUEST_POOL: Record<
       npcId: 'tom',
       title: 'แป้งทำขนมปังช่างต้อม',
       reqs: [{ cardId: 'flour', qty: 1 }],
-      reward: { type: 'legacy', legacy: 5, label: '✨ +5 Legacy' },
+      reward: { type: 'card', id: 'gold_coin', qty: 5, label: '🪙 เหรียญทอง ×5' },
     },
   ],
   mint: [
@@ -953,14 +1065,14 @@ const SHORT_QUEST_POOL: Record<
         { cardId: 'strawberry', qty: 1 },
         { cardId: 'turnip', qty: 1 },
       ],
-      reward: { type: 'legacy', legacy: 4, label: '✨ +4 Legacy' },
+      reward: { type: 'card', id: 'gold_coin', qty: 4, label: '🪙 เหรียญทอง ×4' },
     },
     {
       id: 'sq_kamphon_2',
       npcId: 'kamphon',
       title: 'ของฝากเจ้าหนี้',
       reqs: [{ cardId: 'pumpkin', qty: 1 }],
-      reward: { type: 'legacy', legacy: 6, label: '✨ +6 Legacy' },
+      reward: { type: 'card', id: 'gold_coin', qty: 6, label: '🪙 เหรียญทอง ×6' },
     },
   ],
 };
@@ -988,107 +1100,4 @@ export const ROAMING_NPC_IDS: Array<Exclude<NpcId, 'grandpa' | 'somsri'>> = [
   'kamphon',
   'tom',
   'mint',
-];
-
-export interface MetaUpgradeDefinition {
-  id: string;
-  name: string;
-  th: string;
-  icon: string;
-  cost: number;
-  desc: string;
-}
-
-export interface StartingDeckDefinition {
-  id: string;
-  name: string;
-  th: string;
-  icon: string;
-  unlockedByDefault: boolean;
-  unlockCost?: number;
-  unlockHint: string;
-  stations: string[];
-  tools: string[];
-  deck: string[];
-}
-
-export const META_UPGRADES: readonly MetaUpgradeDefinition[] = [
-  {
-    id: 'extra_plot',
-    name: 'Heirloom Plot',
-    th: 'แปลงมรดก (+1 แปลงปลูกเริ่มต้น)',
-    icon: '🟫',
-    cost: 8,
-    desc: 'เริ่มทุกรอบด้วย Farm Plot เพิ่มอีก 1 แปลง (รวมเป็น 3)',
-  },
-  {
-    id: 'extra_hand',
-    name: 'Forager Basket',
-    th: 'ตะกร้าเก็บของป่า (Forage +1)',
-    icon: '🧺',
-    cost: 10,
-    desc: 'กดเก็บของป่า (🌿) ได้สมุนไพรป่าเพิ่มเป็น 2 ชิ้นต่อสัปดาห์',
-  },
-  {
-    id: 'quick_hoe',
-    name: 'Golden Hoe',
-    th: 'จอบทองคำ (ปลูกพืชเร็วขึ้น)',
-    icon: '✨',
-    cost: 12,
-    desc: 'พืชที่ปลูกในแปลงใช้เวลาโตน้อยลง 1 สัปดาห์ (ขั้นต่ำ 1)',
-  },
-  {
-    id: 'artisan_seal',
-    name: 'Artisan Seal',
-    th: 'ตราช่างฝีมือ (+1 มูลค่าสินค้าแปรรูป)',
-    icon: '🏅',
-    cost: 14,
-    desc: 'สินค้าแปรรูปทุกชนิดมี Sell Value เพิ่มขึ้น +1 ถาวร',
-  },
-  {
-    id: 'winter_glass',
-    name: 'Frost Shield',
-    th: 'โดมกันหนาว (ปลูกในฤดูหนาวได้)',
-    icon: '❄️',
-    cost: 16,
-    desc: 'แปลงปลูกธรรมดาสามารถปลูกพืชทุกชนิดในฤดูหนาวได้',
-  },
-];
-
-export const STARTING_DECKS: readonly StartingDeckDefinition[] = [
-  {
-    id: 'classic',
-    name: 'Grandpa’s Farm',
-    th: 'เด็คไร่คุณปู่ (มาตรฐาน)',
-    icon: '🌱',
-    unlockedByDefault: true,
-    unlockHint: 'ปลดล็อกตั้งแต่เริ่มต้น',
-    stations: ['farm_plot', 'farm_plot'],
-    tools: ['hoe'],
-    deck: [],
-  },
-  {
-    id: 'miller',
-    name: 'Artisan Miller',
-    th: 'เด็คโรงสีแปรรูป',
-    icon: '⚙️',
-    unlockedByDefault: false,
-    unlockCost: 10,
-    unlockHint: 'ปลดล็อกด้วย 10 Legacy หรือ ป้าสมศรี ♥3',
-    stations: ['farm_plot', 'mill'],
-    tools: ['hoe', 'milling'],
-    deck: ['wheat_seed', 'wheat_seed', 'wheat_seed', 'strawberry_seed', 'wheat', 'wheat', 'strawberry'],
-  },
-  {
-    id: 'weaver',
-    name: 'Cozy Tailor',
-    th: 'เด็คช่างทอผ้า',
-    icon: '🧵',
-    unlockedByDefault: false,
-    unlockCost: 14,
-    unlockHint: 'ปลดล็อกด้วย 14 Legacy หรือ ช่างต้อม ♥4',
-    stations: ['farm_plot', 'loom'],
-    tools: ['hoe', 'weaving'],
-    deck: ['cotton_seed', 'cotton_seed', 'cotton_seed', 'turnip_seed', 'cotton', 'cotton'],
-  },
 ];

@@ -6,126 +6,8 @@
   >
     @if (store.state(); as state) {
       <!-- =================================================================== -->
-      <!-- PHASE: YEAR-END SETTLEMENT (Week 48 Debt Check)                     -->
-      <!-- =================================================================== -->
-      @if (store.phase() === 'settlement' && store.settlementReport(); as report) {
-        <div class="workbench-surface flex-1 overflow-y-auto p-4 sm:p-6 flex items-center justify-center font-ui">
-          <div class="npc-wood-panel w-full max-w-lg rounded-3xl p-5 sm:p-6 space-y-4 shadow-2xl border-2 border-[#a97648]">
-            <div class="text-center space-y-1">
-              <div class="text-5xl">{{ report.paidOff ? '🎉' : '🎩' }}</div>
-              <h1 class="text-lg font-extrabold text-[#fff6e5] m-0">
-                {{ report.paidOff ? 'ปลดหนี้คุณปู่สำเร็จ!' : 'จบปีที่ ' + store.year() + ' — คิดบัญชี' }}
-              </h1>
-              <p class="text-xs text-[#e5caa5] m-0">ครบ 48 สัปดาห์ (4 ฤดูกาล)</p>
-            </div>
-
-            <div class="npc-parchment rounded-2xl p-3.5 space-y-1.5 text-xs text-ink">
-              <div class="flex justify-between"><span>แปลงปลูก &amp; เครื่องจักร:</span><strong>{{ report.assets.stationsValue }}G</strong></div>
-              <div class="flex justify-between"><span>ทักษะ &amp; เครื่องมือ:</span><strong>{{ report.assets.toolsValue }}G</strong></div>
-              <div class="flex justify-between"><span>ผลผลิต &amp; สินค้า:</span><strong>{{ report.assets.goodsValue }}G</strong></div>
-              <div class="flex justify-between"><span>เหรียญทอง:</span><strong>{{ report.assets.goldValue }}G</strong></div>
-              <div class="border-t border-wood-rim/50 pt-1.5 flex justify-between text-sm font-extrabold">
-                <span>ทรัพย์สินรวม:</span>
-                <span [class.text-emerald-700]="report.paidOff" [class.text-rose-700]="!report.paidOff">
-                  {{ report.assets.total }}G / {{ report.debtTarget }}G
-                </span>
-              </div>
-              <div class="pt-1 text-center font-bold text-amber-800">
-                ✨ ได้รับแต้มมรดก: +{{ report.legacyEarned }} Legacy Points
-              </div>
-            </div>
-
-            <button
-              type="button"
-              class="w-full py-3 rounded-2xl bg-emerald-700 text-white text-sm font-extrabold cursor-pointer shadow-lg"
-              (click)="store.goToSanctuary()"
-            >
-              🏡 เข้าสู่ห้องมรดกคุณปู่ (Sanctuary)
-            </button>
-          </div>
-        </div>
-      }
-
-      <!-- =================================================================== -->
-      <!-- PHASE: LEGACY SANCTUARY (Permanent Upgrades & Starting Decks)       -->
-      <!-- =================================================================== -->
-      @else if (store.phase() === 'sanctuary') {
-        <div class="workbench-surface flex-1 overflow-y-auto p-4 sm:p-6 flex justify-center font-ui">
-          <div class="npc-wood-panel w-full max-w-2xl h-fit rounded-3xl p-4 sm:p-6 space-y-4 border-2 border-[#a97648]">
-            <div class="flex items-center justify-between gap-2">
-              <div>
-                <h1 class="text-base sm:text-lg font-extrabold text-[#fff6e5] m-0">🏡 ห้องมรดกคุณปู่ (Sanctuary)</h1>
-                <p class="text-xs text-[#e5caa5] m-0">ปลดล็อกทักษะถาวรและเลือกเด็คเริ่มต้นสำหรับปีที่ {{ store.year() + 1 }}</p>
-              </div>
-              <span class="px-3 py-1 rounded-full bg-black/40 border border-wood-gold text-xs font-extrabold text-wood-gold shrink-0">
-                ✨ {{ store.legacyPoints() }} Legacy
-              </span>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <!-- Permanent Meta Upgrades -->
-              <div class="space-y-2">
-                <div class="text-xs font-bold text-[#ffebb8]">🏅 อัปเกรดถาวร (Meta Upgrades)</div>
-                @for (upg of metaUpgrades; track upg.id) {
-                  @let owned = store.unlockedUpgrades().includes(upg.id);
-                  <div class="npc-parchment rounded-2xl p-2.5 flex items-center justify-between gap-2 text-xs text-ink">
-                    <div class="min-w-0">
-                      <div class="font-extrabold">{{ upg.icon }} {{ upg.th }}</div>
-                      <div class="text-[11px] text-ink-muted">{{ upg.desc }}</div>
-                    </div>
-                    <button
-                      type="button"
-                      class="px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 cursor-pointer disabled:opacity-45"
-                      [ngClass]="owned ? 'bg-emerald-700/20 text-emerald-900' : 'bg-amber-600 text-white'"
-                      [disabled]="owned || store.legacyPoints() < upg.cost"
-                      (click)="store.buyMetaUpgrade(upg.id)"
-                    >
-                      {{ owned ? '✅ มีแล้ว' : '✨ ' + upg.cost }}
-                    </button>
-                  </div>
-                }
-              </div>
-
-              <!-- Starting Decks -->
-              <div class="space-y-2">
-                <div class="text-xs font-bold text-[#ffebb8]">🃏 เด็คเริ่มต้น (Starting Decks)</div>
-                @for (deck of startingDecks; track deck.id) {
-                  @let unlocked = store.unlockedDecks().includes(deck.id);
-                  @let selected = store.selectedDeck() === deck.id;
-                  <div class="npc-parchment rounded-2xl p-2.5 flex items-center justify-between gap-2 text-xs text-ink">
-                    <div class="min-w-0">
-                      <div class="font-extrabold">{{ deck.icon }} {{ deck.th }}</div>
-                      <div class="text-[11px] text-ink-muted">{{ deck.unlockHint }}</div>
-                    </div>
-                    <button
-                      type="button"
-                      class="px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 cursor-pointer disabled:opacity-45"
-                      [ngClass]="selected ? 'bg-emerald-700 text-white' : unlocked ? 'bg-wood-mid text-white' : 'bg-amber-600 text-white'"
-                      [disabled]="!unlocked && store.legacyPoints() < (deck.unlockCost ?? 0)"
-                      (click)="store.selectOrUnlockDeck(deck.id)"
-                    >
-                      {{ selected ? '✓ เลือกอยู่' : unlocked ? 'เลือกใช้' : '✨ ' + deck.unlockCost }}
-                    </button>
-                  </div>
-                }
-              </div>
-            </div>
-
-            <button
-              type="button"
-              class="w-full py-3 rounded-2xl bg-emerald-700 text-white text-sm font-extrabold cursor-pointer shadow-lg"
-              (click)="store.startNextCycle()"
-            >
-              🌱 เริ่มปีที่ {{ store.year() + 1 }} กันเลย!
-            </button>
-          </div>
-        </div>
-      }
-
-      <!-- =================================================================== -->
       <!-- PHASE: PLAYING (Portrait Stack -> Landscape 44/56 -> Desktop 5/7)   -->
       <!-- =================================================================== -->
-      @else {
         <!-- LEFT / TOP PANE: Diorama Showcase + Overlaid HUD -->
         <div class="diorama-showcase relative flex flex-col justify-between shrink-0">
           <!-- HUD Overlay (pinned top on portrait, embedded top of showcase on landscape/desktop) -->
@@ -453,9 +335,82 @@
               </div>
             }
 
-            <!-- VILLAGE QUEST LOG (All Story Chains + Seasonal Short Quests) -->
+            <!-- VILLAGE QUEST LOG (Seasonal Mission + Story Chains + Short Quests + Legacy Upgrades) -->
             @if (activeDrawer() === 'quests') {
               <div class="space-y-3 text-xs text-ink">
+                <!-- ACTIVE SEASONAL MISSION -->
+                @if (store.seasonalMission(); as mission) {
+                  <div class="rounded-2xl p-3 bg-gradient-to-br from-amber-50 to-orange-50 border-2 border-amber-500/80 shadow-sm space-y-2">
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="min-w-0">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                          <span class="font-extrabold text-sm text-ink">{{ mission.icon }} {{ mission.title }}</span>
+                          @if (mission.storyOrder) {
+                            <span class="px-1.5 py-0.5 rounded-full bg-amber-700 text-white text-[10px] font-bold">
+                              เนื้อเรื่อง บทที่ {{ mission.storyOrder }}
+                            </span>
+                          } @else {
+                            <span class="px-1.5 py-0.5 rounded-full bg-wood-mid text-white text-[10px] font-bold">
+                              ภารกิจประจำ{{ store.season().th }}
+                            </span>
+                          }
+                        </div>
+                        <div class="text-[11px] text-ink-muted mt-0.5">{{ mission.desc }}</div>
+                      </div>
+                      <span class="text-xl shrink-0" [title]="getNpc(mission.npcId).name">
+                        {{ getNpc(mission.npcId).avatar }}
+                      </span>
+                    </div>
+
+                    @if (mission.status === 'completed') {
+                      <div class="rounded-xl px-2.5 py-2 bg-emerald-100/90 border border-emerald-400 text-emerald-900 font-bold text-[11px]">
+                        ✅ สำเร็จภารกิจฤดูนี้แล้ว! เตรียมทุนไว้รอภารกิจใหม่ในฤดูถัดไปได้เลย (อีก {{ store.weeksUntilNextSeason() }} สัปดาห์)
+                      </div>
+                    } @else {
+                      <div class="space-y-1">
+                        <div class="flex items-center justify-between text-[11px] font-bold">
+                          <span>ทรัพย์สินรวมของฟาร์ม</span>
+                          <span [class.text-emerald-700]="store.isSeasonalMissionReady()" [class.text-amber-900]="!store.isSeasonalMissionReady()">
+                            {{ store.assetBreakdown().total }}G / {{ mission.targetAssets }}G ({{ getSeasonalMissionProgressPct() }}%)
+                          </span>
+                        </div>
+                        <div class="w-full h-2.5 rounded-full bg-amber-950/15 overflow-hidden">
+                          <div
+                            class="h-full rounded-full transition-all duration-300"
+                            [ngClass]="store.isSeasonalMissionReady() ? 'bg-emerald-600' : 'bg-amber-600'"
+                            [style.width.%]="getSeasonalMissionProgressPct()"
+                          ></div>
+                        </div>
+                      </div>
+
+                      <div class="flex flex-wrap items-center justify-between gap-1 text-[11px]">
+                        <span class="text-emerald-800 font-semibold">
+                          🎁 รางวัล: 🪙 +{{ mission.baseGoldReward }}G · ❤️ +{{ mission.heartGain }} {{ getNpc(mission.npcId).name }}
+                        </span>
+                        @if (!mission.overdue) {
+                          <span class="px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-950 font-bold text-[10px]">
+                            ⚡ เสร็จทันฤดู (อีก {{ store.weeksUntilNextSeason() }}w): 🪙 +{{ mission.onTimeBonusGold }}G
+                          </span>
+                        } @else {
+                          <span class="text-[10px] text-ink-muted">
+                            🌿 ทำต่อจากฤดูก่อนได้เรื่อยๆ ไม่ถูกลงโทษ
+                          </span>
+                        }
+                      </div>
+
+                      @if (store.isSeasonalMissionReady()) {
+                        <button
+                          type="button"
+                          class="w-full py-2 rounded-xl bg-emerald-700 text-white text-xs font-extrabold cursor-pointer shadow"
+                          (click)="onClaimSeasonalMission()"
+                        >
+                          🎁 ส่งภารกิจ "{{ mission.title }}" รับรางวัลเลย!
+                        </button>
+                      }
+                    }
+                  </div>
+                }
+
                 <div class="space-y-2">
                   <div class="font-extrabold text-ink">📖 ภารกิจต่อเนื่องประจำหมู่บ้าน</div>
                   @for (chain of questChains; track chain.id) {
@@ -610,11 +565,13 @@
                   }
                 </div>
 
-                <!-- Farm Target Summary -->
+                <!-- Seasonal Mission Target Summary -->
                 <div class="rounded-xl p-2.5 bg-white/85 border border-wood-rim/60">
-                  <div class="font-bold">⚖️ เป้าหมายปลดหนี้คุณปู่ (สัปดาห์ที่ 48)</div>
+                  <div class="font-bold">
+                    {{ store.seasonalMission()?.icon || '🎯' }} ภารกิจประจำฤดู: {{ store.seasonalMission()?.title || 'พัฒนาฟาร์มคุณปู่' }}
+                  </div>
                   <div class="text-ink-muted mt-0.5">
-                    ทรัพย์สินปัจจุบัน: <strong>{{ store.assetBreakdown().total }}G</strong> / {{ store.debtTarget() }}G · ✨ {{ store.legacyPoints() }} Legacy
+                    ทรัพย์สินปัจจุบัน: <strong>{{ store.assetBreakdown().total }}G</strong> / {{ store.debtTarget() }}G
                   </div>
                 </div>
 
@@ -740,6 +697,42 @@
 
                   <div class="space-y-2.5">
                     <div class="font-bold text-[#ffebb8]">📜 ภารกิจจาก {{ npc.name }}</div>
+
+                    <!-- Active Seasonal Story/Prosperity Mission owned by this NPC -->
+                    @if (store.seasonalMission(); as sm) {
+                      @if (sm.npcId === npcId && sm.status === 'active') {
+                        <div class="npc-parchment rounded-2xl p-3 space-y-2 border-2 border-amber-500 text-ink">
+                          <div class="flex items-center justify-between gap-2">
+                            <span class="font-extrabold text-xs sm:text-sm">{{ sm.icon }} {{ sm.title }}</span>
+                            <span class="px-2 py-0.5 rounded-full bg-amber-700 text-white text-[10px] font-bold">
+                              {{ sm.storyOrder ? 'เนื้อเรื่อง บทที่ ' + sm.storyOrder : 'ภารกิจประจำฤดู' }}
+                            </span>
+                          </div>
+                          <div class="text-[11px] text-ink-muted">{{ sm.desc }}</div>
+                          <div class="flex items-center justify-between text-[11px] font-bold">
+                            <span>ทรัพย์สินรวมของฟาร์ม</span>
+                            <span [class.text-emerald-700]="store.isSeasonalMissionReady()" [class.text-amber-900]="!store.isSeasonalMissionReady()">
+                              {{ store.assetBreakdown().total }}G / {{ sm.targetAssets }}G
+                            </span>
+                          </div>
+                          <div class="text-[11px] text-emerald-800 font-semibold">
+                            🎁 🪙 +{{ sm.baseGoldReward }}G · ❤️ +{{ sm.heartGain }}
+                            @if (!sm.overdue) {
+                              <span> · ⚡ ทันฤดู: 🪙 +{{ sm.onTimeBonusGold }}G</span>
+                            }
+                          </div>
+                          <button
+                            type="button"
+                            class="w-full py-2 rounded-xl text-xs font-extrabold cursor-pointer disabled:opacity-45"
+                            [ngClass]="store.isSeasonalMissionReady() ? 'bg-emerald-700 text-white shadow' : 'bg-wood-mid/30 text-ink-muted'"
+                            [disabled]="!store.isSeasonalMissionReady()"
+                            (click)="onClaimSeasonalMission()"
+                          >
+                            {{ store.isSeasonalMissionReady() ? '🎁 ส่งภารกิจรับรางวัล!' : 'สะสมทรัพย์สินอีก ' + (sm.targetAssets - store.assetBreakdown().total) + 'G' }}
+                          </button>
+                        </div>
+                      }
+                    }
 
                     <!-- Active Story Chain Quest Steps (Unlocked by Friendship Hearts; Perks Earned on Completion) -->
                     @for (q of npcQuests.chainSteps; track q.chain.id) {
@@ -905,6 +898,5 @@
         (completeClick)="onCompleteTutorial()"
       />
     }
-  }
   </div>
 </div>

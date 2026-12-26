@@ -61,11 +61,11 @@ export class GameStateService {
 
   readonly year = computed(() => this._state()?.year ?? 1);
   readonly week = computed(() => this._state()?.week ?? 1);
-  readonly seasonId = computed(() => this._state()?.season ?? 'spring');
+  readonly seasonId = computed(() => this._state()?.season ?? 'summer');
   readonly season = computed(() => SEASON_MAP[this.seasonId()]);
   readonly activeScene = computed<SceneId>(() => this._state()?.activeScene ?? 'farm');
   readonly phase = computed(() => this._state()?.phase ?? 'playing');
-  readonly settlementReport = computed(() => this._state()?.settlementReport ?? null);
+  readonly seasonalMission = computed(() => this._state()?.seasonalMission ?? null);
 
   readonly weekInSeason = computed(
     () => ((this.week() - 1) % GAME_CONSTANTS.WEEKS_PER_SEASON) + 1,
@@ -103,15 +103,8 @@ export class GameStateService {
     () => this._state()?.flags.world.tutorialRewardClaimed ?? false,
   );
 
-  readonly legacyPoints = computed(() => this._state()?.flags.oneTimeQuests.legacyPoints ?? 0);
   readonly unlockedUpgrades = computed(
     () => this._state()?.flags.oneTimeQuests.unlockedUpgrades ?? [],
-  );
-  readonly unlockedDecks = computed(
-    () => this._state()?.flags.oneTimeQuests.unlockedDecks ?? ['classic'],
-  );
-  readonly selectedDeck = computed(
-    () => this._state()?.flags.oneTimeQuests.selectedDeck ?? 'classic',
   );
 
   readonly inventory = computed(() => this._state()?.inventory ?? []);
@@ -126,12 +119,14 @@ export class GameStateService {
   );
 
   readonly debtTarget = computed(() => {
-    const s = this._state();
-    if (!s) return GAME_CONSTANTS.BASE_DEBT_TARGET;
-    const discount = s.flags.oneTimeQuests.unlockedUpgrades.includes('debt_discount_10')
-      ? GAME_CONSTANTS.CREDITOR_FAVOR_DISCOUNT_AMOUNT
-      : 0;
-    return GAME_CONSTANTS.BASE_DEBT_TARGET - discount;
+    const m = this.seasonalMission();
+    if (m) return m.targetAssets;
+    return GAME_CONSTANTS.BASE_DEBT_TARGET;
+  });
+
+  readonly isSeasonalMissionReady = computed(() => {
+    const m = this.seasonalMission();
+    return Boolean(m && m.status === 'active' && this.assetBreakdown().total >= m.targetAssets);
   });
 
   readonly assetBreakdown = computed<AssetBreakdown>(() => {
@@ -300,31 +295,10 @@ export class GameStateService {
     this.commitState(next);
   }
 
-  async goToSanctuary(): Promise<void> {
+  async claimSeasonalMission(): Promise<void> {
     const current = this._state();
     if (!current) return;
-    const next = await this.engine.goToSanctuary(current);
-    this.commitState(next);
-  }
-
-  async buyMetaUpgrade(upgradeId: string): Promise<void> {
-    const current = this._state();
-    if (!current) return;
-    const next = await this.engine.buyMetaUpgrade(current, upgradeId);
-    this.commitState(next);
-  }
-
-  async selectOrUnlockDeck(deckId: string): Promise<void> {
-    const current = this._state();
-    if (!current) return;
-    const next = await this.engine.selectOrUnlockDeck(current, deckId);
-    this.commitState(next);
-  }
-
-  async startNextCycle(): Promise<void> {
-    const current = this._state();
-    if (!current) return;
-    const next = await this.engine.startNextCycle(current);
+    const next = await this.engine.claimSeasonalMission(current);
     this.commitState(next);
   }
 

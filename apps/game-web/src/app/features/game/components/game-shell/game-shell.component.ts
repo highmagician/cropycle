@@ -14,12 +14,10 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { GAME_ASSETS } from '../../../../core/constants/game-assets.constants';
 import {
   CARDS,
-  META_UPGRADES,
   NPCS,
   QUEST_CHAINS,
   QUEST_PERKS,
   RECIPES,
-  STARTING_DECKS,
 } from '../../../../core/constants/game-data.constants';
 import {
   InventoryStack,
@@ -71,8 +69,6 @@ export class GameShellComponent implements OnInit {
   readonly questChains = QUEST_CHAINS;
   readonly questPerks = QUEST_PERKS;
   readonly allRecipes = RECIPES;
-  readonly metaUpgrades = META_UPGRADES;
-  readonly startingDecks = STARTING_DECKS;
   readonly villagerIds: Array<Exclude<NpcId, 'grandpa'>> = ['somsri', 'tom', 'mint', 'kamphon'];
 
   readonly activeDrawer = signal<ActiveDrawer>('none');
@@ -236,6 +232,34 @@ export class GameShellComponent implements OnInit {
       title: `✅ ${sq.title} — สำเร็จ!`,
       body: npc.dialogues[Math.min(npc.dialogues.length - 1, hearts)] ?? '',
       footer: `${heartLine}\n🎁 ได้รับ: ${sq.reward.label}`,
+    });
+  }
+
+  getSeasonalMissionProgressPct(): number {
+    const m = this.store.seasonalMission();
+    if (!m || m.targetAssets <= 0) return 0;
+    return Math.min(100, Math.round((this.store.assetBreakdown().total / m.targetAssets) * 100));
+  }
+
+  async onClaimSeasonalMission(): Promise<void> {
+    const m = this.store.seasonalMission();
+    if (!m || m.status !== 'active' || !this.store.isSeasonalMissionReady()) return;
+
+    const onTime = !m.overdue;
+    const baseGold = m.baseGoldReward ?? 5;
+    const bonusText =
+      onTime && m.onTimeBonusGold > 0
+        ? ` + 🪙 ${m.onTimeBonusGold}G (โบนัสเสร็จทันฤดู!)`
+        : '';
+    const npc = NPCS[m.npcId];
+
+    await this.store.claimSeasonalMission();
+    this.closeDrawer();
+    this.storyModal.set({
+      npcId: m.npcId,
+      title: `${m.icon} ${m.title} — สำเร็จ!`,
+      body: m.doneText,
+      footer: `ความสนิท: ${npc.avatar} ${npc.name} +${m.heartGain}❤️\n🎁 ได้รับ: 🪙 +${baseGold}G${bonusText}`,
     });
   }
 

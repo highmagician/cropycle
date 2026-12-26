@@ -259,15 +259,13 @@ export class CloudSyncService {
     return {
       meta: {
         cycle: state.year,
-        legacyPoints: state.flags.oneTimeQuests.legacyPoints,
         victories: state.flags.oneTimeQuests.victories,
         bestAssetValue: state.flags.oneTimeQuests.bestAssetValue,
         npcHearts: state.flags.npcFavor,
         questProgress: state.flags.oneTimeQuests.questChainProgress,
         completedShortQuestIds: state.flags.oneTimeQuests.completedShortQuestIds,
+        completedSeasonalMissionIds: state.flags.oneTimeQuests.completedSeasonalMissionIds ?? [],
         unlockedUpgrades: state.flags.oneTimeQuests.unlockedUpgrades,
-        unlockedDecks: state.flags.oneTimeQuests.unlockedDecks,
-        selectedDeck: state.flags.oneTimeQuests.selectedDeck,
         tutorialDone: state.flags.world.tutorialDone,
         tutorialRewardClaimed: state.flags.world.tutorialRewardClaimed,
       },
@@ -282,11 +280,11 @@ export class CloudSyncService {
         marketStock: state.marketStock,
         villageVisitors: state.villageVisitors,
         shortQuests: state.shortQuests,
+        seasonalMission: state.seasonalMission ?? null,
         flags: state.flags,
         activeBroadcasts: state.activeBroadcasts,
         activeScene: state.activeScene,
         phase: state.phase,
-        settlementReport: state.settlementReport,
         updatedAt: state.updatedAt,
         version: state.version,
       },
@@ -407,25 +405,19 @@ export class CloudSyncService {
           completedShortQuestIds: Array.isArray(meta['completedShortQuestIds'])
             ? (meta['completedShortQuestIds'] as string[])
             : [],
+          completedSeasonalMissionIds: Array.isArray(meta['completedSeasonalMissionIds'])
+            ? (meta['completedSeasonalMissionIds'] as string[])
+            : [],
           unlockedUpgrades: Array.isArray(meta['unlockedUpgrades'])
             ? (meta['unlockedUpgrades'] as string[])
             : [],
-          unlockedDecks: Array.isArray(meta['unlockedDecks'])
-            ? (meta['unlockedDecks'] as string[])
-            : ['classic'],
-          selectedDeck: String(meta['selectedDeck'] ?? 'classic'),
-          legacyPoints: Number(meta['legacyPoints'] ?? 0),
           victories: Number(meta['victories'] ?? 0),
           bestAssetValue: Number(meta['bestAssetValue'] ?? 0),
         },
       },
       activeBroadcasts: [],
       activeScene: run['activeTab'] === 'village' ? 'village' : 'farm',
-      phase:
-        run['phase'] === 'settlement' || run['phase'] === 'sanctuary'
-          ? (run['phase'] as 'settlement' | 'sanctuary')
-          : 'playing',
-      settlementReport: null,
+      phase: 'playing',
       updatedAt: new Date(savedAt).toISOString(),
       version: GAME_CONSTANTS.SAVE_VERSION,
     };

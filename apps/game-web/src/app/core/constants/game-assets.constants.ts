@@ -91,7 +91,7 @@ export const GAME_ASSETS = {
 } as const;
 
 export function getSceneBackground(scene: SceneId, season: SeasonId): string {
-  return GAME_ASSETS.BACKGROUNDS[scene][season] ?? GAME_ASSETS.BACKGROUNDS.farm.spring;
+  return GAME_ASSETS.BACKGROUNDS[scene][season] ?? GAME_ASSETS.BACKGROUNDS.farm.summer;
 }
 
 export function getStationSprite(stationId: string): string {

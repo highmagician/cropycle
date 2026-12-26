@@ -28,10 +28,7 @@ export interface GameEngineApi {
     state: GameSaveState,
     npcId: Exclude<NpcId, 'grandpa'>,
   ): Promise<GameSaveState>;
-  goToSanctuary(state: GameSaveState): Promise<GameSaveState>;
-  buyMetaUpgrade(state: GameSaveState, upgradeId: string): Promise<GameSaveState>;
-  selectOrUnlockDeck(state: GameSaveState, deckId: string): Promise<GameSaveState>;
-  startNextCycle(state: GameSaveState): Promise<GameSaveState>;
+  claimSeasonalMission(state: GameSaveState): Promise<GameSaveState>;
   importSaveState(state: GameSaveState): Promise<GameSaveState>;
   skipTutorial(state: GameSaveState): Promise<GameSaveState>;
   completeTutorial(state: GameSaveState): Promise<GameSaveState>;
