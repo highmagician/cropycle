@@ -4,6 +4,7 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  NgZone,
   computed,
   effect,
   inject,
@@ -37,6 +38,7 @@ interface WalkRipple {
 })
 export class DioramaSceneComponent {
   private readonly destroyRef = inject(DestroyRef);
+  private readonly ngZone = inject(NgZone);
 
   readonly scene = input.required<SceneId>();
   readonly season = input.required<SeasonId>();
@@ -60,6 +62,7 @@ export class DioramaSceneComponent {
   readonly ripples = signal<WalkRipple[]>([]);
 
   private walkTimer: ReturnType<typeof setTimeout> | null = null;
+  private depthRafId: number | null = null;
   private pausedTargetEl: HTMLElement | null = null;
   private rippleSeq = 0;
 
@@ -67,8 +70,14 @@ export class DioramaSceneComponent {
   private readonly WALKABLE_GROUND_TOP_RATIO = 0.62;
 
   constructor() {
+    this.startDepthSortLoop();
+
     this.destroyRef.onDestroy(() => {
       this.cancelActiveWalk();
+      if (this.depthRafId !== null) {
+        cancelAnimationFrame(this.depthRafId);
+        this.depthRafId = null;
+      }
     });
 
     // Reset player walk animation cleanly when switching between farm and village
@@ -76,6 +85,33 @@ export class DioramaSceneComponent {
       this.scene();
       this.cancelActiveWalk();
       requestAnimationFrame(() => this.resetPlayerToDefaultGround());
+    });
+  }
+
+  /**
+   * Bird's-eye view depth sorting: avatars further down the stage (larger foot Y)
+   * are closer to the camera and always render in front of avatars higher up.
+   */
+  private startDepthSortLoop(): void {
+    this.ngZone.runOutsideAngular(() => {
+      const syncDepth = () => {
+        const stage = this.stageRef()?.nativeElement;
+        if (stage) {
+          const stageTop = stage.getBoundingClientRect().top;
+          const figurines = stage.querySelectorAll<HTMLElement>('.mini-figurine');
+          for (let i = 0; i < figurines.length; i++) {
+            const fig = figurines[i];
+            const anchor = fig.querySelector<HTMLElement>('.mini-doll') ?? fig;
+            const footY = anchor.getBoundingClientRect().bottom - stageTop;
+            const nextZ = String(Math.max(20, 100 + Math.round(footY)));
+            if (fig.style.zIndex !== nextZ) {
+              fig.style.zIndex = nextZ;
+            }
+          }
+        }
+        this.depthRafId = requestAnimationFrame(syncDepth);
+      };
+      this.depthRafId = requestAnimationFrame(syncDepth);
     });
   }
 
@@ -140,9 +176,13 @@ export class DioramaSceneComponent {
     const tgtRect = npcEl.getBoundingClientRect();
     const tgtLeft = tgtRect.left - stageRect.left;
     const tgtTop = tgtRect.top - stageRect.top;
-    const preferLeft = tgtLeft > 58 ? tgtLeft - 42 : tgtLeft + 42;
 
-    this.walkPlayerTo(preferLeft, tgtTop + 4, {
+    // For Auntie Somsri at the left stall, stand slightly in front & to the right of her stall
+    const preferLeft =
+      npcId === 'somsri' || tgtLeft < stageRect.width * 0.28 ? tgtLeft + 44 : tgtLeft - 42;
+    const preferTop = npcId === 'somsri' ? tgtTop + 26 : tgtTop + 4;
+
+    this.walkPlayerTo(preferLeft, preferTop, {
       badge: '💬',
       pauseTargetEl: npcEl,
       onArrive,
