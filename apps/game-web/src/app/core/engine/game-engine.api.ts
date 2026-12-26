@@ -35,6 +35,7 @@ export interface GameEngineApi {
     offer?: TradeOfferItem[],
   ): Promise<GameSaveState>;
   dismissSeasonIntro(state: GameSaveState): Promise<GameSaveState>;
+  deferSeasonEnd(state: GameSaveState): Promise<GameSaveState>;
   resolveSeasonEnd(
     state: GameSaveState,
     payload: SeasonEndResolvePayload,

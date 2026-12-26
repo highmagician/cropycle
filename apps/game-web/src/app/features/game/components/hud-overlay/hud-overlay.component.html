@@ -30,6 +30,8 @@
           @if (seasonalMission(); as m) {
             @if (m.status === 'completed') {
               ✅ สำเร็จฤดูนี้
+            } @else if (m.status === 'failed') {
+              ❌ จบภารกิจฤดูนี้
             } @else if (isMissionReady()) {
               🎁 {{ m.icon }} ส่งภารกิจ!
             } @else {

@@ -369,6 +369,10 @@
                       <div class="rounded-xl px-2.5 py-2 bg-emerald-100/90 border border-emerald-400 text-emerald-900 font-bold text-[11px]">
                         ✅ สำเร็จภารกิจฤดูนี้แล้ว! เตรียมทุนไว้รอภารกิจใหม่ในฤดูถัดไปได้เลย (อีก {{ store.weeksUntilNextSeason() }} สัปดาห์)
                       </div>
+                    } @else if (mission.status === 'failed') {
+                      <div class="rounded-xl px-2.5 py-2 bg-rose-100/90 border border-rose-300 text-rose-900 font-bold text-[11px]">
+                        ❌ ภารกิจฤดูนี้สิ้นสุดลงแล้ว — รอพบภารกิจใหม่ในฤดูถัดไป (กดจบสัปดาห์เพื่อขึ้นฤดูใหม่)
+                      </div>
                     } @else {
                       <div class="space-y-1">
                         <div class="flex items-center justify-between text-[11px] font-bold">
@@ -1001,7 +1005,7 @@
                   />
                   <div class="min-w-0">
                     <div class="text-[11px] font-bold text-[#ffd89b]">
-                      {{ store.season().icon }} สิ้นสุด{{ store.season().th }} (สัปดาห์ที่ {{ store.week() }})
+                      {{ store.season().icon }} สัปดาห์สุดท้ายของ{{ store.season().th }} (สัปดาห์ที่ {{ store.week() }})
                     </div>
                     <h3 class="font-extrabold text-sm sm:text-base text-[#fff6e5] leading-tight truncate m-0">
                       {{ endMission.icon }} {{ endMission.title }}
@@ -1108,10 +1112,18 @@
 
                 <button
                   type="button"
+                  class="w-full py-2 rounded-xl bg-amber-900/70 border border-[#d49a3a]/60 text-[#ffebb8] text-xs font-bold cursor-pointer"
+                  (click)="onDeferSeasonEnd()"
+                >
+                  ⏳ ขอเก็บเกี่ยว/เตรียมของก่อน (ส่งภายในสัปดาห์นี้)
+                </button>
+
+                <button
+                  type="button"
                   class="w-full py-2 rounded-xl bg-rose-900/80 border border-rose-400/50 text-[#ffe6e6] text-xs font-bold cursor-pointer"
                   (click)="onResolveSeasonEnd(false)"
                 >
-                  😔 ฤดูนี้ทำไม่สำเร็จ (จบภารกิจและเข้าสู่ฤดูถัดไป)
+                  😔 ฤดูนี้ทำไม่สำเร็จ (จบภารกิจประจำฤดูนี้)
                 </button>
               </div>
             </div>
