@@ -17,8 +17,15 @@
     </div>
   }
 
-  <!-- Layer 4: Interactive Miniature Chibi Stage (tap ground to walk!) -->
-  <div #miniStage class="mini-stage z-20 cursor-pointer" (click)="onStageClick($event)">
+  <!-- Layer 4: Interactive Miniature Chibi Stage (tap ground to walk, swipe left/right to switch scene) -->
+  <div
+    #miniStage
+    class="mini-stage z-20 cursor-pointer"
+    (pointerdown)="onStagePointerDown($event)"
+    (pointerup)="onStagePointerUp($event)"
+    (pointercancel)="onStagePointerCancel()"
+    (click)="onStageClick($event)"
+  >
     <!-- Walk destination ripples -->
     @for (ripple of ripples(); track ripple.id) {
       <div

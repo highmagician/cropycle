@@ -378,8 +378,59 @@ export class GameShellComponent implements OnInit {
     }
   }
 
+  private allowExitNavigation = false;
+
   ngOnInit(): void {
+    this.setupBackButtonInterception();
     void this.initAndSyncRoute();
+  }
+
+  private setupBackButtonInterception(): void {
+    if (typeof window === 'undefined' || !window.history?.pushState) return;
+
+    this.pushBackGuard();
+
+    const onPopState = () => {
+      if (this.allowExitNavigation) return;
+
+      const currentScene = this.store.activeScene();
+      if (currentScene !== 'farm') {
+        this.closeDrawer();
+        this.closeStoryModal();
+        void this.store.switchScene('farm');
+        void this.router.navigate(['/play/farm'], { replaceUrl: true }).finally(() => {
+          this.pushBackGuard();
+        });
+        return;
+      }
+
+      // Already on the farm scene: only close any open popup/drawer and keep the player in-game
+      if (this.storyModal()) {
+        this.closeStoryModal();
+      } else if (this.activeDrawer() !== 'none') {
+        this.closeDrawer();
+      }
+      this.pushBackGuard();
+    };
+
+    window.addEventListener('popstate', onPopState);
+    this.destroyRef.onDestroy(() => {
+      window.removeEventListener('popstate', onPopState);
+    });
+  }
+
+  private pushBackGuard(): void {
+    if (typeof window === 'undefined' || !window.history?.pushState) return;
+    const state = window.history.state as { cropycleGuard?: boolean } | null;
+    if (!state?.cropycleGuard) {
+      window.history.pushState({ ...state, cropycleGuard: true }, '', window.location.href);
+    }
+  }
+
+  private markBackGuardState(): void {
+    if (typeof window === 'undefined' || !window.history?.replaceState) return;
+    const state = window.history.state as Record<string, unknown> | null;
+    window.history.replaceState({ ...state, cropycleGuard: true }, '', window.location.href);
   }
 
   private async initAndSyncRoute(): Promise<void> {
@@ -392,17 +443,22 @@ export class GameShellComponent implements OnInit {
         if (sceneParam === 'farm' || sceneParam === 'village') {
           void this.store.switchScene(sceneParam);
         } else {
-          void this.router.navigate(['/play/farm'], { replaceUrl: true });
+          void this.router.navigate(['/play/farm'], { replaceUrl: true }).finally(() => {
+            this.markBackGuardState();
+          });
         }
       });
   }
 
   onSwitchScene(scene: SceneId): void {
     this.closeDrawer();
-    void this.router.navigate(['/play', scene]);
+    void this.router.navigate(['/play', scene], { replaceUrl: true }).finally(() => {
+      this.markBackGuardState();
+    });
   }
 
   onReturnHome(): void {
+    this.allowExitNavigation = true;
     this.closeDrawer();
     void this.router.navigate(['/']);
   }
@@ -605,6 +661,7 @@ export class GameShellComponent implements OnInit {
     this.missionOfferQty.set({});
     this.seasonIntroLineIdx.set(0);
     this.closeDrawer();
+    this.syncRouteToActiveScene();
 
     // Show follow-up multi-NPC dialogue based on outcome; closing it proceeds to the next season intro
     if (accepted) {
@@ -737,9 +794,19 @@ export class GameShellComponent implements OnInit {
     void this.store.forageWildHerb();
   }
 
-  onEndWeek(): void {
+  async onEndWeek(): Promise<void> {
     this.closeDrawer();
-    void this.store.endWeek();
+    await this.store.endWeek();
+    this.syncRouteToActiveScene();
+  }
+
+  private syncRouteToActiveScene(): void {
+    const activeScene = this.store.activeScene();
+    if (this.route.snapshot.paramMap.get('scene') !== activeScene) {
+      void this.router.navigate(['/play', activeScene], { replaceUrl: true }).finally(() => {
+        this.markBackGuardState();
+      });
+    }
   }
 
   onSkipTutorial(): void {
