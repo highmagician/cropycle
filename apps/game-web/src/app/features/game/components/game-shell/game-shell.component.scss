@@ -1,0 +1,256 @@
+.shell-viewport {
+  padding: 0;
+}
+
+.game-shell {
+  width: 100%;
+  max-width: 480px;
+  height: 100dvh;
+  background: #a67c4e;
+  border-left: 1px solid rgba(157, 108, 64, 0.45);
+  border-right: 1px solid rgba(157, 108, 64, 0.45);
+
+  &.theme-spring {
+    --workbench-top: #c89d6c;
+    --workbench-bottom: #986c40;
+  }
+
+  &.theme-summer {
+    --workbench-top: #cfa167;
+    --workbench-bottom: #9c6a38;
+  }
+
+  &.theme-autumn {
+    --workbench-top: #be8655;
+    --workbench-bottom: #89552d;
+  }
+
+  &.theme-winter {
+    --workbench-top: #9d948b;
+    --workbench-bottom: #6e6761;
+  }
+}
+
+/* Portrait Stacked Mode (Mobile & Portrait Tablet) */
+@media (min-width: 640px) and (max-width: 1023px) and (orientation: portrait) {
+  .game-shell {
+    max-width: 680px;
+  }
+}
+
+@media (max-width: 1023px) {
+  .diorama-stage.diorama-playing {
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .diorama-playing .diorama-showcase {
+    flex: 0 0 52dvh;
+    height: 52dvh;
+    min-height: 320px;
+    overflow: hidden;
+  }
+
+  .diorama-playing .wood-workbench {
+    flex: 1 0 auto;
+    min-height: 48dvh;
+    overflow: visible;
+    padding-bottom: calc(74px + env(safe-area-inset-bottom));
+  }
+
+  .diorama-playing .workbench-scroll {
+    flex: 0 0 auto;
+    overflow: visible;
+  }
+
+  .diorama-playing .dock-slot {
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 480px;
+    z-index: 40;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 1023px) and (orientation: portrait) {
+  .diorama-playing .dock-slot {
+    max-width: 680px;
+  }
+}
+
+/* Mobile Landscape (wide & short screens): 2-pane 100dvh layout, zero whole-page scroll */
+@media (orientation: landscape) and (max-height: 580px) {
+  .game-shell.diorama-playing {
+    width: 100%;
+    max-width: 100% !important;
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden !important;
+    display: grid !important;
+    grid-template-columns: 44% 56%;
+    background: #3a2314;
+    border: none;
+  }
+
+  .game-shell:not(.diorama-playing) {
+    max-width: 100%;
+    height: 100dvh;
+  }
+
+  .diorama-playing .diorama-showcase {
+    flex: initial;
+    height: 100dvh;
+    min-height: 0;
+    border-right: 2.5px solid #9d6c40;
+  }
+
+  .diorama-playing .wood-workbench {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+    padding-bottom: 0;
+  }
+
+  .diorama-playing .workbench-tabs {
+    display: flex !important;
+    padding: 6px 10px 2px !important;
+  }
+
+  .diorama-playing .workbench-scroll {
+    flex: 1 1 0%;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .diorama-playing .dock-slot {
+    position: relative !important;
+    bottom: auto !important;
+    left: auto !important;
+    transform: none !important;
+    max-width: none !important;
+  }
+}
+
+/* Desktop Studio (>= 1024px & height >= 581px): Full-Viewport 2-Pane Studio */
+@media (min-width: 1024px) and (min-height: 581px) {
+  .shell-viewport {
+    padding: 0;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .game-shell {
+    max-width: none;
+    width: 100%;
+    height: 100dvh;
+    max-height: none;
+    border-radius: 0;
+    border: none;
+    background: #3a2314;
+    overflow: hidden;
+  }
+
+  .game-shell.diorama-playing {
+    display: grid;
+    grid-template-columns: 5fr 7fr;
+  }
+
+  .diorama-playing .diorama-showcase {
+    height: 100%;
+    min-height: 0;
+    border-right: 3px solid #9d6c40;
+  }
+
+  .diorama-playing .wood-workbench {
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .diorama-playing .workbench-scroll {
+    flex: 1 1 0%;
+    min-height: 0;
+    overflow-y: auto;
+  }
+}
+
+.workbench-surface {
+  background:
+    repeating-linear-gradient(
+      135deg,
+      rgba(255, 232, 195, 0.05) 0px,
+      rgba(255, 232, 195, 0.05) 18px,
+      rgba(40, 22, 8, 0.06) 18px,
+      rgba(40, 22, 8, 0.06) 36px
+    ),
+    linear-gradient(180deg, var(--workbench-top, #c69a6b) 0%, var(--workbench-bottom, #93673e) 100%);
+}
+
+.tab-btn-active {
+  background: linear-gradient(180deg, #e5a840 0%, #b5741d 100%);
+  border: 2px solid #f9da8b;
+  color: #fffdf5;
+  text-shadow: 0 1px 2px rgba(70, 35, 5, 0.8);
+}
+
+.tab-btn-idle {
+  background: linear-gradient(180deg, #6e4527 0%, #4e2f19 100%);
+  border: 2px solid #9d6c40;
+  color: #fff6e5;
+  opacity: 0.85;
+
+  &:hover {
+    opacity: 1;
+  }
+}
+
+.village-stall-card,
+.villager-card {
+  background: linear-gradient(180deg, #fdf7ea 0%, #f1e3c6 100%);
+  border: 2px solid #b58250;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 4px 10px rgba(32, 18, 8, 0.35);
+  transition: transform 0.14s ease;
+
+  &:active {
+    transform: scale(0.98);
+  }
+}
+
+.drawer-sheet {
+  background: linear-gradient(180deg, #fdf7ea 0%, #efe2c4 100%);
+  border: 2.5px solid #9d6c40;
+  box-shadow: 0 14px 36px rgba(18, 9, 2, 0.65);
+}
+
+.npc-speech-box {
+  background: rgba(251, 244, 228, 0.95);
+  border: 2px solid #b98552;
+}
+
+.npc-wood-panel {
+  background: linear-gradient(180deg, #754a2b 0%, #52321b 100%);
+  border-top: 2.5px solid #a97648;
+  box-shadow: inset 0 1.5px 0 rgba(255, 235, 200, 0.32);
+  color: #fff6e5;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.npc-close-pill {
+  background: linear-gradient(180deg, #6e4527 0%, #4e2f19 100%);
+  border: 1.5px solid #9d6c40;
+  color: #fff6e5;
+  text-shadow: 0 1px 2px rgba(25, 12, 4, 0.8);
+}
+
+.npc-parchment {
+  background: linear-gradient(180deg, #fdf7ea 0%, #f1e3c6 100%);
+  border: 2px solid #c6a172;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 3px 8px rgba(32, 18, 8, 0.3);
+}

@@ -1,0 +1,101 @@
+.ground-station {
+  transition: transform 0.16s ease, filter 0.16s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+  }
+
+  &:active {
+    transform: translateY(1px) scale(0.98);
+  }
+}
+
+.ground-station-ready .ground-station-img {
+  filter:
+    drop-shadow(0 0 11px rgba(245, 201, 105, 0.92))
+    drop-shadow(0 6px 8px rgba(32, 16, 4, 0.45));
+}
+
+.ground-station-img {
+  width: 100%;
+  max-width: 184px;
+  height: auto;
+  max-height: 126px;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+  -webkit-user-drag: none;
+  filter: drop-shadow(0 6px 8px rgba(32, 16, 4, 0.42));
+}
+
+.ground-crops {
+  inset: 24% 14% 12% 14%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  place-items: center;
+  gap: 2px;
+}
+
+.ground-plaque {
+  margin-top: -10px;
+  position: relative;
+  z-index: 5;
+  background: linear-gradient(180deg, #fbf3e2 0%, #ebd8b7 100%);
+  border: 1.5px solid #8f6237;
+  border-bottom-width: 2.5px;
+  border-bottom-color: #6b4523;
+  border-image-source: url('/assets/ui/frame-parchment-9slice.png');
+  border-image-slice: 10 fill;
+  border-image-width: 8px;
+  border-image-repeat: stretch;
+  color: #3a2212;
+  box-shadow: 0 3px 7px rgba(28, 14, 4, 0.42);
+  border-radius: 10px;
+  padding: 4px 10px;
+  max-width: 96%;
+}
+
+.station-output-badge {
+  background: rgba(253, 246, 231, 0.95);
+  border: 1.5px solid #8f6237;
+  color: #3a2212;
+  box-shadow: 0 2px 6px rgba(24, 12, 4, 0.35);
+}
+
+.timer-pill {
+  background: linear-gradient(180deg, #6e4527 0%, #4e2f19 100%);
+  border: 1.5px solid #f5c969;
+  color: #fff6e5;
+  text-shadow: 0 1px 2px rgba(20, 10, 4, 0.85);
+  box-shadow: 0 2px 6px rgba(20, 10, 4, 0.45);
+}
+
+.lock-pill {
+  background: rgba(20, 11, 4, 0.72);
+  color: #ffebb8;
+  border: 1px solid rgba(200, 152, 98, 0.65);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+
+@keyframes readyBounce {
+  0%, 100% {
+    transform: translateY(0);
+    box-shadow: 0 0 0 0 rgba(245, 201, 105, 0.65);
+  }
+  50% {
+    transform: translateY(-2px);
+    box-shadow: 0 0 0 7px rgba(245, 201, 105, 0);
+  }
+}
+
+.harvest-btn {
+  background: linear-gradient(180deg, #e5a840 0%, #b5741d 100%);
+  border: 1.5px solid #f9da8b;
+  color: #fffdf5;
+  text-shadow: 0 1px 2px rgba(70, 35, 5, 0.85);
+  animation: readyBounce 1.7s infinite;
+
+  &:active {
+    transform: scale(0.94);
+  }
+}

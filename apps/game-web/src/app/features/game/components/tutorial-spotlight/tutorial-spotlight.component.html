@@ -1,0 +1,311 @@
+@if (active()) {
+  @let step = currentStep();
+
+  <!-- Full-Screen Dark Backdrop Mask (blocks real buttons underneath) -->
+  <div class="tut-full-mask" aria-modal="true" role="dialog">
+    <!-- =================================================================== -->
+    <!-- MODE A: Exact-Position, Exact-Look Simulated UI Element             -->
+    <!-- =================================================================== -->
+    @if (step.mode === 'anchored' && anchorBox(); as box) {
+      <div
+        class="tut-anchored-wrap tut-spotlight-ring"
+        [style.top.px]="box.top - 4"
+        [style.left.px]="box.left - 4"
+        [style.width.px]="box.width + 8"
+        [style.height.px]="box.height + 8"
+      >
+        <!-- Step 1: Exact BottomActionBar Forage Button -->
+        @if (step.id === 'forage') {
+          <button
+            type="button"
+            class="dock-btn dock-btn-wood w-full h-full rounded-xl text-xs font-bold flex items-center justify-center cursor-pointer font-ui"
+            (click)="onSimulatedAction()"
+          >
+            <span aria-hidden="true">🌿</span>
+          </button>
+        }
+
+        <!-- Step 2: Exact HudOverlay Village Scene Switcher -->
+        @if (step.id === 'go_village') {
+          <button
+            type="button"
+            class="wood-panel wood-panel-gold w-full h-full rounded-2xl p-1.5 text-center flex flex-col items-center justify-center cursor-pointer font-ui"
+            (click)="onSimulatedAction()"
+          >
+            <div class="text-[11px] font-bold text-[#ffebb8] truncate">หมู่บ้าน</div>
+            <div class="text-2xl leading-tight my-0.5">🏘️</div>
+            <div class="text-[11px] font-semibold text-[#f5d59c]">◀ เปลี่ยนฉาก</div>
+          </button>
+        }
+
+        <!-- Step 3a: Exact Village Barter Stall Card -->
+        @if (step.id === 'open_shop') {
+          <button
+            type="button"
+            class="village-stall-card w-full h-full rounded-2xl p-3 flex items-center justify-between gap-3 text-left cursor-pointer font-ui"
+            (click)="onSimulatedAction()"
+          >
+            <div class="min-w-0">
+              <div class="text-sm font-extrabold text-ink truncate">🏪 ร้านแลกเปลี่ยนป้าสมศรี</div>
+              <div class="text-xs text-ink-muted truncate">
+                สินค้าประจำฤดู · วางของแลกเมล็ดพันธุ์
+              </div>
+            </div>
+            <span class="px-3 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-bold shrink-0">
+              เข้าร้าน
+            </span>
+          </button>
+        }
+
+        <!-- Step 4a: Exact FarmingGrid Empty Farm Plot -->
+        @if (step.id === 'open_plot') {
+          <button
+            type="button"
+            class="ground-station w-full h-full flex flex-col items-center justify-end cursor-pointer select-none font-ui"
+            (click)="onSimulatedAction()"
+          >
+            <div class="relative w-full flex items-end justify-center min-h-[112px]">
+              <img [src]="plotSprite" alt="แปลงปลูก" class="ground-station-img" />
+            </div>
+            <div class="ground-plaque text-center">
+              <div class="text-xs font-extrabold leading-tight truncate">แปลงปลูก</div>
+              <div class="text-[11px] font-semibold text-ink-muted leading-tight truncate">แตะเพื่อลงเมล็ด</div>
+            </div>
+          </button>
+        }
+
+        <!-- Step 5: Exact BottomActionBar End Week Button -->
+        @if (step.id === 'end_week') {
+          <button
+            type="button"
+            class="dock-btn dock-btn-green w-full h-full rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center cursor-pointer font-ui"
+            (click)="onSimulatedAction()"
+          >
+            ⏭️ จบสัปดาห์
+          </button>
+        }
+
+        <!-- Step 6: Exact FarmingGrid Ready Wheat Plot + Harvest Button -->
+        @if (step.id === 'harvest') {
+          <div
+            class="ground-station ground-station-ready w-full h-full flex flex-col items-center justify-end cursor-pointer select-none font-ui"
+            (click)="onSimulatedAction()"
+          >
+            <div class="relative w-full flex items-end justify-center min-h-[112px]">
+              <img [src]="plotSprite" alt="แปลงปลูก" class="ground-station-img" />
+              <div class="ground-crops absolute pointer-events-none">
+                @for (slot of cropPreviewSlots; track slot) {
+                  <span class="text-xl leading-none drop-shadow-[0_3px_3px_rgba(24,12,4,0.7)]">🌾</span>
+                }
+              </div>
+            </div>
+            <div class="ground-plaque flex items-center justify-center gap-1.5">
+              <span class="text-xs font-extrabold truncate">ข้าวสาลี ×2</span>
+              <button
+                type="button"
+                class="harvest-btn px-2 py-0.5 rounded-full text-xs font-bold shrink-0 cursor-pointer"
+                (click)="$event.stopPropagation(); onSimulatedAction()"
+              >
+                🧺 เก็บ!
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- Bouncing Pointer -->
+      <div
+        class="tut-pointer"
+        [style.left.px]="box.pointerLeft"
+        [style.top.px]="box.pointerTop"
+      >
+        {{ box.pointerEmoji }}
+      </div>
+
+      <!-- Anchored NPC Story Card -->
+      <div
+        class="tut-story-card wood-panel wood-panel-gold rounded-3xl p-3 space-y-2.5 shadow-2xl"
+        [style.top]="box.cardTop"
+        [style.bottom]="box.cardBottom"
+      >
+        <ng-container *ngTemplateOutlet="storyCardBody; context: { $implicit: step }" />
+      </div>
+    }
+
+    <!-- =================================================================== -->
+    <!-- MODE B: Exact Bottom-Anchored Simulated Drawer (Barter / Seed Pick) -->
+    <!-- =================================================================== -->
+    @if (step.mode === 'drawer') {
+      <div class="fixed inset-0 z-[68] flex flex-col items-center justify-end gap-3 p-2 pb-3 pointer-events-none">
+        <!-- NPC Story Card positioned directly above the bottom drawer -->
+        <div class="wood-panel wood-panel-gold rounded-3xl p-3 space-y-2.5 shadow-2xl w-full max-w-[440px] pointer-events-auto tut-card-anim">
+          <ng-container *ngTemplateOutlet="storyCardBody; context: { $implicit: step }" />
+        </div>
+
+        <!-- Exact Bottom Drawer Sheet matching GameShellComponent .drawer-sheet -->
+        <div class="drawer-sheet font-ui w-full max-w-[460px] rounded-3xl p-4 space-y-3 pointer-events-auto">
+          @if (step.id === 'offer_herb' || step.id === 'pick_wheat' || step.id === 'confirm_barter') {
+            @let simOffer = step.id === 'offer_herb' ? 0 : 1;
+            @let simCart = step.id === 'confirm_barter' ? 1 : 0;
+
+            <div class="flex items-center justify-between border-b border-wood-rim/40 pb-2">
+              <h2 class="text-sm font-extrabold text-ink m-0">🏪 ร้านแลกเปลี่ยนหมู่บ้าน (Barter Shop)</h2>
+              <span class="px-2.5 py-1 rounded-lg bg-wood-mid/60 text-white text-xs font-bold">จำลอง</span>
+            </div>
+
+            <!-- Barter Summary Bar -->
+            <div class="rounded-2xl p-2.5 bg-[#52321b] text-[#fff6e5] flex items-center justify-between gap-2 text-xs font-bold">
+              <div>
+                <span>วางแลก: <strong class="text-wood-gold">{{ simOffer }}G</strong></span>
+                <span class="mx-1.5 opacity-60">|</span>
+                <span>ตะกร้า: <strong class="text-[#9ee6a8]">{{ simCart }}G</strong></span>
+              </div>
+              <button
+                type="button"
+                class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold cursor-pointer shrink-0"
+                [class.tut-spotlight-static]="step.id === 'confirm_barter'"
+                [class.opacity-40]="step.id !== 'confirm_barter'"
+                [disabled]="step.id !== 'confirm_barter'"
+                (click)="onSimulatedAction()"
+              >
+                🤝 แลกเปลี่ยน
+              </button>
+            </div>
+
+            <!-- Section 1: Player's Tradeable Cards -->
+            <div class="space-y-1.5">
+              <div class="text-xs font-extrabold text-ink">1. ของในกระเป๋าที่วางแลกได้</div>
+              <div class="rounded-xl p-2 bg-white/85 border border-wood-rim/60 flex items-center justify-between gap-2 text-xs">
+                <div class="min-w-0">
+                  <div class="font-bold text-ink truncate">🌿 สมุนไพรป่า (มี 1)</div>
+                  <div class="text-[11px] text-emerald-700 font-semibold">มูลค่าขาย 1G / ใบ</div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" class="w-7 h-7 rounded-lg bg-wood-mid/20 text-ink font-extrabold opacity-35" disabled>-</button>
+                  <span class="w-5 text-center font-extrabold tabular-nums">{{ simOffer }}</span>
+                  <button
+                    type="button"
+                    class="w-7 h-7 rounded-lg bg-amber-600 text-white font-extrabold cursor-pointer"
+                    [class.tut-spotlight-static]="step.id === 'offer_herb'"
+                    [class.opacity-35]="step.id !== 'offer_herb'"
+                    [disabled]="step.id !== 'offer_herb'"
+                    (click)="onSimulatedAction()"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Section 2: Market Stock -->
+            <div class="space-y-1.5">
+              <div class="text-xs font-extrabold text-ink">2. สินค้าในร้านป้าสมศรี</div>
+              <div class="rounded-xl p-2 bg-white/85 border border-wood-rim/60 flex items-center justify-between gap-2 text-xs">
+                <div class="min-w-0">
+                  <div class="font-bold text-ink truncate">🌾 เมล็ดข้าวสาลี</div>
+                  <div class="text-[11px] text-ink-muted">เมล็ด · ราคาแลก 1G</div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" class="w-7 h-7 rounded-lg bg-wood-mid/20 text-ink font-extrabold opacity-35" disabled>-</button>
+                  <span class="w-5 text-center font-extrabold tabular-nums">{{ simCart }}</span>
+                  <button
+                    type="button"
+                    class="w-7 h-7 rounded-lg bg-emerald-700 text-white font-extrabold cursor-pointer"
+                    [class.tut-spotlight-static]="step.id === 'pick_wheat'"
+                    [class.opacity-35]="step.id !== 'pick_wheat'"
+                    [disabled]="step.id !== 'pick_wheat'"
+                    (click)="onSimulatedAction()"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+            </div>
+          }
+
+          @if (step.id === 'plant_wheat') {
+            <div class="flex items-center justify-between border-b border-wood-rim/40 pb-2">
+              <h2 class="text-sm font-extrabold text-ink m-0">🌱 เลือกเมล็ดหรือสูตรผลิต</h2>
+              <span class="px-2.5 py-1 rounded-lg bg-wood-mid/60 text-white text-xs font-bold">จำลอง</span>
+            </div>
+            <button
+              type="button"
+              class="tut-spotlight-static w-full rounded-xl p-2.5 bg-white/85 border border-wood-rim/60 flex items-center justify-between text-left cursor-pointer hover:bg-amber-50"
+              (click)="onSimulatedAction()"
+            >
+              <span class="text-xs font-bold text-ink">🌾 เมล็ดข้าวสาลี (×1)</span>
+              <span class="text-xs font-bold text-emerald-700">ลงปลูก ▶</span>
+            </button>
+          }
+        </div>
+      </div>
+    }
+
+    <!-- =================================================================== -->
+    <!-- MODE C: Completion Celebration Card                                 -->
+    <!-- =================================================================== -->
+    @if (step.mode === 'done') {
+      <div class="fixed inset-0 z-[68] flex flex-col items-center justify-center gap-4 px-3 py-4">
+        <div class="wood-panel wood-panel-gold rounded-3xl p-3 space-y-2.5 shadow-2xl w-full max-w-[410px] tut-card-anim">
+          <ng-container *ngTemplateOutlet="storyCardBody; context: { $implicit: step }" />
+        </div>
+        <button
+          type="button"
+          class="dock-btn dock-btn-green w-full max-w-[410px] py-3 rounded-2xl text-sm font-extrabold cursor-pointer font-ui shadow-xl"
+          (click)="onFinishTutorial()"
+        >
+          🌾 เริ่มดูแลฟาร์มของจริงกันเลย!
+        </button>
+      </div>
+    }
+  </div>
+
+  <!-- Reusable NPC Story Card Header + Mali Dialogue Body -->
+  <ng-template #storyCardBody let-step>
+    <div class="flex items-center justify-between gap-2 font-ui">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-12 h-12 rounded-2xl border-2 border-[#f5c969] overflow-hidden parchment-card shrink-0 shadow-md">
+          <img
+            [src]="getPortrait(step.npcId)"
+            [alt]="step.npcName"
+            class="w-full h-full object-cover object-top"
+          />
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="font-bold text-sm text-[#fff3dc] truncate">{{ step.npcName }}</span>
+            <span class="px-2 py-0.5 rounded-full bg-black/35 border border-[#f5c969]/50 text-[11px] font-mono font-bold text-[#f7d98b] shrink-0">
+              {{ step.stepNum }}/{{ step.totalSteps }}
+            </span>
+            <span class="px-1.5 py-0.5 rounded-md bg-amber-300/20 border border-amber-300/40 text-[10px] font-bold text-[#ffe49e]">
+              โหมดฝึกสอน
+            </span>
+          </div>
+          <div class="text-[11px] text-[#f5d59c] font-semibold truncate">
+            ✨ {{ step.hint }}
+          </div>
+        </div>
+      </div>
+
+      @if (step.id !== 'done') {
+        <button
+          type="button"
+          class="px-2.5 py-1 rounded-xl bg-black/40 border border-[#a97648]/70 text-[#f3dec0] text-xs font-bold cursor-pointer hover:bg-black/60 shrink-0"
+          (click)="skipClick.emit()"
+        >
+          ข้าม
+        </button>
+      }
+    </div>
+
+    <div class="parchment-card font-dialogue rounded-2xl px-3 py-2.5 text-xs sm:text-sm leading-relaxed text-[#382213] font-semibold">
+      @for (part of step.storyParts; track $index) {
+        @if (part.highlight) {
+          <span class="text-[#7c2d12] font-extrabold">{{ part.text }}</span>
+        } @else {
+          <span>{{ part.text }}</span>
+        }
+      }
+    </div>
+  </ng-template>
+}

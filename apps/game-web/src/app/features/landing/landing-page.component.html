@@ -1,0 +1,111 @@
+<div class="landing-viewport w-full min-h-[100dvh] flex items-center justify-center">
+<div class="landing-shell font-ui w-full max-w-[480px] md:max-w-none min-h-[100dvh] flex flex-col md:grid md:grid-cols-12 relative overflow-hidden shadow-2xl">
+  <!-- Top / Left Illustrated Cropycle Title Banner -->
+  <header class="hero-banner relative w-full aspect-[16/9] md:aspect-auto md:h-auto md:col-span-6 lg:col-span-7 overflow-hidden bg-[#3a2212]">
+    <h1 class="sr-only">Cropycle — A Cozy Village Cycle</h1>
+    <img
+      [src]="heroBanner"
+      alt="Cropycle — A Cozy Village Cycle"
+      class="w-full h-full object-cover object-center block select-none"
+      draggable="false"
+    />
+  </header>
+
+  <!-- Main Content: Grandpa Welcome + Google Sign-In + Play as Guest -->
+  <main class="landing-body flex-1 md:col-span-6 lg:col-span-5 px-4 md:px-10 py-4 md:py-8 flex flex-col justify-between gap-4">
+    <div class="space-y-4">
+      <!-- Grandpa Dialogue Bubble (Mali font-dialogue) -->
+      <div class="parchment-card rounded-2xl p-3 flex items-start gap-2.5">
+        <img
+          [src]="grandpaPortrait"
+          alt="คุณปู่"
+          class="w-10 h-10 rounded-full object-cover object-top border-2 border-wood-rim shrink-0 shadow-sm"
+        />
+        <div class="min-w-0">
+          <div class="text-[11px] font-bold text-ink-muted mb-0.5">คุณปู่</div>
+          <p class="font-dialogue text-xs sm:text-sm font-semibold text-ink leading-snug m-0">
+            “ยินดีต้อนรับกลับบ้านนะหลาน! เข้ามาดูแลแปลงผักกับหมู่บ้านของเราด้วยกันเถอะ”
+          </p>
+        </div>
+      </div>
+
+      <!-- Account & Cloud Sync Card -->
+      <section class="wood-card rounded-3xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-extrabold text-[#fff6e5] m-0">☁️ บัญชีฟาร์ม &amp; Cloud Sync</h2>
+          <span class="text-[11px] font-semibold text-wood-gold">Firestore Sync</span>
+        </div>
+
+        @if (store.cloudSync.user(); as user) {
+          <div class="parchment-card rounded-2xl p-3 flex items-center gap-2.5">
+            @if (user.photoURL) {
+              <img [src]="user.photoURL" [alt]="user.displayName || 'User'" class="w-10 h-10 rounded-full border-2 border-wood-rim shrink-0" />
+            }
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-extrabold text-ink truncate">{{ user.displayName || 'ผู้เล่น Cropycle' }}</div>
+              <div class="text-[11px] text-ink-muted truncate">{{ user.email }}</div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            class="btn-green w-full py-3 rounded-xl text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer"
+            (click)="onContinueSignedIn()"
+          >
+            <span>🌾</span>
+            <span>เข้าฟาร์มต่อ (ซิงก์คลาวด์แล้ว)</span>
+          </button>
+        } @else {
+          <p class="text-xs text-[#f5d59c] leading-relaxed m-0">
+            เข้าสู่ระบบด้วยบัญชี Google เพื่อซิงก์ความคืบหน้าฟาร์มข้ามมือถือและคอมพิวเตอร์อัตโนมัติผ่าน Firestore
+          </p>
+
+          @if (store.cloudSync.errorMessage(); as err) {
+            <div
+              role="alert"
+              class="rounded-xl px-3 py-2 text-xs font-semibold bg-rose-100 text-rose-900 border border-rose-400"
+            >
+              {{ err }}
+            </div>
+          }
+
+          <button
+            type="button"
+            class="btn-amber w-full py-3 rounded-xl text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+            [disabled]="isSigningIn()"
+            (click)="onGoogleSignIn()"
+          >
+            <span>🔐</span>
+            <span>{{ isSigningIn() ? 'กำลังเข้าสู่ระบบ...' : 'เข้าสู่ระบบด้วย Google' }}</span>
+          </button>
+
+          <!-- Divider -->
+          <div class="flex items-center gap-2 py-0.5">
+            <div class="h-px flex-1 bg-[#b98552]/50"></div>
+            <span class="text-[11px] font-semibold text-[#e5caa5]">หรือ</span>
+            <div class="h-px flex-1 bg-[#b98552]/50"></div>
+          </div>
+
+          <!-- Primary Guest CTA -->
+          <button
+            type="button"
+            class="btn-green w-full py-3 rounded-xl text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer"
+            (click)="onPlayAsGuest()"
+          >
+            <span>🌱</span>
+            <span>เข้าเล่นแบบผู้เยี่ยมชม (Play as Guest)</span>
+          </button>
+          <p class="text-[11px] text-center text-[#e5caa5] m-0">
+            บันทึกความคืบหน้าลงเครื่องอัตโนมัติ และเชื่อมต่อ Google ทีหลังได้ตลอดเวลา
+          </p>
+        }
+      </section>
+    </div>
+
+    <!-- Footer -->
+    <footer class="text-center text-[11px] font-semibold text-[#3f2512]/80 pb-2">
+      Cropycle · 4 Seasons · 48 Weeks · Miniature Diorama Farm
+    </footer>
+  </main>
+</div>
+</div>

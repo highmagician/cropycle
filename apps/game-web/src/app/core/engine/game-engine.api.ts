@@ -1,0 +1,41 @@
+import { InjectionToken } from '@angular/core';
+import {
+  CraftPayload,
+  GameSaveState,
+  NpcId,
+  SceneId,
+  TradePayload,
+} from '../models/game-save.models';
+
+/**
+ * Pure command-based async engine contract.
+ * Implementations can evaluate synchronously in the browser (LocalGameEngineService)
+ * or remotely via REST / Firestore (RemoteGameEngineService) without changing any
+ * UI components or reactive state store code.
+ */
+export interface GameEngineApi {
+  loadState(saveId: string): Promise<GameSaveState>;
+  resetProgress(saveId: string): Promise<GameSaveState>;
+  plantCrop(state: GameSaveState, plotId: string, seedId: string): Promise<GameSaveState>;
+  harvestPlot(state: GameSaveState, plotId: string): Promise<GameSaveState>;
+  craftItem(state: GameSaveState, payload: CraftPayload): Promise<GameSaveState>;
+  executeTrade(state: GameSaveState, payload: TradePayload): Promise<GameSaveState>;
+  endWeek(state: GameSaveState): Promise<GameSaveState>;
+  forageWildHerb(state: GameSaveState): Promise<GameSaveState>;
+  switchScene(state: GameSaveState, scene: SceneId): Promise<GameSaveState>;
+  completeQuestChainStep(state: GameSaveState, chainId: string): Promise<GameSaveState>;
+  completeShortQuest(
+    state: GameSaveState,
+    npcId: Exclude<NpcId, 'grandpa'>,
+  ): Promise<GameSaveState>;
+  goToSanctuary(state: GameSaveState): Promise<GameSaveState>;
+  buyMetaUpgrade(state: GameSaveState, upgradeId: string): Promise<GameSaveState>;
+  selectOrUnlockDeck(state: GameSaveState, deckId: string): Promise<GameSaveState>;
+  startNextCycle(state: GameSaveState): Promise<GameSaveState>;
+  importSaveState(state: GameSaveState): Promise<GameSaveState>;
+  skipTutorial(state: GameSaveState): Promise<GameSaveState>;
+  completeTutorial(state: GameSaveState): Promise<GameSaveState>;
+  restartTutorial(state: GameSaveState): Promise<GameSaveState>;
+}
+
+export const GAME_ENGINE_API = new InjectionToken<GameEngineApi>('GAME_ENGINE_API');

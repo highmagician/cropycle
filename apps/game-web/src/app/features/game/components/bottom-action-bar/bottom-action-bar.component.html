@@ -1,0 +1,52 @@
+<footer class="wood-dock font-ui rounded-t-3xl lg:rounded-t-none px-3 sm:px-4 py-2.5 relative z-30 shrink-0">
+  <div class="flex items-center justify-between gap-2">
+    <!-- Left Action Cluster: Bag, Quest Scroll, Forage -->
+    <div class="flex items-center gap-1.5">
+      <button
+        type="button"
+        class="dock-btn dock-btn-amber px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+        (click)="bagClick.emit()"
+      >
+        <span aria-hidden="true">🎒</span>
+        <span>กระเป๋า ({{ bagCount() }})</span>
+      </button>
+
+      <button
+        type="button"
+        data-action="open-quests"
+        class="dock-btn dock-btn-wood px-2.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer"
+        title="สมุดภารกิจหมู่บ้าน"
+        aria-label="ภารกิจ"
+        (click)="questClick.emit()"
+      >
+        <span aria-hidden="true">📜</span>
+        <span class="hidden sm:inline">ภารกิจ</span>
+      </button>
+
+      @if (canForage()) {
+        <button
+          type="button"
+          data-action="forage"
+          class="dock-btn dock-btn-wood px-2.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer"
+          [disabled]="isBusy()"
+          title="เก็บสมุนไพรป่าฟรี (เฉพาะเมื่อกระเป๋าว่างและไม่มีการผลิต)"
+          aria-label="เก็บของป่า"
+          (click)="forageClick.emit()"
+        >
+          <span aria-hidden="true">🌿</span>
+        </button>
+      }
+    </div>
+
+    <!-- Primary Turn Progression Action: End Week -->
+    <button
+      type="button"
+      data-action="end-turn"
+      class="dock-btn dock-btn-green px-4 py-2 rounded-xl text-xs sm:text-sm font-bold cursor-pointer shrink-0"
+      [disabled]="isBusy()"
+      (click)="endWeekClick.emit()"
+    >
+      {{ isFinalWeek() ? '⚖️ คิดบัญชี' : '⏭️ จบสัปดาห์' }}
+    </button>
+  </div>
+</footer>

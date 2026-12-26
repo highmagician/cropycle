@@ -1,0 +1,258 @@
+export type SeasonId = 'spring' | 'summer' | 'autumn' | 'winter';
+export type SceneId = 'farm' | 'village';
+export type GamePhase = 'playing' | 'settlement' | 'sanctuary';
+export type CardQuality = 'normal' | 'silver' | 'gold';
+export type CardCategory = 'station' | 'tool' | 'good' | 'currency';
+export type GoodSubtype = 'seed' | 'crop' | 'processed';
+export type CardTier = 0 | 1 | 2 | 3;
+
+export type NpcId = 'grandpa' | 'kamphon' | 'somsri' | 'tom' | 'mint';
+
+export interface InventoryCard {
+  uid: string;
+  cardId: string;
+  tier: CardTier;
+  quality: CardQuality;
+}
+
+export interface InventoryStack {
+  key: string;
+  cardId: string;
+  tier: CardTier;
+  quality: CardQuality;
+  count: number;
+  uids: string[];
+  unitSellValue: number;
+}
+
+export interface ActivePlotJob {
+  recipeId: string;
+  outputId: string;
+  qty: number;
+  remainingWeeks: number;
+  totalWeeks: number;
+  quality: CardQuality;
+}
+
+export interface PlotSlot {
+  id: string;
+  stationId: string; // e.g., 'farm_plot' | 'greenhouse' | 'mill' | 'loom' | 'juice_extractor' | 'baking_station' | 'spa_kit'
+  kind: 'crop' | 'tool_station';
+  job: ActivePlotJob | null;
+}
+
+export interface MarketStockItem {
+  cardId: string;
+  stockTag: string;
+}
+
+export interface QuestReward {
+  type: 'tool' | 'card' | 'legacy' | 'meta' | 'deck_and_legacy';
+  id?: string;
+  qty?: number;
+  legacy?: number;
+  deck?: string;
+  /** Permanent gameplay perk unlocked in flags.oneTimeQuests.unlockedUpgrades upon quest completion */
+  perk?: string;
+  label: string;
+}
+
+export interface QuestRequirement {
+  cardId: string;
+  qty: number;
+}
+
+export interface ShortQuestState {
+  id: string;
+  npcId: Exclude<NpcId, 'grandpa'>;
+  title: string;
+  reqs: QuestRequirement[];
+  reward: QuestReward;
+  completed: boolean;
+}
+
+export interface QuestChainStep {
+  npcId: Exclude<NpcId, 'grandpa'>;
+  /** Minimum hearts with npcId required to unlock and submit this quest step */
+  reqHearts?: number;
+  title: string;
+  desc: string;
+  reqs: QuestRequirement[];
+  hearts: Partial<Record<Exclude<NpcId, 'grandpa'>, number>>;
+  reward: QuestReward;
+  doneText: string;
+}
+
+export interface QuestChainDefinition {
+  id: string;
+  title: string;
+  icon: string;
+  steps: QuestChainStep[];
+}
+
+export interface GameFlags {
+  /** World & Season progression flags */
+  world: {
+    foragedThisWeek: boolean;
+    lastSeasonNotified: SeasonId;
+    activeFestivalId: string | null;
+    tutorialStep: number | null;
+    tutorialDone: boolean;
+    tutorialRewardClaimed: boolean;
+    seenIntro: boolean;
+  };
+  /** NPC & Creditor Favor (0-5 hearts) */
+  npcFavor: Record<Exclude<NpcId, 'grandpa'>, number>;
+  /** One-Time Quests & Permanent Meta Unlocks */
+  oneTimeQuests: {
+    questChainProgress: Record<string, number>;
+    completedShortQuestIds: string[];
+    unlockedUpgrades: string[];
+    unlockedDecks: string[];
+    selectedDeck: string;
+    legacyPoints: number;
+    victories: number;
+    bestAssetValue: number;
+  };
+}
+
+export interface BroadcastMessage {
+  id: string;
+  speakerId: NpcId;
+  speakerName: string;
+  text: string;
+  tone: 'whisper' | 'tip' | 'festival' | 'alert';
+  createdAtWeek: number;
+}
+
+export interface AssetBreakdown {
+  stationsValue: number;
+  toolsValue: number;
+  goodsValue: number;
+  goldValue: number;
+  total: number;
+}
+
+export interface SettlementReport {
+  assets: AssetBreakdown;
+  debtTarget: number;
+  paidOff: boolean;
+  legacyEarned: number;
+}
+
+export interface GameSaveState {
+  saveId: string;
+  year: number;
+  season: SeasonId;
+  /** 1-48 across 4 seasons (12 weeks per season) */
+  week: number;
+  /** Tier 0 seeds, Tier 1 crops, Tier 2/3 processed goods, and Gold cards */
+  inventory: InventoryCard[];
+  /** Crop plots and modular crafting tool slots */
+  plots: PlotSlot[];
+  /** Owned tool/skill IDs (e.g., 'hoe', 'milling', 'weaving', 'soil_lore', 'frost_craft') */
+  tools: string[];
+  /** Active market stock refreshed each season */
+  marketStock: MarketStockItem[];
+  /** Roaming villagers present in the village this week */
+  villageVisitors: Array<Exclude<NpcId, 'grandpa'>>;
+  /** Seasonal short quests per NPC */
+  shortQuests: Partial<Record<Exclude<NpcId, 'grandpa'>, ShortQuestState>>;
+  /** World/Season, NPC/Creditor Favor, One-Time Quests */
+  flags: GameFlags;
+  /** Active NPC chat bubbles / whispers */
+  activeBroadcasts: BroadcastMessage[];
+  activeScene: SceneId;
+  phase: GamePhase;
+  settlementReport: SettlementReport | null;
+  updatedAt: string;
+  version: number;
+}
+
+// ============================================================================
+// Command Payloads (Engine API)
+// ============================================================================
+
+export interface CraftPayload {
+  plotId: string;
+  recipeId: string;
+}
+
+export interface TradeOfferItem {
+  cardId: string;
+  quality?: CardQuality;
+  qty: number;
+}
+
+export interface TradePurchaseItem {
+  cardId: string;
+  qty: number;
+}
+
+export interface TradePayload {
+  /** Cards offered by the player (Sell Value sum must be >= Buy Value sum) */
+  offer: TradeOfferItem[];
+  /** Cards purchased from the village barter market */
+  buy: TradePurchaseItem[];
+}
+
+// ============================================================================
+// Static Definition Interfaces
+// ============================================================================
+
+export interface CardDefinition {
+  id: string;
+  type: CardCategory;
+  subtype?: GoodSubtype;
+  tier: CardTier;
+  name: string;
+  th: string;
+  icon: string;
+  sellValue: number;
+  buyValue: number;
+  assetValue?: number;
+  reqTool?: string;
+  seasons?: SeasonId[];
+  rare?: boolean;
+  desc: string;
+}
+
+export interface RecipeDefinition {
+  id: string;
+  stations: string[];
+  reqTool: string;
+  inputs: Array<{ cardId: string; qty: number }>;
+  outputCardId: string;
+  qty: number;
+  turns: number;
+  favSeasons?: SeasonId[];
+  winterHardy?: boolean;
+}
+
+export interface SeasonDefinition {
+  id: SeasonId;
+  name: string;
+  th: string;
+  icon: string;
+  themeClass: string;
+  desc: string;
+}
+
+export interface FestivalDefinition {
+  id: string;
+  week: number;
+  name: string;
+  icon: string;
+  lantern: string;
+  particle: string;
+  colors: string[];
+  desc: string;
+}
+
+export interface NpcDefinition {
+  id: NpcId;
+  name: string;
+  role: string;
+  avatar: string;
+  dialogues: string[];
+}

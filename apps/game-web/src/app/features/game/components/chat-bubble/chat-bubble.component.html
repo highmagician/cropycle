@@ -1,0 +1,32 @@
+@if (broadcasts().length > 0) {
+  <div class="px-3 py-1.5 flex flex-col gap-1.5 relative z-20" role="status" aria-live="polite">
+    @for (msg of broadcasts(); track msg.id) {
+      <button
+        type="button"
+        class="chat-bubble-card w-full rounded-2xl px-3 py-2 flex items-start gap-2.5 text-left cursor-pointer"
+        [ngClass]="'tone-' + msg.tone"
+        (click)="speakerClick.emit(msg.speakerId)"
+      >
+        <img
+          [src]="getPortrait(msg.speakerId)"
+          [alt]="msg.speakerName"
+          class="w-9 h-9 rounded-full object-cover object-top border-2 border-wood-rim shrink-0 shadow-sm"
+        />
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center justify-between gap-2 mb-0.5">
+            <span class="font-ui text-[11px] font-bold text-ink-muted truncate">
+              {{ msg.speakerName }}
+            </span>
+            <span class="font-ui text-[10px] font-semibold text-ink-muted/80 shrink-0">
+              W{{ msg.createdAtWeek }}
+            </span>
+          </div>
+          <!-- Character speech strictly styled with Mali (font-dialogue) -->
+          <p class="font-dialogue text-xs sm:text-sm font-semibold leading-snug text-ink m-0">
+            {{ msg.text }}
+          </p>
+        </div>
+      </button>
+    }
+  </div>
+}
