@@ -1,11 +1,10 @@
-import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { GAME_CONSTANTS } from '../../../../core/constants/game-data.constants';
 
 @Component({
   selector: 'app-bottom-action-bar',
   standalone: true,
-  imports: [CommonModule],
+  imports: [],
   templateUrl: './bottom-action-bar.component.html',
   styleUrl: './bottom-action-bar.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

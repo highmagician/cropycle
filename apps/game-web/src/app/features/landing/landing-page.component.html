@@ -6,6 +6,10 @@
     <img
       [src]="heroBanner"
       alt="Cropycle — A Cozy Village Cycle"
+      width="1344"
+      height="756"
+      fetchpriority="high"
+      decoding="async"
       class="w-full h-full object-cover object-center block select-none"
       draggable="false"
     />
@@ -19,6 +23,9 @@
         <img
           [src]="grandpaPortrait"
           alt="คุณปู่"
+          width="40"
+          height="40"
+          decoding="async"
           class="w-10 h-10 rounded-full object-cover object-top border-2 border-wood-rim shrink-0 shadow-sm"
         />
         <div class="min-w-0">
@@ -39,7 +46,7 @@
         @if (store.cloudSync.user(); as user) {
           <div class="parchment-card rounded-2xl p-3 flex items-center gap-2.5">
             @if (user.photoURL) {
-              <img [src]="user.photoURL" [alt]="user.displayName || 'User'" class="w-10 h-10 rounded-full border-2 border-wood-rim shrink-0" />
+              <img [src]="user.photoURL" [alt]="user.displayName || 'User'" width="40" height="40" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="w-10 h-10 rounded-full border-2 border-wood-rim shrink-0" />
             }
             <div class="min-w-0 flex-1">
               <div class="text-xs font-extrabold text-ink truncate">{{ user.displayName || 'ผู้เล่น Cropycle' }}</div>

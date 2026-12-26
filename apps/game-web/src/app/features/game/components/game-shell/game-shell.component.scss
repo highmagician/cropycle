@@ -196,10 +196,14 @@
   text-shadow: 0 1px 2px rgba(70, 35, 5, 0.8);
 }
 
-.tab-btn-idle {
+.tab-btn-idle,
+.npc-close-pill {
   background: linear-gradient(180deg, #6e4527 0%, #4e2f19 100%);
   border: 2px solid #9d6c40;
   color: #fff6e5;
+}
+
+.tab-btn-idle {
   opacity: 0.85;
 
   &:hover {
@@ -207,18 +211,32 @@
   }
 }
 
+.npc-close-pill {
+  border-width: 1.5px;
+  text-shadow: 0 1px 2px rgba(25, 12, 4, 0.8);
+}
+
 .village-stall-card,
-.villager-card {
+.villager-card,
+.npc-parchment {
   background: linear-gradient(180deg, #fdf7ea 0%, #f1e3c6 100%);
   border: 2px solid #b58250;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.8),
     0 4px 10px rgba(32, 18, 8, 0.35);
+}
+
+.village-stall-card,
+.villager-card {
   transition: transform 0.14s ease;
 
   &:active {
     transform: scale(0.98);
   }
+}
+
+.npc-parchment {
+  border-color: #c6a172;
 }
 
 .drawer-sheet {
@@ -238,19 +256,4 @@
   box-shadow: inset 0 1.5px 0 rgba(255, 235, 200, 0.32);
   color: #fff6e5;
   padding-bottom: env(safe-area-inset-bottom);
-}
-
-.npc-close-pill {
-  background: linear-gradient(180deg, #6e4527 0%, #4e2f19 100%);
-  border: 1.5px solid #9d6c40;
-  color: #fff6e5;
-  text-shadow: 0 1px 2px rgba(25, 12, 4, 0.8);
-}
-
-.npc-parchment {
-  background: linear-gradient(180deg, #fdf7ea 0%, #f1e3c6 100%);
-  border: 2px solid #c6a172;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.8),
-    0 3px 8px rgba(32, 18, 8, 0.3);
 }

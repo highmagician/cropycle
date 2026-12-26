@@ -1,10 +1,6 @@
 .wood-dock {
   background: linear-gradient(180deg, #6c4325 0%, #482b16 100%);
   border-top: 3px solid #b58250;
-  border-image-source: url('/assets/ui/frame-wood-dock-9slice.png');
-  border-image-slice: 16 fill;
-  border-image-width: 12px 0 0 0;
-  border-image-repeat: stretch;
   box-shadow:
     inset 0 2px 0 rgba(255, 234, 196, 0.32),
     0 -6px 20px rgba(20, 10, 3, 0.55);

@@ -1,8 +1,9 @@
-import { CommonModule } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  NgZone,
   computed,
   effect,
   inject,
@@ -211,13 +212,14 @@ const SIM_STEPS: readonly SimStepConfig[] = [
 @Component({
   selector: 'app-tutorial-spotlight',
   standalone: true,
-  imports: [CommonModule],
+  imports: [NgTemplateOutlet],
   templateUrl: './tutorial-spotlight.component.html',
   styleUrl: './tutorial-spotlight.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TutorialSpotlightComponent {
   private readonly destroyRef = inject(DestroyRef);
+  private readonly ngZone = inject(NgZone);
 
   /** Active whenever tutorialStep !== null (managed by engine without altering real farm state) */
   readonly active = input<boolean>(false);
@@ -263,23 +265,22 @@ export class TutorialSpotlightComponent {
   readonly cropPreviewSlots = [0, 1, 2, 3, 4, 5];
 
   private rafId: number | null = null;
+  private readonly onViewportChange = () => this.scheduleAnchorMeasure();
+  private viewportListenersAttached = false;
 
   constructor() {
-    const onViewportChange = () => this.scheduleAnchorMeasure();
-    window.addEventListener('resize', onViewportChange, { passive: true });
-    window.addEventListener('scroll', onViewportChange, { passive: true, capture: true });
-
     this.destroyRef.onDestroy(() => {
-      window.removeEventListener('resize', onViewportChange);
-      window.removeEventListener('scroll', onViewportChange, true);
+      this.detachViewportListeners();
       if (this.rafId !== null) cancelAnimationFrame(this.rafId);
     });
 
     effect(() => {
       if (this.active()) {
+        this.attachViewportListeners();
         this.simIndex.set(0);
         this.scheduleAnchorMeasure();
       } else {
+        this.detachViewportListeners();
         this.anchorBox.set(null);
       }
     });
@@ -293,6 +294,22 @@ export class TutorialSpotlightComponent {
         this.anchorBox.set(null);
       }
     });
+  }
+
+  private attachViewportListeners(): void {
+    if (this.viewportListenersAttached) return;
+    this.viewportListenersAttached = true;
+    this.ngZone.runOutsideAngular(() => {
+      window.addEventListener('resize', this.onViewportChange, { passive: true });
+      window.addEventListener('scroll', this.onViewportChange, { passive: true, capture: true });
+    });
+  }
+
+  private detachViewportListeners(): void {
+    if (!this.viewportListenersAttached) return;
+    this.viewportListenersAttached = false;
+    window.removeEventListener('resize', this.onViewportChange);
+    window.removeEventListener('scroll', this.onViewportChange, true);
   }
 
   getPortrait(npcId: NpcId): string {

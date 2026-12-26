@@ -1,0 +1,140 @@
+import { RecipeDefinition } from '../models/game-save.models';
+
+/**
+ * Production & Crop Growing Recipes:
+ * station compatibility, required tool/skill, input materials, output product,
+ * duration in weeks, and seasonal effects (favSeasons / winterHardy).
+ */
+export const RECIPES: readonly RecipeDefinition[] = [
+  // Crop Growing Recipes
+  {
+    id: 'grow_turnip',
+    stations: ['farm_plot', 'greenhouse'],
+    reqTool: 'hoe',
+    inputs: [{ cardId: 'turnip_seed', qty: 1 }],
+    outputCardId: 'turnip',
+    qty: 2,
+    turns: 2,
+    favSeasons: ['spring'],
+  },
+  {
+    id: 'grow_wheat',
+    stations: ['farm_plot', 'greenhouse'],
+    reqTool: 'hoe',
+    inputs: [{ cardId: 'wheat_seed', qty: 1 }],
+    outputCardId: 'wheat',
+    qty: 2,
+    turns: 2,
+    favSeasons: ['spring', 'summer', 'autumn'],
+    winterHardy: true,
+  },
+  {
+    id: 'grow_strawberry',
+    stations: ['farm_plot', 'greenhouse'],
+    reqTool: 'hoe',
+    inputs: [{ cardId: 'strawberry_seed', qty: 1 }],
+    outputCardId: 'strawberry',
+    qty: 2,
+    turns: 3,
+    favSeasons: ['spring', 'summer'],
+  },
+  {
+    id: 'grow_cotton',
+    stations: ['farm_plot', 'greenhouse'],
+    reqTool: 'hoe',
+    inputs: [{ cardId: 'cotton_seed', qty: 1 }],
+    outputCardId: 'cotton',
+    qty: 2,
+    turns: 3,
+    favSeasons: ['summer', 'autumn'],
+  },
+  {
+    id: 'grow_pumpkin',
+    stations: ['farm_plot', 'greenhouse'],
+    reqTool: 'hoe',
+    inputs: [{ cardId: 'pumpkin_seed', qty: 1 }],
+    outputCardId: 'pumpkin',
+    qty: 2,
+    turns: 3,
+    favSeasons: ['autumn'],
+  },
+  {
+    id: 'grow_frostberry',
+    stations: ['farm_plot', 'greenhouse'],
+    reqTool: 'hoe',
+    inputs: [{ cardId: 'frostberry_seed', qty: 1 }],
+    outputCardId: 'frostberry',
+    qty: 2,
+    turns: 2,
+    favSeasons: ['winter'],
+    winterHardy: true,
+  },
+
+  // Crafting & Processing Chains
+  {
+    id: 'make_flour',
+    stations: ['mill', 'flour_mill', 'baking_station'],
+    reqTool: 'milling',
+    inputs: [{ cardId: 'wheat', qty: 2 }],
+    outputCardId: 'flour',
+    qty: 1,
+    turns: 2,
+  },
+  {
+    id: 'make_jam',
+    stations: ['mill', 'juice_extractor'],
+    reqTool: 'milling',
+    inputs: [
+      { cardId: 'strawberry', qty: 1 },
+      { cardId: 'wheat', qty: 1 },
+    ],
+    outputCardId: 'berry_jam',
+    qty: 1,
+    turns: 2,
+  },
+  {
+    id: 'make_soup',
+    stations: ['mill', 'baking_station'],
+    reqTool: 'milling',
+    inputs: [
+      { cardId: 'pumpkin', qty: 1 },
+      { cardId: 'wheat', qty: 1 },
+    ],
+    outputCardId: 'pumpkin_soup',
+    qty: 1,
+    turns: 2,
+  },
+  {
+    id: 'make_frost_jam',
+    stations: ['mill', 'juice_extractor', 'spa_kit'],
+    reqTool: 'frost_craft',
+    inputs: [
+      { cardId: 'frostberry', qty: 1 },
+      { cardId: 'wheat', qty: 1 },
+    ],
+    outputCardId: 'frost_jam',
+    qty: 1,
+    turns: 2,
+  },
+  {
+    id: 'make_cloth',
+    stations: ['loom'],
+    reqTool: 'weaving',
+    inputs: [{ cardId: 'cotton', qty: 2 }],
+    outputCardId: 'cloth',
+    qty: 1,
+    turns: 2,
+  },
+  {
+    id: 'make_scarf',
+    stations: ['loom'],
+    reqTool: 'frost_craft',
+    inputs: [
+      { cardId: 'cloth', qty: 1 },
+      { cardId: 'frostberry', qty: 1 },
+    ],
+    outputCardId: 'winter_scarf',
+    qty: 1,
+    turns: 3,
+  },
+];
