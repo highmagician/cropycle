@@ -379,58 +379,106 @@ export class GameShellComponent implements OnInit {
   }
 
   private allowExitNavigation = false;
+  private hasVillageHistoryEntry = false;
 
   ngOnInit(): void {
     this.setupBackButtonInterception();
     void this.initAndSyncRoute();
   }
 
+  /**
+   * Called by Angular Router's canDeactivate guard whenever browser/Android Back
+   * attempts to leave /play/:scene (e.g. back to the landing page '/').
+   * Returning false cancels the exit and keeps the player in-game.
+   */
+  canDeactivateGame(nextUrl?: string): boolean {
+    if (this.allowExitNavigation) {
+      return true;
+    }
+
+    // Never block imperative in-app navigation (tab clicks, swipe, reset, etc.)
+    const nav = this.router.getCurrentNavigation();
+    if (nav && nav.trigger !== 'popstate') {
+      return true;
+    }
+
+    // Allow in-game back navigation (e.g. /play/village -> /play/farm)
+    if (nextUrl?.startsWith('/play/')) {
+      return true;
+    }
+
+    if (this.store.activeScene() !== 'farm') {
+      this.closeDrawer();
+      this.closeStoryModal();
+      void this.store.switchScene('farm');
+      this.hasVillageHistoryEntry = false;
+      void this.router.navigate(['/play/farm'], { replaceUrl: true });
+      return false;
+    }
+
+    // Already on farm scene: only close any open popup/drawer and stay in the game
+    this.closeTopmostPopup();
+    return false;
+  }
+
+  private closeTopmostPopup(): void {
+    if (this.storyModal()) {
+      this.closeStoryModal();
+    } else if (this.activeDrawer() !== 'none') {
+      this.closeDrawer();
+    }
+  }
+
   private setupBackButtonInterception(): void {
     if (typeof window === 'undefined' || !window.history?.pushState) return;
 
-    this.pushBackGuard();
+    // Chrome/Android History Manipulation Intervention ignores pushState entries
+    // created without a real user gesture. Arm the same-document guard inside a
+    // genuine user interaction (pointerdown / keydown) for cold-load / PWA sessions.
+    const armOnUserGesture = () => {
+      if (this.allowExitNavigation) return;
+      const state = window.history.state as { cropycleGuard?: boolean } | null;
+      if (!state?.cropycleGuard && window.location.pathname.startsWith('/play')) {
+        window.history.pushState(
+          { ...state, cropycleGuard: true },
+          '',
+          window.location.href,
+        );
+      }
+    };
 
     const onPopState = () => {
       if (this.allowExitNavigation) return;
+      // If browser stepped back to a non-/play route (e.g. '/'), let canDeactivateGame handle it
+      if (!window.location.pathname.startsWith('/play')) {
+        return;
+      }
 
       const currentScene = this.store.activeScene();
       if (currentScene !== 'farm') {
         this.closeDrawer();
         this.closeStoryModal();
+        this.hasVillageHistoryEntry = false;
         void this.store.switchScene('farm');
-        void this.router.navigate(['/play/farm'], { replaceUrl: true }).finally(() => {
-          this.pushBackGuard();
-        });
+        if (window.location.pathname !== '/play/farm') {
+          void this.router.navigate(['/play/farm'], { replaceUrl: true });
+        }
         return;
       }
 
-      // Already on the farm scene: only close any open popup/drawer and keep the player in-game
-      if (this.storyModal()) {
-        this.closeStoryModal();
-      } else if (this.activeDrawer() !== 'none') {
-        this.closeDrawer();
-      }
-      this.pushBackGuard();
+      // Same-URL popstate on /play/farm (from user-gesture guard): only close open popup
+      this.closeTopmostPopup();
     };
 
+    window.addEventListener('pointerdown', armOnUserGesture, { capture: true, passive: true });
+    window.addEventListener('keydown', armOnUserGesture, { capture: true, passive: true });
     window.addEventListener('popstate', onPopState);
+
     this.destroyRef.onDestroy(() => {
+      window.removeEventListener('pointerdown', armOnUserGesture, true);
+      window.removeEventListener('keydown', armOnUserGesture, true);
       window.removeEventListener('popstate', onPopState);
     });
-  }
-
-  private pushBackGuard(): void {
-    if (typeof window === 'undefined' || !window.history?.pushState) return;
-    const state = window.history.state as { cropycleGuard?: boolean } | null;
-    if (!state?.cropycleGuard) {
-      window.history.pushState({ ...state, cropycleGuard: true }, '', window.location.href);
-    }
-  }
-
-  private markBackGuardState(): void {
-    if (typeof window === 'undefined' || !window.history?.replaceState) return;
-    const state = window.history.state as Record<string, unknown> | null;
-    window.history.replaceState({ ...state, cropycleGuard: true }, '', window.location.href);
   }
 
   private async initAndSyncRoute(): Promise<void> {
@@ -441,20 +489,30 @@ export class GameShellComponent implements OnInit {
       .subscribe((params) => {
         const sceneParam = params.get('scene');
         if (sceneParam === 'farm' || sceneParam === 'village') {
+          if (sceneParam === 'farm' && this.store.activeScene() !== 'farm') {
+            this.closeDrawer();
+            this.hasVillageHistoryEntry = false;
+          }
           void this.store.switchScene(sceneParam);
         } else {
-          void this.router.navigate(['/play/farm'], { replaceUrl: true }).finally(() => {
-            this.markBackGuardState();
-          });
+          void this.router.navigate(['/play/farm'], { replaceUrl: true });
         }
       });
   }
 
   onSwitchScene(scene: SceneId): void {
     this.closeDrawer();
-    void this.router.navigate(['/play', scene], { replaceUrl: true }).finally(() => {
-      this.markBackGuardState();
-    });
+    if (scene === 'village' && !this.hasVillageHistoryEntry) {
+      // Push /play/village on top of /play/farm inside this real user gesture so
+      // Chrome/Android Back naturally steps back from village -> farm.
+      this.hasVillageHistoryEntry = true;
+      void this.router.navigate(['/play/village']);
+      return;
+    }
+    if (scene === 'farm') {
+      this.hasVillageHistoryEntry = false;
+    }
+    void this.router.navigate(['/play', scene], { replaceUrl: true });
   }
 
   onReturnHome(): void {
@@ -802,10 +860,11 @@ export class GameShellComponent implements OnInit {
 
   private syncRouteToActiveScene(): void {
     const activeScene = this.store.activeScene();
+    if (activeScene === 'farm') {
+      this.hasVillageHistoryEntry = false;
+    }
     if (this.route.snapshot.paramMap.get('scene') !== activeScene) {
-      void this.router.navigate(['/play', activeScene], { replaceUrl: true }).finally(() => {
-        this.markBackGuardState();
-      });
+      void this.router.navigate(['/play', activeScene], { replaceUrl: true });
     }
   }
 
