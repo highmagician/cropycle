@@ -379,10 +379,16 @@ export class GameShellComponent implements OnInit {
         `ความสนิท: ${npc.avatar} ${npc.name} +${m.heartGain}❤️\n🎁 ได้รับ: 🪙 +${baseGold}G${bonusText}`,
       );
     } else {
+      const failFooter =
+        m.failBehavior === 'forfeit_bag'
+          ? '🎒 มอบของทั้งหมดในกระเป๋าเท่าที่มีให้ ' +
+            npc.name +
+            ' แล้ว — เริ่มฤดูถัดไปแบบกระเป๋าว่าง (กด 🌿 เก็บสมุนไพรป่าตั้งตัวใหม่ได้!)'
+          : 'ภารกิจประจำฤดูนี้สิ้นสุดลงแล้ว — เตรียมพบภารกิจใหม่ในฤดูถัดไป!';
       this.openStorySequence(
         `${m.icon} ${m.title} — ไม่สำเร็จในฤดูนี้`,
         m.failLines,
-        'ภารกิจประจำฤดูนี้สิ้นสุดลงแล้ว — เตรียมพบภารกิจใหม่ในฤดูถัดไป!',
+        failFooter,
       );
     }
   }

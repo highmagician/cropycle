@@ -89,6 +89,7 @@ export interface QuestChainDefinition {
 }
 
 export type SeasonalMissionObjectiveType = 'deliver_value' | 'assets';
+export type SeasonalMissionFailBehavior = 'forfeit_bag' | 'none';
 
 export interface DialogueLine {
   npcId: NpcId;
@@ -100,6 +101,7 @@ export interface SeasonalMissionDefinition {
   storyOrder?: number;
   season?: SeasonId;
   objectiveType: SeasonalMissionObjectiveType;
+  failBehavior?: SeasonalMissionFailBehavior;
   npcId: Exclude<NpcId, 'grandpa'>;
   icon: string;
   title: string;
@@ -117,6 +119,7 @@ export interface ActiveSeasonalMissionState {
   id: string;
   storyOrder?: number;
   objectiveType: SeasonalMissionObjectiveType;
+  failBehavior?: SeasonalMissionFailBehavior;
   npcId: Exclude<NpcId, 'grandpa'>;
   icon: string;
   title: string;

@@ -326,7 +326,7 @@ export class LocalGameEngineService implements GameEngineApi {
     return Promise.resolve(next);
   }
 
-  private advanceWeekInternal(next: GameSaveState): void {
+  private advanceWeekInternal(next: GameSaveState, skipEmptyBagGrant = false): void {
     // 1. Advance all active plot & station countdown timers
     let newlyReadyCount = 0;
     for (const plot of next.plots) {
@@ -365,9 +365,11 @@ export class LocalGameEngineService implements GameEngineApi {
     next.villageVisitors = this.rollVillageVisitors(next.week);
 
     // 3. Soft-lock protection from prototype: free Wheat Seed if bag & plots are empty
+    // (Skipped when the player intentionally forfeited their bag on a failed debt mission,
+    // since Forage Wild Herb is available for rebuilding from an empty bag.)
     const hasAnyJob = next.plots.some((p) => p.job !== null);
     let extraNotice: BroadcastMessage | null = null;
-    if (next.inventory.length === 0 && !hasAnyJob) {
+    if (!skipEmptyBagGrant && next.inventory.length === 0 && !hasAnyJob) {
       next.inventory.push({
         uid: this.uid(),
         cardId: 'wheat_seed',
@@ -740,6 +742,7 @@ export class LocalGameEngineService implements GameEngineApi {
     const next = this.cloneState(state);
     const nextMission = next.seasonalMission!;
 
+    let forfeitedBag = false;
     if (payload.accepted) {
       if (nextMission.objectiveType === 'deliver_value') {
         if (!payload.offer || payload.offer.length === 0) {
@@ -782,10 +785,16 @@ export class LocalGameEngineService implements GameEngineApi {
         next.flags.oneTimeQuests.failedSeasonalMissionIds.push(nextMission.id);
       }
       nextMission.status = 'failed';
+
+      // Forfeit-bag rule (e.g., Kamphon accepts whatever is in the bag and clears it for next season)
+      if (nextMission.failBehavior === 'forfeit_bag') {
+        next.inventory = [];
+        forfeitedBag = true;
+      }
     }
 
     next.flags.world.pendingSeasonEnd = false;
-    this.advanceWeekInternal(next);
+    this.advanceWeekInternal(next, forfeitedBag);
     this.persist(next);
     return Promise.resolve(next);
   }
@@ -1177,6 +1186,7 @@ export class LocalGameEngineService implements GameEngineApi {
       id: def.id,
       storyOrder: def.storyOrder,
       objectiveType: def.objectiveType,
+      failBehavior: def.failBehavior ?? 'none',
       npcId: def.npcId,
       icon: def.icon,
       title: def.title,
@@ -1253,6 +1263,7 @@ export class LocalGameEngineService implements GameEngineApi {
       !state.seasonalMission ||
       typeof state.seasonalMission.baseGoldReward !== 'number' ||
       !state.seasonalMission.objectiveType ||
+      !state.seasonalMission.failBehavior ||
       !Array.isArray(state.seasonalMission.introLines) ||
       state.seasonalMission.introLines.length === 0 ||
       !Array.isArray(state.seasonalMission.doneLines) ||
