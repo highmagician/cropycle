@@ -67,9 +67,8 @@ export const QUEST_CHAINS: readonly QuestChainDefinition[] = [
         reward: {
           type: 'meta',
           id: 'artisan_seal',
-          deck: 'miller',
           perk: 'debt_discount_10',
-          label: '🏅 Artisan Seal (+1 มูลค่าแปรรูป) + ⚖️ ลดหนี้ -10G + เด็ค Miller',
+          label: '🏅 Artisan Seal (+1 มูลค่าแปรรูป) + ⚖️ ลดเป้าภารกิจ -10G',
         },
         doneText:
           '“รสชาตินี้... เหมือนที่ปู่เอ็งเคยตักแบ่งให้ข้ากินตอนหนุ่มๆ เป๊ะเลย! ข้าลดหนี้ให้ 10 แต้ม พร้อมมอบตราช่างฝีมือของปู่ให้เอ็งเลย!”',
@@ -121,13 +120,13 @@ export const QUEST_CHAINS: readonly QuestChainDefinition[] = [
         reqs: [{ cardId: 'cloth', qty: 1 }],
         hearts: { tom: 2, mint: 1 },
         reward: {
-          type: 'deck_and_legacy',
-          deck: 'weaver',
-          legacy: 8,
-          label: '🧵 ปลดล็อกเด็ค Cozy Tailor + ✨ 8 Legacy',
+          type: 'card',
+          id: 'gold_coin',
+          qty: 8,
+          label: '🪙 เหรียญทอง ×8 (8G)',
         },
         doneText:
-          '“ฝีเข็มเนี้ยบสุดยอด! พี่จัดชุดเด็คช่างทอผ้าไว้ให้รอบหน้าเรียบร้อย พร้อมเงินทุนติดตัวอีกนิดหน่อย ลุยเลย!”',
+          '“ฝีเข็มเนี้ยบสุดยอด! พี่จัดเงินรางวัลติดตัวไว้ให้เอาไปขยายกิจการต่อเลย ลุยเลย!”',
       },
     ],
   },
@@ -201,7 +200,7 @@ export const SHORT_QUEST_POOL: ShortQuestPool = {
       npcId: 'tom',
       title: 'แป้งทำขนมปังช่างต้อม',
       reqs: [{ cardId: 'flour', qty: 1 }],
-      reward: { type: 'legacy', legacy: 5, label: '✨ +5 Legacy' },
+      reward: { type: 'card', id: 'gold_coin', qty: 5, label: '🪙 เหรียญทอง ×5 (5G)' },
     },
   ],
   mint: [
@@ -229,14 +228,14 @@ export const SHORT_QUEST_POOL: ShortQuestPool = {
         { cardId: 'strawberry', qty: 1 },
         { cardId: 'turnip', qty: 1 },
       ],
-      reward: { type: 'legacy', legacy: 4, label: '✨ +4 Legacy' },
+      reward: { type: 'card', id: 'gold_coin', qty: 4, label: '🪙 เหรียญทอง ×4 (4G)' },
     },
     {
       id: 'sq_kamphon_2',
       npcId: 'kamphon',
       title: 'ของฝากเจ้าหนี้',
       reqs: [{ cardId: 'pumpkin', qty: 1 }],
-      reward: { type: 'legacy', legacy: 6, label: '✨ +6 Legacy' },
+      reward: { type: 'card', id: 'gold_coin', qty: 6, label: '🪙 เหรียญทอง ×6 (6G)' },
     },
   ],
 };

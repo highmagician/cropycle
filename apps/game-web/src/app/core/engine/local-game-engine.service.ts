@@ -3,18 +3,19 @@ import {
   CARDS,
   FESTIVALS,
   GAME_CONSTANTS,
-  META_UPGRADES,
   NPCS,
   QUALITY_MULTIPLIERS,
   QUEST_CHAINS,
   RECIPES,
+  REPEATABLE_SEASONAL_MISSIONS,
   ROAMING_NPC_IDS,
   SEASONAL_SEEDS_BY_SEASON,
+  SEASONAL_STORY_MISSIONS,
   SEASONS,
-  STARTING_DECKS,
   generateShortQuestsForSeason,
 } from '../constants/game-data.constants';
 import {
+  ActiveSeasonalMissionState,
   AssetBreakdown,
   BroadcastMessage,
   CardQuality,
@@ -28,7 +29,12 @@ import {
   QuestReward,
   RecipeDefinition,
   SceneId,
+  SeasonEndResolvePayload,
   SeasonId,
+  SeasonalMissionDefinition,
+  SeasonalMissionDeliveryRule,
+  SeasonalMissionObjectiveType,
+  TradeOfferItem,
   TradePayload,
 } from '../models/game-save.models';
 import { GameEngineApi } from './game-engine.api';
@@ -46,14 +52,7 @@ export class LocalGameEngineService implements GameEngineApi {
       if (raw) {
         const parsed = JSON.parse(raw) as GameSaveState;
         if (parsed && parsed.saveId && Array.isArray(parsed.plots)) {
-          // Ensure seasonal short quests exist for saves created before quest support
-          if (!parsed.shortQuests || Object.keys(parsed.shortQuests).length === 0) {
-            const seasonIdx = Math.min(
-              3,
-              Math.max(0, Math.floor(((parsed.week || 1) - 1) / GAME_CONSTANTS.WEEKS_PER_SEASON)),
-            );
-            parsed.shortQuests = generateShortQuestsForSeason(seasonIdx);
-          }
+          this.ensureMigratedState(parsed);
           return Promise.resolve(parsed);
         }
       }
@@ -313,11 +312,22 @@ export class LocalGameEngineService implements GameEngineApi {
   endWeek(state: GameSaveState): Promise<GameSaveState> {
     const next = this.cloneState(state);
 
-    // Year-end settlement check at Week 48
-    if (next.week >= GAME_CONSTANTS.MAX_WEEKS) {
-      return Promise.resolve(this.resolveYearEndSettlement(next));
+    // On the final week of a season (12, 24, 36, 48), if the seasonal mission is still active,
+    // trigger the Season-End NPC Visit modal so the NPC arrives to collect items / offer choices.
+    const isLastWeekOfSeason = next.week % GAME_CONSTANTS.WEEKS_PER_SEASON === 0;
+    if (isLastWeekOfSeason && next.seasonalMission?.status === 'active') {
+      next.flags.world.pendingSeasonEnd = true;
+      next.updatedAt = new Date().toISOString();
+      this.persist(next);
+      return Promise.resolve(next);
     }
 
+    this.advanceWeekInternal(next);
+    this.persist(next);
+    return Promise.resolve(next);
+  }
+
+  private advanceWeekInternal(next: GameSaveState, skipEmptyBagGrant = false): void {
     // 1. Advance all active plot & station countdown timers
     let newlyReadyCount = 0;
     for (const plot of next.plots) {
@@ -336,10 +346,18 @@ export class LocalGameEngineService implements GameEngineApi {
       next.flags.world.tutorialStep = 5;
     }
 
-    // 2. Advance week & recalculate 12-week seasonal progression
-    next.week += 1;
+    // 2. Advance week & recalculate 12-week seasonal progression (seamless endless year rollover)
+    let yearChanged = false;
+    if (next.week >= GAME_CONSTANTS.MAX_WEEKS) {
+      next.year += 1;
+      next.week = 1;
+      yearChanged = true;
+    } else {
+      next.week += 1;
+    }
+
     const nextSeason = this.getSeasonByWeek(next.week);
-    const seasonChanged = nextSeason !== next.season;
+    const seasonChanged = yearChanged || nextSeason !== next.season;
     next.season = nextSeason;
     next.flags.world.foragedThisWeek = false;
 
@@ -348,9 +366,11 @@ export class LocalGameEngineService implements GameEngineApi {
     next.villageVisitors = this.rollVillageVisitors(next.week);
 
     // 3. Soft-lock protection from prototype: free Wheat Seed if bag & plots are empty
+    // (Skipped when the player intentionally forfeited their bag on a failed debt mission,
+    // since Forage Wild Herb is available for rebuilding from an empty bag.)
     const hasAnyJob = next.plots.some((p) => p.job !== null);
     let extraNotice: BroadcastMessage | null = null;
-    if (next.inventory.length === 0 && !hasAnyJob) {
+    if (!skipEmptyBagGrant && next.inventory.length === 0 && !hasAnyJob) {
       next.inventory.push({
         uid: this.uid(),
         cardId: 'wheat_seed',
@@ -365,9 +385,10 @@ export class LocalGameEngineService implements GameEngineApi {
       );
     }
 
-    // 4. Handle seasonal transition (every 12 weeks)
+    // 4. Handle seasonal transition (every 12 weeks, no carry-over of failed missions)
     if (seasonChanged) {
       next.flags.world.lastSeasonNotified = nextSeason;
+      next.flags.world.pendingSeasonEnd = false;
       next.marketStock = this.generateMarketStock(
         nextSeason,
         next.flags.oneTimeQuests.unlockedUpgrades,
@@ -379,10 +400,10 @@ export class LocalGameEngineService implements GameEngineApi {
       // Quest-earned perk: free seasonal seed at the start of every new season
       if (next.flags.oneTimeQuests.unlockedUpgrades.includes('mint_seasonal_seed')) {
         const freeSeedBySeason: Record<SeasonId, string> = {
-          spring: 'turnip_seed',
           summer: 'cotton_seed',
           autumn: 'pumpkin_seed',
           winter: 'frostberry_seed',
+          spring: 'turnip_seed',
         };
         const bonusSeedId = freeSeedBySeason[nextSeason];
         next.inventory.push({
@@ -393,13 +414,16 @@ export class LocalGameEngineService implements GameEngineApi {
         });
       }
 
+      // Always start the new season with a fresh seasonal mission and show its NPC intro popup
+      next.seasonalMission = this.createSeasonalMissionForState(next, nextSeason);
+      next.flags.world.pendingSeasonIntro = true;
+      const newMission = next.seasonalMission;
+      const missionUnit = newMission.objectiveType === 'deliver_items' ? ' ชิ้น' : 'G';
       const seasonDef = SEASONS.find((s) => s.id === nextSeason)!;
-      const assets = this.calculateAssetBreakdown(next);
-      const debt = this.getDebtTarget(next);
       extraNotice = this.createBroadcast(
-        'kamphon',
-        `เข้าสู่ ${seasonDef.th} แล้ว! ทรัพย์สินฟาร์มตอนนี้ ${assets.total}/${debt}G เร่งมือเข้าล่ะ!`,
-        'alert',
+        newMission.npcId,
+        `เข้าสู่${yearChanged ? `ปีที่ ${next.year} ` : ''}${seasonDef.th} แล้ว! ภารกิจประจำฤดู: ${newMission.icon} "${newMission.title}" (เป้า ${newMission.targetAssets}${missionUnit})`,
+        'festival',
         next.week,
       );
     } else if (activeFestival) {
@@ -420,9 +444,6 @@ export class LocalGameEngineService implements GameEngineApi {
 
     next.activeBroadcasts = this.buildBroadcasts(next, extraNotice);
     next.updatedAt = new Date().toISOString();
-
-    this.persist(next);
-    return Promise.resolve(next);
   }
 
   forageWildHerb(state: GameSaveState): Promise<GameSaveState> {
@@ -584,7 +605,14 @@ export class LocalGameEngineService implements GameEngineApi {
           (m) => !(CARDS[m.cardId]?.type === 'tool' && state.tools.includes(m.cardId)),
         );
       } else {
-        state.flags.oneTimeQuests.legacyPoints += 5;
+        for (let i = 0; i < 5; i++) {
+          state.inventory.push({
+            uid: this.uid(),
+            cardId: GAME_CONSTANTS.GOLD_CARD_ID,
+            tier: 1,
+            quality: 'normal',
+          });
+        }
       }
     } else if (reward.type === 'card' && reward.id) {
       const def = CARDS[reward.id];
@@ -597,20 +625,10 @@ export class LocalGameEngineService implements GameEngineApi {
           quality: 'normal',
         });
       }
-    } else if (reward.type === 'legacy') {
-      state.flags.oneTimeQuests.legacyPoints += reward.legacy ?? 0;
     } else if (reward.type === 'meta') {
       if (reward.id && !state.flags.oneTimeQuests.unlockedUpgrades.includes(reward.id)) {
         state.flags.oneTimeQuests.unlockedUpgrades.push(reward.id);
       }
-      if (reward.deck && !state.flags.oneTimeQuests.unlockedDecks.includes(reward.deck)) {
-        state.flags.oneTimeQuests.unlockedDecks.push(reward.deck);
-      }
-    } else if (reward.type === 'deck_and_legacy') {
-      if (reward.deck && !state.flags.oneTimeQuests.unlockedDecks.includes(reward.deck)) {
-        state.flags.oneTimeQuests.unlockedDecks.push(reward.deck);
-      }
-      state.flags.oneTimeQuests.legacyPoints += reward.legacy ?? 0;
     }
 
     // Quest-earned permanent perks
@@ -622,102 +640,110 @@ export class LocalGameEngineService implements GameEngineApi {
           state.flags.oneTimeQuests.unlockedUpgrades,
           state.tools,
         );
+      } else if (
+        reward.perk === 'debt_discount_10' &&
+        state.seasonalMission &&
+        state.seasonalMission.status === 'active' &&
+        state.seasonalMission.objectiveType !== 'deliver_items' &&
+        state.seasonalMission.deliveryRule?.fixedTarget == null
+      ) {
+        state.seasonalMission.targetAssets = Math.max(
+          state.seasonalMission.baselineAssets + 10,
+          state.seasonalMission.targetAssets - GAME_CONSTANTS.CREDITOR_FAVOR_DISCOUNT_AMOUNT,
+        );
       }
     }
   }
 
-  goToSanctuary(state: GameSaveState): Promise<GameSaveState> {
-    const next = this.cloneState(state);
-    next.phase = 'sanctuary';
-    next.updatedAt = new Date().toISOString();
-    this.persist(next);
-    return Promise.resolve(next);
+  private isCardEligibleForMission(
+    state: GameSaveState,
+    mission: ActiveSeasonalMissionState,
+    cardId: string,
+    quality: CardQuality,
+  ): boolean {
+    const allowed = mission.deliveryRule?.allowedCardIds;
+    if (allowed && allowed.length > 0) {
+      return allowed.includes(cardId);
+    }
+    return this.getSellValue(state, cardId, quality) > 0;
   }
 
-  buyMetaUpgrade(state: GameSaveState, upgradeId: string): Promise<GameSaveState> {
-    const upg = META_UPGRADES.find((u) => u.id === upgradeId);
-    if (!upg || state.flags.oneTimeQuests.unlockedUpgrades.includes(upgradeId)) {
-      return Promise.resolve(state);
+  private validateAndConsumeDeliveryOffer(
+    next: GameSaveState,
+    mission: ActiveSeasonalMissionState,
+    offer?: TradeOfferItem[],
+  ): boolean {
+    if (!offer || offer.length === 0) {
+      return false;
     }
-    if (state.flags.oneTimeQuests.legacyPoints < upg.cost) {
-      return Promise.resolve(state);
+    let offerTotal = 0;
+    const uidsToRemove = new Set<string>();
+
+    for (const item of offer) {
+      if (item.qty <= 0) continue;
+      const quality: CardQuality = item.quality ?? 'normal';
+      if (!this.isCardEligibleForMission(next, mission, item.cardId, quality)) {
+        return false;
+      }
+      const matching = next.inventory.filter(
+        (c) => c.cardId === item.cardId && c.quality === quality && !uidsToRemove.has(c.uid),
+      );
+      if (matching.length < item.qty) {
+        return false;
+      }
+      if (mission.objectiveType === 'deliver_items') {
+        offerTotal += item.qty;
+      } else {
+        offerTotal += this.getSellValue(next, item.cardId, quality) * item.qty;
+      }
+      matching.slice(0, item.qty).forEach((c) => uidsToRemove.add(c.uid));
     }
-    const next = this.cloneState(state);
-    next.flags.oneTimeQuests.legacyPoints -= upg.cost;
-    next.flags.oneTimeQuests.unlockedUpgrades.push(upgradeId);
-    next.updatedAt = new Date().toISOString();
-    this.persist(next);
-    return Promise.resolve(next);
+
+    if (offerTotal < mission.targetAssets) {
+      return false;
+    }
+
+    next.inventory = next.inventory.filter((c) => !uidsToRemove.has(c.uid));
+    return true;
   }
 
-  selectOrUnlockDeck(state: GameSaveState, deckId: string): Promise<GameSaveState> {
-    const deck = STARTING_DECKS.find((d) => d.id === deckId);
-    if (!deck) return Promise.resolve(state);
+  claimSeasonalMission(
+    state: GameSaveState,
+    offer?: TradeOfferItem[],
+  ): Promise<GameSaveState> {
+    const mission = state.seasonalMission;
+    if (!mission || mission.status !== 'active') {
+      return Promise.resolve(state);
+    }
 
     const next = this.cloneState(state);
-    if (!next.flags.oneTimeQuests.unlockedDecks.includes(deckId)) {
-      const cost = deck.unlockCost ?? 0;
-      if (next.flags.oneTimeQuests.legacyPoints < cost) {
+    const nextMission = next.seasonalMission!;
+
+    if (
+      nextMission.objectiveType === 'deliver_value' ||
+      nextMission.objectiveType === 'deliver_items'
+    ) {
+      if (!this.validateAndConsumeDeliveryOffer(next, nextMission, offer)) {
         return Promise.resolve(state);
       }
-      next.flags.oneTimeQuests.legacyPoints -= cost;
-      next.flags.oneTimeQuests.unlockedDecks.push(deckId);
-    }
-    next.flags.oneTimeQuests.selectedDeck = deckId;
-    next.updatedAt = new Date().toISOString();
-    this.persist(next);
-    return Promise.resolve(next);
-  }
-
-  startNextCycle(state: GameSaveState): Promise<GameSaveState> {
-    const next = this.cloneState(state);
-    const deckDef =
-      STARTING_DECKS.find((d) => d.id === next.flags.oneTimeQuests.selectedDeck) ??
-      STARTING_DECKS[0];
-
-    const plots: PlotSlot[] = deckDef.stations.map((stationId) => ({
-      id: this.uid(),
-      stationId,
-      kind: stationId === 'farm_plot' || stationId === 'greenhouse' ? 'crop' : 'tool_station',
-      job: null,
-    }));
-    if (next.flags.oneTimeQuests.unlockedUpgrades.includes('extra_plot')) {
-      plots.push({ id: this.uid(), stationId: 'farm_plot', kind: 'crop', job: null });
+    } else {
+      const assets = this.calculateAssetBreakdown(state);
+      if (assets.total < mission.targetAssets) {
+        return Promise.resolve(state);
+      }
     }
 
-    const inventory: InventoryCard[] = deckDef.deck.map((cardId) => ({
-      uid: this.uid(),
-      cardId,
-      tier: CARDS[cardId]?.tier ?? 0,
-      quality: 'normal',
-    }));
+    const rewardSummary = this.applySeasonalMissionCompletion(next, nextMission);
+    nextMission.status = 'completed';
 
-    next.year += 1;
-    next.season = 'spring';
-    next.week = 1;
-    next.plots = plots;
-    next.tools = [...deckDef.tools];
-    next.inventory = inventory;
-    next.marketStock = this.generateMarketStock(
-      'spring',
-      next.flags.oneTimeQuests.unlockedUpgrades,
-      next.tools,
-    );
-    next.villageVisitors = this.rollVillageVisitors(1);
-    next.shortQuests = generateShortQuestsForSeason(0);
-    next.flags.world.foragedThisWeek = false;
-    next.flags.world.lastSeasonNotified = 'spring';
-    next.flags.world.activeFestivalId = null;
-    next.activeScene = 'farm';
-    next.phase = 'playing';
-    next.settlementReport = null;
+    const doneHeadline = nextMission.doneLines[0]?.text ?? `สำเร็จภารกิจ "${nextMission.title}"!`;
     next.activeBroadcasts = this.buildBroadcasts(
       next,
       this.createBroadcast(
-        'grandpa',
-        `“ยินดีต้อนรับสู่ปีที่ ${next.year} นะหลาน! ขอให้ปีนี้ผลผลิตงอกงามยิ่งกว่าเดิม!”`,
+        nextMission.npcId,
+        `${doneHeadline} (${rewardSummary})`,
         'festival',
-        1,
+        next.week,
       ),
     );
     next.updatedAt = new Date().toISOString();
@@ -725,15 +751,83 @@ export class LocalGameEngineService implements GameEngineApi {
     return Promise.resolve(next);
   }
 
+  dismissSeasonIntro(state: GameSaveState): Promise<GameSaveState> {
+    if (!state.flags.world.pendingSeasonIntro) {
+      return Promise.resolve(state);
+    }
+    const next = this.cloneState(state);
+    next.flags.world.pendingSeasonIntro = false;
+    next.updatedAt = new Date().toISOString();
+    this.persist(next);
+    return Promise.resolve(next);
+  }
+
+  resolveSeasonEnd(
+    state: GameSaveState,
+    payload: SeasonEndResolvePayload,
+  ): Promise<GameSaveState> {
+    const mission = state.seasonalMission;
+    if (!mission || mission.status !== 'active') {
+      const next = this.cloneState(state);
+      next.flags.world.pendingSeasonEnd = false;
+      this.advanceWeekInternal(next);
+      this.persist(next);
+      return Promise.resolve(next);
+    }
+
+    const next = this.cloneState(state);
+    const nextMission = next.seasonalMission!;
+    const isDelivery =
+      nextMission.objectiveType === 'deliver_value' ||
+      nextMission.objectiveType === 'deliver_items';
+
+    let skipEmptyBagGrant = false;
+    if (payload.accepted) {
+      if (isDelivery) {
+        if (!this.validateAndConsumeDeliveryOffer(next, nextMission, payload.offer)) {
+          return Promise.resolve(state);
+        }
+      } else {
+        const assets = this.calculateAssetBreakdown(next);
+        if (assets.total < nextMission.targetAssets) {
+          return Promise.resolve(state);
+        }
+      }
+
+      this.applySeasonalMissionCompletion(next, nextMission);
+      nextMission.status = 'completed';
+    } else {
+      // Failed: no carry-over into the next season
+      if (!next.flags.oneTimeQuests.failedSeasonalMissionIds) {
+        next.flags.oneTimeQuests.failedSeasonalMissionIds = [];
+      }
+      if (!next.flags.oneTimeQuests.failedSeasonalMissionIds.includes(nextMission.id)) {
+        next.flags.oneTimeQuests.failedSeasonalMissionIds.push(nextMission.id);
+      }
+      nextMission.status = 'failed';
+
+      // Standard shortfall rule for delivery missions: take all matching items currently in bag
+      const policy = nextMission.deliveryRule?.shortfallPolicy ?? (isDelivery ? 'take_matching' : 'none');
+      if (isDelivery && policy === 'take_matching') {
+        next.inventory = next.inventory.filter(
+          (c) => !this.isCardEligibleForMission(next, nextMission, c.cardId, c.quality),
+        );
+        // When any sellable item was accepted (e.g. repay debt), let the player start empty-handed
+        if (!nextMission.deliveryRule?.allowedCardIds?.length) {
+          skipEmptyBagGrant = true;
+        }
+      }
+    }
+
+    next.flags.world.pendingSeasonEnd = false;
+    this.advanceWeekInternal(next, skipEmptyBagGrant);
+    this.persist(next);
+    return Promise.resolve(next);
+  }
+
   importSaveState(state: GameSaveState): Promise<GameSaveState> {
     const next = this.cloneState(state);
-    if (!next.shortQuests || Object.keys(next.shortQuests).length === 0) {
-      const seasonIdx = Math.min(
-        3,
-        Math.max(0, Math.floor(((next.week || 1) - 1) / GAME_CONSTANTS.WEEKS_PER_SEASON)),
-      );
-      next.shortQuests = generateShortQuestsForSeason(seasonIdx);
-    }
+    this.ensureMigratedState(next);
     this.persist(next);
     return Promise.resolve(next);
   }
@@ -977,23 +1071,26 @@ export class LocalGameEngineService implements GameEngineApi {
     const baseState: GameSaveState = {
       saveId,
       year: 1,
-      season: 'spring',
+      season: 'summer',
       week: 1,
       inventory: initialInventory,
       plots: initialPlots,
       tools: initialTools,
-      marketStock: this.generateMarketStock('spring', [], initialTools),
+      marketStock: this.generateMarketStock('summer', [], initialTools),
       villageVisitors: this.rollVillageVisitors(1),
       shortQuests: generateShortQuestsForSeason(0),
+      seasonalMission: null,
       flags: {
         world: {
           foragedThisWeek: false,
-          lastSeasonNotified: 'spring',
+          lastSeasonNotified: 'summer',
           activeFestivalId: null,
           tutorialStep: 0,
           tutorialDone: false,
           tutorialRewardClaimed: false,
           seenIntro: false,
+          pendingSeasonIntro: true,
+          pendingSeasonEnd: false,
         },
         npcFavor: {
           kamphon: 0,
@@ -1004,10 +1101,9 @@ export class LocalGameEngineService implements GameEngineApi {
         oneTimeQuests: {
           questChainProgress: {},
           completedShortQuestIds: [],
+          completedSeasonalMissionIds: [],
+          failedSeasonalMissionIds: [],
           unlockedUpgrades: [],
-          unlockedDecks: ['classic'],
-          selectedDeck: 'classic',
-          legacyPoints: 0,
           victories: 0,
           bestAssetValue: 0,
         },
@@ -1015,16 +1111,16 @@ export class LocalGameEngineService implements GameEngineApi {
       activeBroadcasts: [],
       activeScene: 'farm',
       phase: 'playing',
-      settlementReport: null,
       updatedAt: new Date().toISOString(),
       version: GAME_CONSTANTS.SAVE_VERSION,
     };
 
+    baseState.seasonalMission = this.createSeasonalMissionForState(baseState, 'summer');
     baseState.activeBroadcasts = this.buildBroadcasts(
       baseState,
       this.createBroadcast(
         'grandpa',
-        '“ค่อยๆ ทำไปนะหลาน... ลองแตะแปลงปลูกเพื่อลงเมล็ดพันธุ์ หรือเก็บสมุนไพรริมป่าไปแลกของที่หมู่บ้านดูสิ!”',
+        `“ยินดีต้อนรับสู่ฤดูร้อนแรกนะหลาน! ภารกิจแรกของเราคือ ‘${baseState.seasonalMission.title}’ (เป้าทรัพย์สิน ${baseState.seasonalMission.targetAssets}G) ค่อยๆ ทำไปนะ!”`,
         'whisper',
         1,
       ),
@@ -1033,38 +1129,202 @@ export class LocalGameEngineService implements GameEngineApi {
     return baseState;
   }
 
-  private resolveYearEndSettlement(next: GameSaveState): GameSaveState {
-    const assets = this.calculateAssetBreakdown(next);
-    const debtTarget = this.getDebtTarget(next);
-    const paidOff = assets.total >= debtTarget;
-    const legacyEarned = paidOff
-      ? Math.max(15, Math.round((assets.total - debtTarget) * 0.5) + 15)
-      : Math.max(6, Math.round(assets.total * 0.25));
-
-    next.flags.oneTimeQuests.legacyPoints += legacyEarned;
-    if (assets.total > next.flags.oneTimeQuests.bestAssetValue) {
-      next.flags.oneTimeQuests.bestAssetValue = assets.total;
+  /**
+   * Dynamically calculates the seasonal mission target based on the farm's earning potential
+   * (crop plots, active processing stations, tools, and working capital in the bag),
+   * applying a working-capital buffer so the player retains funds for the next season.
+   * - For 'deliver_value': target is pure sellable value to hand over (~72% of seasonal potential, e.g. 25G for 1-plot Summer start).
+   * - For 'assets': target is current total assets + ~82% of seasonal potential.
+   */
+  calculateSeasonalMissionTarget(
+    state: GameSaveState,
+    season: SeasonId,
+    objectiveType: SeasonalMissionObjectiveType = 'assets',
+    deliveryRule?: SeasonalMissionDeliveryRule,
+  ): number {
+    if (deliveryRule?.fixedTarget != null) {
+      return Math.max(1, Math.round(deliveryRule.fixedTarget));
     }
-    if (paidOff) {
-      next.flags.oneTimeQuests.victories += 1;
+    if (objectiveType === 'deliver_items') {
+      return 4;
     }
 
-    next.phase = 'settlement';
-    next.settlementReport = { assets, debtTarget, paidOff, legacyEarned };
-    next.activeBroadcasts = [
-      this.createBroadcast(
-        'kamphon',
-        paidOff
-          ? `“ไม่เลวเลยหลาน! ทรัพย์สินครบ ${assets.total}/${debtTarget}G ข้ายกหนี้ให้ทั้งหมด!”`
-          : `“ครบ 48 สัปดาห์แล้ว ทรัพย์สินมี ${assets.total}/${debtTarget}G เก็บแต้ม Legacy +${legacyEarned} ไว้สู้ปีหน้าละกัน!”`,
-        'alert',
-        next.week,
-      ),
-    ];
-    next.updatedAt = new Date().toISOString();
+    const assets = this.calculateAssetBreakdown(state);
+    const hasSoilLore = state.tools.includes('soil_lore');
+    const hasQuickHoe = state.flags.oneTimeQuests.unlockedUpgrades.includes('quick_hoe');
+    const hasWinterGlass = state.flags.oneTimeQuests.unlockedUpgrades.includes('winter_glass');
+    const hasProcessedBonus =
+      state.flags.oneTimeQuests.unlockedUpgrades.includes('artisan_seal') ||
+      state.flags.oneTimeQuests.unlockedUpgrades.includes('mint_processed_bonus');
 
-    this.persist(next);
-    return next;
+    let cropPotential = 0;
+    let stationPotential = 0;
+
+    for (const plot of state.plots) {
+      if (plot.stationId === 'greenhouse') {
+        cropPotential += 42 + (hasSoilLore ? 8 : 0) + (hasQuickHoe ? 6 : 0);
+      } else if (plot.kind === 'crop') {
+        const basePerPlot = season === 'winter' && !hasWinterGlass ? 22 : 34;
+        cropPotential += basePerPlot + (hasSoilLore ? 8 : 0) + (hasQuickHoe ? 6 : 0);
+      } else {
+        const reqTool = CARDS[plot.stationId]?.reqTool;
+        if (!reqTool || state.tools.includes(reqTool)) {
+          stationPotential += 18 + (hasProcessedBonus ? 4 : 0);
+        }
+      }
+    }
+
+    const liquidBagValue = assets.goodsValue + assets.goldValue;
+    const seedCount = state.inventory.filter((c) => CARDS[c.cardId]?.subtype === 'seed').length;
+    const bagMomentum = Math.min(45, Math.round(liquidBagValue * 0.25 + seedCount * 2));
+
+    const discount = state.flags.oneTimeQuests.unlockedUpgrades.includes('debt_discount_10')
+      ? GAME_CONSTANTS.CREDITOR_FAVOR_DISCOUNT_AMOUNT
+      : 0;
+
+    if (objectiveType === 'deliver_value') {
+      const deliveryFactor = 0.72;
+      const rawDelivery = Math.round(
+        (cropPotential + stationPotential + bagMomentum) * deliveryFactor,
+      );
+      const target = Math.max(15, rawDelivery - discount);
+      return Math.ceil(target / 5) * 5;
+    }
+
+    // Apply ~18% buffer so player can keep working capital for the next season
+    const workingCapitalFactor = 0.82;
+    const rawProjectedGain = Math.round(
+      (cropPotential + stationPotential + bagMomentum) * workingCapitalFactor,
+    );
+
+    const netGain = Math.max(15, rawProjectedGain - discount);
+    const rawTarget = assets.total + netGain;
+    return Math.ceil(rawTarget / 5) * 5;
+  }
+
+  private createSeasonalMissionForState(
+    state: GameSaveState,
+    season: SeasonId,
+  ): ActiveSeasonalMissionState {
+    const completedIds = state.flags.oneTimeQuests.completedSeasonalMissionIds ?? [];
+    const failedIds = state.flags.oneTimeQuests.failedSeasonalMissionIds ?? [];
+    const nextStory = SEASONAL_STORY_MISSIONS.find(
+      (m) => !completedIds.includes(m.id) && !failedIds.includes(m.id),
+    );
+    const def: SeasonalMissionDefinition = nextStory ?? REPEATABLE_SEASONAL_MISSIONS[season];
+
+    const assets = this.calculateAssetBreakdown(state);
+    const targetAssets = this.calculateSeasonalMissionTarget(
+      state,
+      season,
+      def.objectiveType,
+      def.deliveryRule,
+    );
+    const deliveryRule: SeasonalMissionDeliveryRule | undefined = def.deliveryRule
+      ? {
+          ...def.deliveryRule,
+          allowedCardIds: def.deliveryRule.allowedCardIds
+            ? [...def.deliveryRule.allowedCardIds]
+            : undefined,
+          shortfallPolicy: def.deliveryRule.shortfallPolicy ?? 'take_matching',
+        }
+      : def.objectiveType === 'deliver_value' || def.objectiveType === 'deliver_items'
+        ? { shortfallPolicy: 'take_matching' }
+        : undefined;
+
+    return {
+      id: def.id,
+      storyOrder: def.storyOrder,
+      objectiveType: def.objectiveType,
+      deliveryRule,
+      npcId: def.npcId,
+      icon: def.icon,
+      title: def.title,
+      desc: def.desc,
+      introLines: def.introLines.map((l) => ({ ...l })),
+      seasonEndPrompt: def.seasonEndPrompt,
+      doneLines: def.doneLines.map((l) => ({ ...l })),
+      failLines: def.failLines.map((l) => ({ ...l })),
+      targetAssets,
+      baselineAssets: assets.total,
+      startedYear: state.year,
+      startedSeason: season,
+      status: 'active',
+      baseGoldReward: def.baseGoldReward,
+      heartGain: def.heartGain,
+      onTimeBonusGold: def.onTimeBonusGold,
+    };
+  }
+
+  private applySeasonalMissionCompletion(
+    state: GameSaveState,
+    mission: ActiveSeasonalMissionState,
+  ): string {
+    const baseGold = mission.baseGoldReward ?? 5;
+    const bonusGold = mission.onTimeBonusGold ?? 0;
+    const totalGold = baseGold + bonusGold;
+
+    state.flags.oneTimeQuests.victories += 1;
+    const assets = this.calculateAssetBreakdown(state);
+    if (assets.total > state.flags.oneTimeQuests.bestAssetValue) {
+      state.flags.oneTimeQuests.bestAssetValue = assets.total;
+    }
+
+    if (!state.flags.oneTimeQuests.completedSeasonalMissionIds) {
+      state.flags.oneTimeQuests.completedSeasonalMissionIds = [];
+    }
+    if (!state.flags.oneTimeQuests.completedSeasonalMissionIds.includes(mission.id)) {
+      state.flags.oneTimeQuests.completedSeasonalMissionIds.push(mission.id);
+    }
+
+    this.applyNpcHearts(state, { [mission.npcId]: mission.heartGain });
+
+    for (let i = 0; i < totalGold; i++) {
+      state.inventory.push({
+        uid: this.uid(),
+        cardId: GAME_CONSTANTS.GOLD_CARD_ID,
+        tier: 1,
+        quality: 'normal',
+      });
+    }
+
+    const parts = [`🪙 +${baseGold}G`, `❤️ +${mission.heartGain}`];
+    if (bonusGold > 0) {
+      parts.push(`⚡ +${bonusGold}G โบนัสสำเร็จในฤดู!`);
+    }
+    return parts.join(' · ');
+  }
+
+  private ensureMigratedState(state: GameSaveState): void {
+    const seasonIdx = Math.min(
+      3,
+      Math.max(0, Math.floor(((state.week || 1) - 1) / GAME_CONSTANTS.WEEKS_PER_SEASON)),
+    );
+    if (!state.shortQuests || Object.keys(state.shortQuests).length === 0) {
+      state.shortQuests = generateShortQuestsForSeason(seasonIdx);
+    }
+    if (!state.flags.oneTimeQuests.completedSeasonalMissionIds) {
+      state.flags.oneTimeQuests.completedSeasonalMissionIds = [];
+    }
+    if (!state.flags.oneTimeQuests.failedSeasonalMissionIds) {
+      state.flags.oneTimeQuests.failedSeasonalMissionIds = [];
+    }
+    const isDelivery =
+      state.seasonalMission?.objectiveType === 'deliver_value' ||
+      state.seasonalMission?.objectiveType === 'deliver_items';
+    if (
+      !state.seasonalMission ||
+      typeof state.seasonalMission.baseGoldReward !== 'number' ||
+      !state.seasonalMission.objectiveType ||
+      (isDelivery && !state.seasonalMission.deliveryRule) ||
+      !Array.isArray(state.seasonalMission.introLines) ||
+      state.seasonalMission.introLines.length === 0 ||
+      !Array.isArray(state.seasonalMission.doneLines) ||
+      !Array.isArray(state.seasonalMission.failLines)
+    ) {
+      state.seasonalMission = this.createSeasonalMissionForState(state, state.season);
+    }
+    state.phase = 'playing';
   }
 
   private generateMarketStock(

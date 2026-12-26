@@ -127,6 +127,10 @@
         class="tut-story-card wood-panel wood-panel-gold rounded-3xl p-3 space-y-2.5 shadow-2xl"
         [style.top]="box.cardTop"
         [style.bottom]="box.cardBottom"
+        [style.left]="box.cardLeft"
+        [style.right]="box.cardRight"
+        [style.transform]="box.cardTransform"
+        [style.width]="box.cardMaxWidth"
       >
         <ng-container *ngTemplateOutlet="storyCardBody; context: { $implicit: step }" />
       </div>
@@ -136,14 +140,14 @@
     <!-- MODE B: Exact Bottom-Anchored Simulated Drawer (Barter / Seed Pick) -->
     <!-- =================================================================== -->
     @if (step.mode === 'drawer') {
-      <div class="fixed inset-0 z-[68] flex flex-col items-center justify-end gap-3 p-2 pb-3 pointer-events-none">
-        <!-- NPC Story Card positioned directly above the bottom drawer -->
-        <div class="wood-panel wood-panel-gold rounded-3xl p-3 space-y-2.5 shadow-2xl w-full max-w-[440px] pointer-events-auto tut-card-anim">
+      <div class="tut-drawer-stage fixed inset-0 z-[68] flex flex-col items-center justify-end gap-3 p-3 pb-4 pointer-events-none">
+        <!-- NPC Story Card positioned above drawer (portrait) or beside drawer (landscape) -->
+        <div class="tut-drawer-story wood-panel wood-panel-gold rounded-3xl p-3 space-y-2.5 shadow-2xl w-full max-w-[440px] pointer-events-auto tut-card-anim">
           <ng-container *ngTemplateOutlet="storyCardBody; context: { $implicit: step }" />
         </div>
 
         <!-- Exact Bottom Drawer Sheet matching GameShellComponent .drawer-sheet -->
-        <div class="drawer-sheet font-ui w-full max-w-[460px] rounded-3xl p-4 space-y-3 pointer-events-auto">
+        <div class="tut-drawer-sheet drawer-sheet font-ui w-full max-w-[460px] max-h-[60dvh] overflow-y-auto rounded-3xl p-4 space-y-3 pointer-events-auto">
           @if (step.id === 'offer_herb' || step.id === 'pick_wheat' || step.id === 'confirm_barter') {
             @let simOffer = step.id === 'offer_herb' ? 0 : 1;
             @let simCart = step.id === 'confirm_barter' ? 1 : 0;

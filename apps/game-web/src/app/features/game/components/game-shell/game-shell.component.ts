@@ -13,6 +13,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { GAME_ASSETS } from '../../../../core/constants/game-assets.constants';
 import {
+  ActiveSeasonalMissionState,
+  DialogueLine,
   InventoryStack,
   NpcId,
   PlotSlot,
@@ -30,9 +32,9 @@ import { TutorialSpotlightComponent } from '../tutorial-spotlight/tutorial-spotl
 type ActiveDrawer = 'none' | 'bag' | 'plot' | 'quests' | 'recipes' | 'settings' | 'market' | 'npc';
 
 interface StoryCompletionModal {
-  npcId: NpcId;
   title: string;
-  body: string;
+  lines: DialogueLine[];
+  currentIdx: number;
   footer: string;
 }
 
@@ -68,18 +70,13 @@ export class GameShellComponent implements OnInit {
   get allRecipes() {
     return this.store.content.recipes();
   }
-  get metaUpgrades() {
-    return this.store.content.metaUpgrades();
-  }
-  get startingDecks() {
-    return this.store.content.startingDecks();
-  }
   readonly villagerIds: Array<Exclude<NpcId, 'grandpa'>> = ['somsri', 'tom', 'mint', 'kamphon'];
 
   readonly activeDrawer = signal<ActiveDrawer>('none');
   readonly selectedPlot = signal<PlotSlot | null>(null);
   readonly selectedNpcId = signal<NpcId | null>(null);
   readonly storyModal = signal<StoryCompletionModal | null>(null);
+  readonly seasonIntroLineIdx = signal<number>(0);
 
   readonly settingsNotice = signal<string | null>(null);
 
@@ -87,9 +84,62 @@ export class GameShellComponent implements OnInit {
   readonly tradeOfferQty = signal<Record<string, number>>({});
   readonly tradeCartQty = signal<Record<string, number>>({});
 
+  // Value-Matching Seasonal Mission Delivery selection state
+  readonly missionOfferQty = signal<Record<string, number>>({});
+
   readonly tradeableStacks = computed(() =>
     this.store.inventoryStacks().filter((st) => st.unitSellValue > 0),
   );
+
+  readonly isDeliveryMission = computed(() => {
+    const t = this.store.seasonalMission()?.objectiveType;
+    return t === 'deliver_value' || t === 'deliver_items';
+  });
+
+  readonly missionOfferSum = computed(() => {
+    const m = this.store.seasonalMission();
+    const qtyMap = this.missionOfferQty();
+    const isItemCount = m?.objectiveType === 'deliver_items';
+    return this.store.eligibleMissionStacks().reduce((sum, st) => {
+      const qty = Math.min(st.count, qtyMap[st.key] ?? 0);
+      return sum + (isItemCount ? qty : st.unitSellValue * qty);
+    }, 0);
+  });
+
+  readonly canSubmitMissionDelivery = computed(() => {
+    const m = this.store.seasonalMission();
+    return Boolean(
+      m &&
+        m.status === 'active' &&
+        this.isDeliveryMission() &&
+        this.missionOfferSum() >= m.targetAssets,
+    );
+  });
+
+  readonly hasSelectedAllEligible = computed(() => {
+    const qtyMap = this.missionOfferQty();
+    return this.store.eligibleMissionStacks().every((st) => (qtyMap[st.key] ?? 0) >= st.count);
+  });
+
+  readonly canSubmitShortfall = computed(() => {
+    const m = this.store.seasonalMission();
+    const policy = m?.deliveryRule?.shortfallPolicy ?? 'take_matching';
+    return Boolean(
+      m &&
+        m.status === 'active' &&
+        this.isDeliveryMission() &&
+        policy === 'take_matching' &&
+        this.missionOfferSum() < m.targetAssets &&
+        this.hasSelectedAllEligible(),
+    );
+  });
+
+  readonly showSeasonEndSkipButton = computed(() => {
+    const m = this.store.seasonalMission();
+    if (!m) return false;
+    if (!this.isDeliveryMission()) return true;
+    return (m.deliveryRule?.shortfallPolicy ?? 'take_matching') === 'none';
+  });
 
   readonly offerSum = computed(() => {
     const qtyMap = this.tradeOfferQty();
@@ -211,12 +261,11 @@ export class GameShellComponent implements OnInit {
       : `\n\n🎉 สำเร็จภารกิจต่อเนื่อง "${chain.title}" ครบทุกขั้นตอนแล้ว!`;
 
     this.closeDrawer();
-    this.storyModal.set({
-      npcId: step.npcId,
-      title: `${chain.icon} ${step.title} — สำเร็จ!`,
-      body: `${step.doneText}${nextHint}`,
-      footer: `ความสนิท: ${heartNotes}\n🎁 ได้รับ: ${step.reward.label}`,
-    });
+    this.openStorySequence(
+      `${chain.icon} ${step.title} — สำเร็จ!`,
+      [{ npcId: step.npcId, text: `${step.doneText}${nextHint}` }],
+      `ความสนิท: ${heartNotes}\n🎁 ได้รับ: ${step.reward.label}`,
+    );
   }
 
   async onCompleteShortQuest(npcId: Exclude<NpcId, 'grandpa'>): Promise<void> {
@@ -234,12 +283,166 @@ export class GameShellComponent implements OnInit {
       : 'ความสนิท: (ภารกิจวนซ้ำนี้เคยทำแล้ว — ไม่เพิ่มหัวใจซ้ำ)';
 
     this.closeDrawer();
-    this.storyModal.set({
-      npcId,
-      title: `✅ ${sq.title} — สำเร็จ!`,
-      body: npc?.dialogues[Math.min((npc.dialogues.length || 1) - 1, hearts)] ?? '',
-      footer: `${heartLine}\n🎁 ได้รับ: ${sq.reward.label}`,
-    });
+    this.openStorySequence(
+      `✅ ${sq.title} — สำเร็จ!`,
+      [{ npcId, text: npc?.dialogues[Math.min((npc.dialogues.length || 1) - 1, hearts)] ?? '' }],
+      `${heartLine}\n🎁 ได้รับ: ${sq.reward.label}`,
+    );
+  }
+
+  getMissionOfferQty(stackKey: string): number {
+    return this.missionOfferQty()[stackKey] ?? 0;
+  }
+
+  adjustMissionOfferQty(stack: InventoryStack, delta: number): void {
+    const current = this.getMissionOfferQty(stack.key);
+    const next = Math.max(0, Math.min(stack.count, current + delta));
+    this.missionOfferQty.update((prev) => ({ ...prev, [stack.key]: next }));
+  }
+
+  getSeasonalMissionProgressPct(): number {
+    const m = this.store.seasonalMission();
+    if (!m || m.targetAssets <= 0) return 0;
+    const currentVal = this.isDeliveryMission()
+      ? this.missionOfferSum() > 0
+        ? this.missionOfferSum()
+        : this.store.seasonalMissionCurrentValue()
+      : this.store.assetBreakdown().total;
+    return Math.min(100, Math.round((currentVal / m.targetAssets) * 100));
+  }
+
+  async onClaimSeasonalMission(): Promise<void> {
+    const m = this.store.seasonalMission();
+    if (!m || m.status !== 'active') return;
+
+    let offer: TradeOfferItem[] | undefined;
+    if (this.isDeliveryMission()) {
+      if (!this.canSubmitMissionDelivery()) return;
+      offer = this.store
+        .eligibleMissionStacks()
+        .map((st) => ({
+          cardId: st.cardId,
+          quality: st.quality,
+          qty: Math.min(st.count, this.getMissionOfferQty(st.key)),
+        }))
+        .filter((item) => item.qty > 0);
+      if (!offer.length) return;
+    } else if (!this.store.isSeasonalMissionReady()) {
+      return;
+    }
+
+    const baseGold = m.baseGoldReward ?? 5;
+    const bonusText =
+      m.onTimeBonusGold > 0
+        ? ` + 🪙 ${m.onTimeBonusGold}G (โบนัสสำเร็จในฤดู!)`
+        : '';
+    const npc = this.getNpc(m.npcId);
+
+    await this.store.claimSeasonalMission(offer);
+    this.missionOfferQty.set({});
+    this.closeDrawer();
+    this.openStorySequence(
+      `${m.icon} ${m.title} — สำเร็จ!`,
+      m.doneLines,
+      `ความสนิท: ${npc.avatar} ${npc.name} +${m.heartGain}❤️\n🎁 ได้รับ: 🪙 +${baseGold}G${bonusText}`,
+    );
+  }
+
+  getSeasonIntroLine(mission: ActiveSeasonalMissionState): DialogueLine {
+    const lines = mission.introLines;
+    if (!lines || lines.length === 0) {
+      return { npcId: mission.npcId, text: mission.desc };
+    }
+    const idx = Math.min(this.seasonIntroLineIdx(), lines.length - 1);
+    return lines[idx];
+  }
+
+  isSeasonIntroLastLine(mission: ActiveSeasonalMissionState): boolean {
+    const total = mission.introLines?.length ?? 1;
+    return this.seasonIntroLineIdx() >= total - 1;
+  }
+
+  async onAdvanceSeasonIntro(mission: ActiveSeasonalMissionState): Promise<void> {
+    if (!this.isSeasonIntroLastLine(mission)) {
+      this.seasonIntroLineIdx.update((idx) => idx + 1);
+      return;
+    }
+    this.seasonIntroLineIdx.set(0);
+    await this.store.dismissSeasonIntro();
+  }
+
+  async onResolveSeasonEnd(accepted: boolean): Promise<void> {
+    const m = this.store.seasonalMission();
+    if (!m || m.status !== 'active') return;
+
+    const isDelivery = this.isDeliveryMission();
+    let offer: TradeOfferItem[] | undefined;
+    if (accepted) {
+      if (isDelivery) {
+        if (!this.canSubmitMissionDelivery()) return;
+        offer = this.store
+          .eligibleMissionStacks()
+          .map((st) => ({
+            cardId: st.cardId,
+            quality: st.quality,
+            qty: Math.min(st.count, this.getMissionOfferQty(st.key)),
+          }))
+          .filter((item) => item.qty > 0);
+        if (!offer.length) return;
+      } else if (!this.store.isSeasonalMissionReady()) {
+        return;
+      }
+    }
+
+    const npc = this.getNpc(m.npcId);
+    const baseGold = m.baseGoldReward ?? 5;
+    const bonusText =
+      m.onTimeBonusGold > 0
+        ? ` + 🪙 ${m.onTimeBonusGold}G (โบนัสสำเร็จในฤดู!)`
+        : '';
+
+    await this.store.resolveSeasonEnd({ accepted, offer });
+    this.missionOfferQty.set({});
+    this.seasonIntroLineIdx.set(0);
+    this.closeDrawer();
+
+    // Show follow-up multi-NPC dialogue based on outcome; closing it proceeds to the next season intro
+    if (accepted) {
+      this.openStorySequence(
+        `${m.icon} ${m.title} — สำเร็จ!`,
+        m.doneLines,
+        `ความสนิท: ${npc.avatar} ${npc.name} +${m.heartGain}❤️\n🎁 ได้รับ: 🪙 +${baseGold}G${bonusText}`,
+      );
+    } else {
+      const policy = m.deliveryRule?.shortfallPolicy ?? (isDelivery ? 'take_matching' : 'none');
+      const isAllSellable = !m.deliveryRule?.allowedCardIds?.length;
+      const failFooter =
+        isDelivery && policy === 'take_matching'
+          ? isAllSellable
+            ? `🎒 มอบของทั้งหมดเท่าที่มีให้ ${npc.name} แล้ว — เริ่มฤดูถัดไปใหม่ (กด 🌿 เก็บสมุนไพรป่าตั้งตัวใหม่ได้!)`
+            : `🎒 มอบของตามเงื่อนไขทั้งหมดเท่าที่มีให้ ${npc.name} แล้ว (ของชนิดอื่นยังอยู่ในกระเป๋า) — ไม่ได้รับรางวัลในฤดูนี้`
+          : 'ภารกิจประจำฤดูนี้สิ้นสุดลงแล้ว — เตรียมพบภารกิจใหม่ในฤดูถัดไป!';
+      this.openStorySequence(
+        `${m.icon} ${m.title} — ไม่สำเร็จในฤดูนี้`,
+        m.failLines,
+        failFooter,
+      );
+    }
+  }
+
+  openStorySequence(title: string, lines: DialogueLine[], footer: string): void {
+    if (!lines.length) return;
+    this.storyModal.set({ title, lines, currentIdx: 0, footer });
+  }
+
+  onAdvanceStoryModal(): void {
+    const modal = this.storyModal();
+    if (!modal) return;
+    if (modal.currentIdx < modal.lines.length - 1) {
+      this.storyModal.set({ ...modal, currentIdx: modal.currentIdx + 1 });
+    } else {
+      this.storyModal.set(null);
+    }
   }
 
   closeStoryModal(): void {
@@ -356,10 +559,14 @@ export class GameShellComponent implements OnInit {
     if (drawer === 'market') {
       this.clearTradeSelection();
     }
+    if (drawer === 'quests') {
+      this.missionOfferQty.set({});
+    }
     this.activeDrawer.set(drawer);
   }
 
   onNpcSelect(npcId: NpcId): void {
+    this.missionOfferQty.set({});
     this.selectedNpcId.set(npcId);
     this.activeDrawer.set('npc');
   }
@@ -387,6 +594,7 @@ export class GameShellComponent implements OnInit {
     this.selectedPlot.set(null);
     this.selectedNpcId.set(null);
     this.clearTradeSelection();
+    this.missionOfferQty.set({});
   }
 
   getCard(cardId: string) {

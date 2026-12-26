@@ -12,7 +12,9 @@ import {
   QuestChainStep,
   SceneId,
   SeasonDefinition,
+  SeasonEndResolvePayload,
   ShortQuestState,
+  TradeOfferItem,
   TradePayload,
 } from '../models/game-save.models';
 import { CloudSyncService } from './cloud-sync.service';
@@ -34,11 +36,11 @@ export interface ActiveNpcShortQuest extends ShortQuestState {
 }
 
 const FALLBACK_SEASON: SeasonDefinition = {
-  id: 'spring',
-  name: 'Spring',
-  th: 'ฤดูใบไม้ผลิ',
-  icon: '🌸',
-  themeClass: 'theme-spring',
+  id: 'summer',
+  name: 'Summer',
+  th: 'ฤดูร้อน',
+  icon: '☀️',
+  themeClass: 'theme-summer',
   desc: '',
 };
 
@@ -66,11 +68,11 @@ export class GameStateService {
 
   readonly year = computed(() => this._state()?.year ?? 1);
   readonly week = computed(() => this._state()?.week ?? 1);
-  readonly seasonId = computed(() => this._state()?.season ?? 'spring');
+  readonly seasonId = computed(() => this._state()?.season ?? 'summer');
   readonly season = computed(() => this.content.seasonMap()[this.seasonId()] ?? FALLBACK_SEASON);
   readonly activeScene = computed<SceneId>(() => this._state()?.activeScene ?? 'farm');
   readonly phase = computed(() => this._state()?.phase ?? 'playing');
-  readonly settlementReport = computed(() => this._state()?.settlementReport ?? null);
+  readonly seasonalMission = computed(() => this._state()?.seasonalMission ?? null);
 
   readonly weekInSeason = computed(
     () => ((this.week() - 1) % GAME_CONSTANTS.WEEKS_PER_SEASON) + 1,
@@ -107,16 +109,15 @@ export class GameStateService {
   readonly isTutorialReplay = computed<boolean>(
     () => this._state()?.flags.world.tutorialRewardClaimed ?? false,
   );
+  readonly pendingSeasonIntro = computed<boolean>(
+    () => Boolean(this._state()?.flags.world.pendingSeasonIntro),
+  );
+  readonly pendingSeasonEnd = computed<boolean>(
+    () => Boolean(this._state()?.flags.world.pendingSeasonEnd),
+  );
 
-  readonly legacyPoints = computed(() => this._state()?.flags.oneTimeQuests.legacyPoints ?? 0);
   readonly unlockedUpgrades = computed(
     () => this._state()?.flags.oneTimeQuests.unlockedUpgrades ?? [],
-  );
-  readonly unlockedDecks = computed(
-    () => this._state()?.flags.oneTimeQuests.unlockedDecks ?? ['classic'],
-  );
-  readonly selectedDeck = computed(
-    () => this._state()?.flags.oneTimeQuests.selectedDeck ?? 'classic',
   );
 
   readonly inventory = computed(() => this._state()?.inventory ?? []);
@@ -131,12 +132,49 @@ export class GameStateService {
   );
 
   readonly debtTarget = computed(() => {
-    const s = this._state();
-    if (!s) return GAME_CONSTANTS.BASE_DEBT_TARGET;
-    const discount = s.flags.oneTimeQuests.unlockedUpgrades.includes('debt_discount_10')
-      ? GAME_CONSTANTS.CREDITOR_FAVOR_DISCOUNT_AMOUNT
-      : 0;
-    return GAME_CONSTANTS.BASE_DEBT_TARGET - discount;
+    const m = this.seasonalMission();
+    if (m) return m.targetAssets;
+    return GAME_CONSTANTS.BASE_DEBT_TARGET;
+  });
+
+  readonly sellableBagValue = computed(() =>
+    this.inventoryStacks().reduce((sum, st) => sum + st.unitSellValue * st.count, 0),
+  );
+
+  readonly eligibleMissionStacks = computed<InventoryStack[]>(() => {
+    const m = this.seasonalMission();
+    const stacks = this.inventoryStacks();
+    if (!m) return [];
+    const allowed = m.deliveryRule?.allowedCardIds;
+    if (allowed && allowed.length > 0) {
+      return stacks.filter((st) => allowed.includes(st.cardId));
+    }
+    return stacks.filter((st) => st.unitSellValue > 0);
+  });
+
+  readonly seasonalMissionUnit = computed(() =>
+    this.seasonalMission()?.objectiveType === 'deliver_items' ? ' ชิ้น' : 'G',
+  );
+
+  readonly seasonalMissionCurrentValue = computed(() => {
+    const m = this.seasonalMission();
+    if (m?.objectiveType === 'deliver_items') {
+      return this.eligibleMissionStacks().reduce((sum, st) => sum + st.count, 0);
+    }
+    if (m?.objectiveType === 'deliver_value') {
+      return this.eligibleMissionStacks().reduce(
+        (sum, st) => sum + st.unitSellValue * st.count,
+        0,
+      );
+    }
+    return this.assetBreakdown().total;
+  });
+
+  readonly isSeasonalMissionReady = computed(() => {
+    const m = this.seasonalMission();
+    return Boolean(
+      m && m.status === 'active' && this.seasonalMissionCurrentValue() >= m.targetAssets,
+    );
   });
 
   readonly assetBreakdown = computed<AssetBreakdown>(() => {
@@ -310,31 +348,24 @@ export class GameStateService {
     this.commitState(next);
   }
 
-  async goToSanctuary(): Promise<void> {
+  async claimSeasonalMission(offer?: TradeOfferItem[]): Promise<void> {
     const current = this._state();
     if (!current) return;
-    const next = await this.engine.goToSanctuary(current);
+    const next = await this.engine.claimSeasonalMission(current, offer);
     this.commitState(next);
   }
 
-  async buyMetaUpgrade(upgradeId: string): Promise<void> {
+  async dismissSeasonIntro(): Promise<void> {
     const current = this._state();
     if (!current) return;
-    const next = await this.engine.buyMetaUpgrade(current, upgradeId);
+    const next = await this.engine.dismissSeasonIntro(current);
     this.commitState(next);
   }
 
-  async selectOrUnlockDeck(deckId: string): Promise<void> {
+  async resolveSeasonEnd(payload: SeasonEndResolvePayload): Promise<void> {
     const current = this._state();
     if (!current) return;
-    const next = await this.engine.selectOrUnlockDeck(current, deckId);
-    this.commitState(next);
-  }
-
-  async startNextCycle(): Promise<void> {
-    const current = this._state();
-    if (!current) return;
-    const next = await this.engine.startNextCycle(current);
+    const next = await this.engine.resolveSeasonEnd(current, payload);
     this.commitState(next);
   }
 

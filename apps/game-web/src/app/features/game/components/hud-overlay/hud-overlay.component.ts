@@ -1,5 +1,7 @@
+import { NgClass } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import {
+  ActiveSeasonalMissionState,
   AssetBreakdown,
   FestivalDefinition,
   SceneId,
@@ -9,7 +11,7 @@ import {
 @Component({
   selector: 'app-hud-overlay',
   standalone: true,
-  imports: [],
+  imports: [NgClass],
   templateUrl: './hud-overlay.component.html',
   styleUrl: './hud-overlay.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -24,11 +26,15 @@ export class HudOverlayComponent {
   readonly bagCount = input.required<number>();
   readonly assets = input.required<AssetBreakdown>();
   readonly debtTarget = input.required<number>();
+  readonly missionCurrentValue = input.required<number>();
+  readonly missionUnit = input<string>('G');
+  readonly seasonalMission = input<ActiveSeasonalMissionState | null>(null);
   readonly activeFestival = input<FestivalDefinition | null>(null);
   readonly activeScene = input.required<SceneId>();
 
   readonly settingsClick = output<void>();
   readonly journalClick = output<void>();
+  readonly missionClick = output<void>();
   readonly sceneToggle = output<SceneId>();
 
   readonly nextScene = computed<SceneId>(() =>
@@ -45,12 +51,14 @@ export class HudOverlayComponent {
     return this.activeFestival()?.icon ?? '🏘️';
   });
 
+  readonly isMissionReady = computed(() => {
+    const m = this.seasonalMission();
+    return Boolean(m && m.status === 'active' && this.missionCurrentValue() >= m.targetAssets);
+  });
+
   readonly countdownText = computed(() => {
     const fest = this.activeFestival();
     if (fest) return `🎉 ${fest.name}!`;
-    if (this.week() > 36) {
-      return `คิดบัญชี: อีก ${this.weeksUntilYearEnd()}w`;
-    }
     return `เปลี่ยนฤดู: อีก ${this.weeksUntilNextSeason()}w`;
   });
 
