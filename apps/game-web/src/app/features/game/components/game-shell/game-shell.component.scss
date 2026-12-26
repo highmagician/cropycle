@@ -4,11 +4,10 @@
 
 .game-shell {
   width: 100%;
-  max-width: 480px;
+  max-width: none;
   height: 100dvh;
   background: #a67c4e;
-  border-left: 1px solid rgba(157, 108, 64, 0.45);
-  border-right: 1px solid rgba(157, 108, 64, 0.45);
+  border: none;
 
   &.theme-spring {
     --workbench-top: #c89d6c;
@@ -31,13 +30,7 @@
   }
 }
 
-/* Portrait Stacked Mode (Mobile & Portrait Tablet) */
-@media (min-width: 640px) and (max-width: 1023px) and (orientation: portrait) {
-  .game-shell {
-    max-width: 680px;
-  }
-}
-
+/* Portrait Stacked Mode (Full-bleed width on all mobile, narrow browser, and portrait tablet sizes) */
 @media (max-width: 1023px) {
   .diorama-stage.diorama-playing {
     overflow-y: auto;
@@ -67,17 +60,11 @@
   .diorama-playing .dock-slot {
     position: fixed;
     bottom: 0;
-    left: 50%;
-    transform: translateX(-50%);
+    left: 0;
+    right: 0;
     width: 100%;
-    max-width: 480px;
+    max-width: none;
     z-index: 40;
-  }
-}
-
-@media (min-width: 640px) and (max-width: 1023px) and (orientation: portrait) {
-  .diorama-playing .dock-slot {
-    max-width: 680px;
   }
 }
 
