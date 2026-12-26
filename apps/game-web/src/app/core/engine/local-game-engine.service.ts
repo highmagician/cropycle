@@ -1235,6 +1235,7 @@ export class LocalGameEngineService implements GameEngineApi {
     return {
       id: def.id,
       storyOrder: def.storyOrder,
+      scene: def.scene,
       objectiveType: def.objectiveType,
       deliveryRule,
       npcId: def.npcId,

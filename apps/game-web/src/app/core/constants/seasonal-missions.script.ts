@@ -28,6 +28,7 @@ export const SEASONAL_STORY_MISSIONS: readonly SeasonalMissionDefinition[] = [
     id: 'story_repay_grandpa_debt',
     storyOrder: 1,
     season: 'summer',
+    scene: 'farm',
     objectiveType: 'deliver_value',
     deliveryRule: {
       // รับของที่ขายได้ทุกชนิด, เป้าหมายคำนวณอัตโนมัติตามศักยภาพฟาร์ม, หากส่งไม่พอจะรับของที่ส่งให้ทั้งหมดเท่าที่มี
@@ -81,6 +82,7 @@ export const SEASONAL_STORY_MISSIONS: readonly SeasonalMissionDefinition[] = [
     id: 'story_autumn_pumpkin_festival',
     storyOrder: 2,
     season: 'autumn',
+    scene: 'shop',
     objectiveType: 'deliver_items',
     deliveryRule: {
       // รับเฉพาะฟักทอง 4 ลูก — หากมีไม่พอจะขอรับเฉพาะฟักทองทั้งหมดที่มี (ไม่แตะของอื่น) และอดรับรางวัล
@@ -136,6 +138,7 @@ export const SEASONAL_STORY_MISSIONS: readonly SeasonalMissionDefinition[] = [
     id: 'story_winter_warmth',
     storyOrder: 3,
     season: 'winter',
+    scene: 'workshop',
     objectiveType: 'deliver_value',
     deliveryRule: {
       // ส่งผลผลิตหรือสินค้าแปรรูปฤดูหนาวให้ครบมูลค่าเป้าหมาย (หากไม่พอ รับเฉพาะของที่ตรงชนิดเท่าที่มี)

@@ -1,4 +1,4 @@
-import { NpcId, SceneId, SeasonId } from '../models/game-save.models';
+import { DialogSceneId, NpcId, SceneId, SeasonId } from '../models/game-save.models';
 
 /**
  * Centralized asset manifest for Cropycle.
@@ -21,6 +21,14 @@ export const GAME_ASSETS = {
       autumn: '/assets/diorama-village-autumn.webp',
       winter: '/assets/diorama-village-winter.webp',
     } as Record<SeasonId, string>,
+    /** Character-free dialog scene backdrops for compositing any NPC speaker */
+    dialogScenes: {
+      farm: '/assets/banner-bg-grandpa.webp',
+      office: '/assets/banner-bg-kamphon.webp',
+      greenhouse: '/assets/banner-bg-mint.webp',
+      shop: '/assets/banner-bg-somsri.webp',
+      workshop: '/assets/banner-bg-tom.webp',
+    } as Record<DialogSceneId, string>,
   },
 
   SPRITES: {
@@ -41,6 +49,16 @@ export const GAME_ASSETS = {
       mint: '/assets/npc-mint.webp',
     } as Record<NpcId, string>,
 
+    /** Transparent-background NPC bust cutouts composited over any dialog scene */
+    busts: {
+      grandpa: '/assets/npc-bust-grandpa.webp',
+      kamphon: '/assets/npc-bust-kamphon.webp',
+      somsri: '/assets/npc-bust-somsri.webp',
+      tom: '/assets/npc-bust-tom.webp',
+      mint: '/assets/npc-bust-mint.webp',
+    } as Record<NpcId, string>,
+
+    /** Legacy baked banners retained for compatibility */
     banners: {
       grandpa: '/assets/banner-npc-grandpa.webp',
       kamphon: '/assets/banner-npc-kamphon.webp',
@@ -84,8 +102,28 @@ export const GAME_ASSETS = {
   },
 } as const;
 
+const NPC_DEFAULT_DIALOG_SCENE: Record<NpcId, DialogSceneId> = {
+  grandpa: 'farm',
+  kamphon: 'office',
+  mint: 'greenhouse',
+  somsri: 'shop',
+  tom: 'workshop',
+};
+
 export function getSceneBackground(scene: SceneId, season: SeasonId): string {
   return GAME_ASSETS.BACKGROUNDS[scene][season] ?? GAME_ASSETS.BACKGROUNDS.farm.summer;
+}
+
+export function getNpcDefaultDialogScene(npcId: NpcId): DialogSceneId {
+  return NPC_DEFAULT_DIALOG_SCENE[npcId] ?? 'farm';
+}
+
+export function getDialogSceneBackground(sceneId: DialogSceneId): string {
+  return GAME_ASSETS.BACKGROUNDS.dialogScenes[sceneId] ?? GAME_ASSETS.BACKGROUNDS.dialogScenes.farm;
+}
+
+export function getNpcBustSprite(npcId: NpcId): string {
+  return GAME_ASSETS.SPRITES.busts[npcId] ?? GAME_ASSETS.SPRITES.busts.grandpa;
 }
 
 export function getStationSprite(stationId: string): string {
