@@ -10,6 +10,7 @@ on:
       - 'apps/game-web/**'
       - 'packages/shared/**'
       - 'firebase.json'
+      - '.firebaserc'
       - '.github/workflows/deploy-game-stack.yml'
   pull_request:
     paths:
@@ -17,6 +18,7 @@ on:
       - 'apps/game-web/**'
       - 'packages/shared/**'
       - 'firebase.json'
+      - '.firebaserc'
       - '.github/workflows/deploy-game-stack.yml'
   workflow_dispatch:
     inputs:
@@ -109,6 +111,7 @@ jobs:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           projectId: ${{ vars.FIREBASE_PROJECT_ID || 'cropycle' }}
+          target: ${{ vars.FIREBASE_PR_HOSTING_TARGET || 'prod' }}
 
   # =========================================================================
   # STG PIPELINE (develop / manual STG): game-api -> game-web
@@ -182,14 +185,30 @@ jobs:
           npm ci
           npm run build
 
+      - name: Configure STG Hosting site override (optional)
+        if: ${{ vars.FIREBASE_STG_SITE != '' }}
+        env:
+          PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID || 'cropycle' }}
+          STG_SITE: ${{ vars.FIREBASE_STG_SITE }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const rc = JSON.parse(fs.readFileSync(".firebaserc", "utf8"));
+            rc.targets = rc.targets || {};
+            rc.targets[process.env.PROJECT_ID] = rc.targets[process.env.PROJECT_ID] || {};
+            rc.targets[process.env.PROJECT_ID].hosting = rc.targets[process.env.PROJECT_ID].hosting || {};
+            rc.targets[process.env.PROJECT_ID].hosting.stg = [process.env.STG_SITE];
+            fs.writeFileSync(".firebaserc", JSON.stringify(rc, null, 2) + "\n");
+          '
+
       - name: Deploy Game Web to Firebase Hosting (STG)
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-          channelId: ${{ vars.FIREBASE_CHANNEL_ID || 'stg' }}
+          channelId: ${{ vars.FIREBASE_CHANNEL_ID || 'live' }}
           projectId: ${{ vars.FIREBASE_PROJECT_ID || 'cropycle' }}
-          expires: 30d
+          target: ${{ vars.FIREBASE_HOSTING_TARGET || 'stg' }}
 
   # =========================================================================
   # PROD PIPELINE (main / manual PROD): game-api -> game-web
@@ -270,3 +289,4 @@ jobs:
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           channelId: ${{ vars.FIREBASE_CHANNEL_ID || 'live' }}
           projectId: ${{ vars.FIREBASE_PROJECT_ID || 'cropycle' }}
+          target: ${{ vars.FIREBASE_HOSTING_TARGET || 'prod' }}
