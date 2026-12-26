@@ -90,6 +90,11 @@ export interface QuestChainDefinition {
 
 export type SeasonalMissionObjectiveType = 'deliver_value' | 'assets';
 
+export interface DialogueLine {
+  npcId: NpcId;
+  text: string;
+}
+
 export interface SeasonalMissionDefinition {
   id: string;
   storyOrder?: number;
@@ -99,10 +104,10 @@ export interface SeasonalMissionDefinition {
   icon: string;
   title: string;
   desc: string;
-  introText: string;
+  introLines: DialogueLine[];
   seasonEndPrompt: string;
-  doneText: string;
-  failText: string;
+  doneLines: DialogueLine[];
+  failLines: DialogueLine[];
   baseGoldReward: number;
   heartGain: number;
   onTimeBonusGold: number;
@@ -116,10 +121,10 @@ export interface ActiveSeasonalMissionState {
   icon: string;
   title: string;
   desc: string;
-  introText: string;
+  introLines: DialogueLine[];
   seasonEndPrompt: string;
-  doneText: string;
-  failText: string;
+  doneLines: DialogueLine[];
+  failLines: DialogueLine[];
   targetAssets: number;
   baselineAssets: number;
   startedYear: number;

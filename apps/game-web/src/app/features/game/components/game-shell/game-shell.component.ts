@@ -20,6 +20,8 @@ import {
   RECIPES,
 } from '../../../../core/constants/game-data.constants';
 import {
+  ActiveSeasonalMissionState,
+  DialogueLine,
   InventoryStack,
   NpcId,
   PlotSlot,
@@ -37,9 +39,9 @@ import { TutorialSpotlightComponent } from '../tutorial-spotlight/tutorial-spotl
 type ActiveDrawer = 'none' | 'bag' | 'plot' | 'quests' | 'recipes' | 'settings' | 'market' | 'npc';
 
 interface StoryCompletionModal {
-  npcId: NpcId;
   title: string;
-  body: string;
+  lines: DialogueLine[];
+  currentIdx: number;
   footer: string;
 }
 
@@ -75,6 +77,7 @@ export class GameShellComponent implements OnInit {
   readonly selectedPlot = signal<PlotSlot | null>(null);
   readonly selectedNpcId = signal<NpcId | null>(null);
   readonly storyModal = signal<StoryCompletionModal | null>(null);
+  readonly seasonIntroLineIdx = signal<number>(0);
 
   readonly settingsNotice = signal<string | null>(null);
 
@@ -225,12 +228,11 @@ export class GameShellComponent implements OnInit {
       : `\n\n🎉 สำเร็จภารกิจต่อเนื่อง "${chain.title}" ครบทุกขั้นตอนแล้ว!`;
 
     this.closeDrawer();
-    this.storyModal.set({
-      npcId: step.npcId,
-      title: `${chain.icon} ${step.title} — สำเร็จ!`,
-      body: `${step.doneText}${nextHint}`,
-      footer: `ความสนิท: ${heartNotes}\n🎁 ได้รับ: ${step.reward.label}`,
-    });
+    this.openStorySequence(
+      `${chain.icon} ${step.title} — สำเร็จ!`,
+      [{ npcId: step.npcId, text: `${step.doneText}${nextHint}` }],
+      `ความสนิท: ${heartNotes}\n🎁 ได้รับ: ${step.reward.label}`,
+    );
   }
 
   async onCompleteShortQuest(npcId: Exclude<NpcId, 'grandpa'>): Promise<void> {
@@ -248,12 +250,11 @@ export class GameShellComponent implements OnInit {
       : 'ความสนิท: (ภารกิจวนซ้ำนี้เคยทำแล้ว — ไม่เพิ่มหัวใจซ้ำ)';
 
     this.closeDrawer();
-    this.storyModal.set({
-      npcId,
-      title: `✅ ${sq.title} — สำเร็จ!`,
-      body: npc.dialogues[Math.min(npc.dialogues.length - 1, hearts)] ?? '',
-      footer: `${heartLine}\n🎁 ได้รับ: ${sq.reward.label}`,
-    });
+    this.openStorySequence(
+      `✅ ${sq.title} — สำเร็จ!`,
+      [{ npcId, text: npc.dialogues[Math.min(npc.dialogues.length - 1, hearts)] ?? '' }],
+      `${heartLine}\n🎁 ได้รับ: ${sq.reward.label}`,
+    );
   }
 
   getMissionOfferQty(stackKey: string): number {
@@ -307,15 +308,33 @@ export class GameShellComponent implements OnInit {
     await this.store.claimSeasonalMission(offer);
     this.missionOfferQty.set({});
     this.closeDrawer();
-    this.storyModal.set({
-      npcId: m.npcId,
-      title: `${m.icon} ${m.title} — สำเร็จ!`,
-      body: m.doneText,
-      footer: `ความสนิท: ${npc.avatar} ${npc.name} +${m.heartGain}❤️\n🎁 ได้รับ: 🪙 +${baseGold}G${bonusText}`,
-    });
+    this.openStorySequence(
+      `${m.icon} ${m.title} — สำเร็จ!`,
+      m.doneLines,
+      `ความสนิท: ${npc.avatar} ${npc.name} +${m.heartGain}❤️\n🎁 ได้รับ: 🪙 +${baseGold}G${bonusText}`,
+    );
   }
 
-  async onDismissSeasonIntro(): Promise<void> {
+  getSeasonIntroLine(mission: ActiveSeasonalMissionState): DialogueLine {
+    const lines = mission.introLines;
+    if (!lines || lines.length === 0) {
+      return { npcId: mission.npcId, text: mission.desc };
+    }
+    const idx = Math.min(this.seasonIntroLineIdx(), lines.length - 1);
+    return lines[idx];
+  }
+
+  isSeasonIntroLastLine(mission: ActiveSeasonalMissionState): boolean {
+    const total = mission.introLines?.length ?? 1;
+    return this.seasonIntroLineIdx() >= total - 1;
+  }
+
+  async onAdvanceSeasonIntro(mission: ActiveSeasonalMissionState): Promise<void> {
+    if (!this.isSeasonIntroLastLine(mission)) {
+      this.seasonIntroLineIdx.update((idx) => idx + 1);
+      return;
+    }
+    this.seasonIntroLineIdx.set(0);
     await this.store.dismissSeasonIntro();
   }
 
@@ -349,23 +368,37 @@ export class GameShellComponent implements OnInit {
 
     await this.store.resolveSeasonEnd({ accepted, offer });
     this.missionOfferQty.set({});
+    this.seasonIntroLineIdx.set(0);
     this.closeDrawer();
 
-    // Show follow-up NPC dialogue based on outcome; closing it proceeds to the next season intro
+    // Show follow-up multi-NPC dialogue based on outcome; closing it proceeds to the next season intro
     if (accepted) {
-      this.storyModal.set({
-        npcId: m.npcId,
-        title: `${m.icon} ${m.title} — สำเร็จ!`,
-        body: m.doneText,
-        footer: `ความสนิท: ${npc.avatar} ${npc.name} +${m.heartGain}❤️\n🎁 ได้รับ: 🪙 +${baseGold}G${bonusText}`,
-      });
+      this.openStorySequence(
+        `${m.icon} ${m.title} — สำเร็จ!`,
+        m.doneLines,
+        `ความสนิท: ${npc.avatar} ${npc.name} +${m.heartGain}❤️\n🎁 ได้รับ: 🪙 +${baseGold}G${bonusText}`,
+      );
     } else {
-      this.storyModal.set({
-        npcId: m.npcId,
-        title: `${m.icon} ${m.title} — ไม่สำเร็จในฤดูนี้`,
-        body: m.failText,
-        footer: 'ภารกิจประจำฤดูนี้สิ้นสุดลงแล้ว — เตรียมพบภารกิจใหม่ในฤดูถัดไป!',
-      });
+      this.openStorySequence(
+        `${m.icon} ${m.title} — ไม่สำเร็จในฤดูนี้`,
+        m.failLines,
+        'ภารกิจประจำฤดูนี้สิ้นสุดลงแล้ว — เตรียมพบภารกิจใหม่ในฤดูถัดไป!',
+      );
+    }
+  }
+
+  openStorySequence(title: string, lines: DialogueLine[], footer: string): void {
+    if (!lines.length) return;
+    this.storyModal.set({ title, lines, currentIdx: 0, footer });
+  }
+
+  onAdvanceStoryModal(): void {
+    const modal = this.storyModal();
+    if (!modal) return;
+    if (modal.currentIdx < modal.lines.length - 1) {
+      this.storyModal.set({ ...modal, currentIdx: modal.currentIdx + 1 });
+    } else {
+      this.storyModal.set(null);
     }
   }
 

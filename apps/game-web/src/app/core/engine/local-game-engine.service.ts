@@ -698,11 +698,12 @@ export class LocalGameEngineService implements GameEngineApi {
     const rewardSummary = this.applySeasonalMissionCompletion(next, nextMission);
     nextMission.status = 'completed';
 
+    const doneHeadline = nextMission.doneLines[0]?.text ?? `สำเร็จภารกิจ "${nextMission.title}"!`;
     next.activeBroadcasts = this.buildBroadcasts(
       next,
       this.createBroadcast(
         nextMission.npcId,
-        `${nextMission.doneText} (${rewardSummary})`,
+        `${doneHeadline} (${rewardSummary})`,
         'festival',
         next.week,
       ),
@@ -1180,10 +1181,10 @@ export class LocalGameEngineService implements GameEngineApi {
       icon: def.icon,
       title: def.title,
       desc: def.desc,
-      introText: def.introText,
+      introLines: def.introLines.map((l) => ({ ...l })),
       seasonEndPrompt: def.seasonEndPrompt,
-      doneText: def.doneText,
-      failText: def.failText,
+      doneLines: def.doneLines.map((l) => ({ ...l })),
+      failLines: def.failLines.map((l) => ({ ...l })),
       targetAssets,
       baselineAssets: assets.total,
       startedYear: state.year,
@@ -1252,9 +1253,10 @@ export class LocalGameEngineService implements GameEngineApi {
       !state.seasonalMission ||
       typeof state.seasonalMission.baseGoldReward !== 'number' ||
       !state.seasonalMission.objectiveType ||
-      !state.seasonalMission.introText ||
-      !state.seasonalMission.seasonEndPrompt ||
-      !state.seasonalMission.failText
+      !Array.isArray(state.seasonalMission.introLines) ||
+      state.seasonalMission.introLines.length === 0 ||
+      !Array.isArray(state.seasonalMission.doneLines) ||
+      !Array.isArray(state.seasonalMission.failLines)
     ) {
       state.seasonalMission = this.createSeasonalMissionForState(state, state.season);
     }

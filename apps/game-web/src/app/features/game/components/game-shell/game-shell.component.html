@@ -1124,30 +1124,31 @@
       }
 
       <!-- =================================================================== -->
-      <!-- SEASON INTRO NPC STORY MODAL (Start of each season)                 -->
+      <!-- SEASON INTRO NPC STORY MODAL (Multi-NPC dialogue, before tutorial)  -->
       <!-- =================================================================== -->
       @if (
-        store.tutorialStep() === null &&
         !storyModal() &&
         !store.pendingSeasonEnd() &&
         store.pendingSeasonIntro() &&
         store.seasonalMission();
         as introMission
       ) {
-        @let introNpc = getNpc(introMission.npcId);
+        @let introLine = getSeasonIntroLine(introMission);
+        @let introSpeaker = getNpc(introLine.npcId);
+        @let introLast = isSeasonIntroLastLine(introMission);
         <div class="fixed inset-0 z-[55] bg-black/75 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4">
           <div class="npc-modal-wrap font-ui w-full max-w-[480px] max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl sm:rounded-3xl">
-            <!-- Top 16:9 Character Scene Banner with Season Story Intro -->
+            <!-- Top 16:9 Character Scene Banner switching per speaker -->
             <div class="relative w-full aspect-[16/9] shrink-0 overflow-hidden bg-[#3a2212]">
               <img
-                [src]="getNpcBanner(introMission.npcId)"
-                [alt]="introNpc.name"
+                [src]="getNpcBanner(introLine.npcId)"
+                [alt]="introSpeaker.name"
                 class="w-full h-full object-cover object-right block"
               />
               <div class="absolute inset-0 bg-gradient-to-r from-black/30 via-transparent to-transparent pointer-events-none"></div>
               <div class="absolute inset-y-0 left-0 w-[62%] p-3 flex items-center">
                 <div class="npc-speech-box w-full max-h-full overflow-y-auto rounded-2xl p-2.5 sm:p-3 shadow-lg font-dialogue text-xs sm:text-sm leading-relaxed text-ink font-semibold">
-                  {{ introMission.introText }}
+                  {{ introLine.text }}
                 </div>
               </div>
             </div>
@@ -1157,8 +1158,8 @@
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2.5 min-w-0">
                   <img
-                    [src]="getNpcPortrait(introMission.npcId)"
-                    [alt]="introNpc.name"
+                    [src]="getNpcPortrait(introLine.npcId)"
+                    [alt]="introSpeaker.name"
                     class="w-11 h-11 rounded-2xl border-2 border-[#f5c969] object-cover object-top shrink-0 bg-parchment"
                   />
                   <div class="min-w-0">
@@ -1166,40 +1167,50 @@
                       {{ store.season().icon }} ปีที่ {{ store.year() }} · {{ store.season().th }}
                     </div>
                     <h3 class="font-extrabold text-sm sm:text-base text-[#fff6e5] leading-tight truncate m-0">
-                      {{ introNpc.name }} — {{ introNpc.role }}
+                      {{ introSpeaker.name }} — {{ introSpeaker.role }}
                     </h3>
                   </div>
                 </div>
-                @if (introMission.storyOrder) {
-                  <span class="px-2 py-0.5 rounded-full bg-amber-600 text-white text-[10px] font-bold shrink-0">
-                    เนื้อเรื่อง บทที่ {{ introMission.storyOrder }}
-                  </span>
-                }
+                <div class="flex items-center gap-1.5 shrink-0">
+                  @if (introMission.introLines.length > 1) {
+                    <span class="px-2 py-0.5 rounded-full bg-black/35 border border-[#a97648]/70 text-[#ffebb8] text-[10px] font-bold tabular-nums">
+                      {{ seasonIntroLineIdx() + 1 }}/{{ introMission.introLines.length }}
+                    </span>
+                  }
+                  @if (introMission.storyOrder) {
+                    <span class="px-2 py-0.5 rounded-full bg-amber-600 text-white text-[10px] font-bold">
+                      บทที่ {{ introMission.storyOrder }}
+                    </span>
+                  }
+                </div>
               </div>
 
-              <div class="npc-parchment rounded-2xl p-3 space-y-1.5 border-2 border-amber-500 text-ink">
-                <div class="font-extrabold text-sm">
-                  {{ introMission.icon }} ภารกิจประจำฤดู: {{ introMission.title }}
+              @if (introLast) {
+                <div class="npc-parchment rounded-2xl p-3 space-y-1.5 border-2 border-amber-500 text-ink">
+                  <div class="font-extrabold text-sm">
+                    {{ introMission.icon }} ภารกิจประจำฤดู: {{ introMission.title }}
+                  </div>
+                  <div class="text-[11px] text-ink-muted leading-relaxed">
+                    {{ introMission.desc }}
+                  </div>
+                  <div class="pt-1 flex flex-wrap items-center justify-between gap-1 text-[11px] font-bold">
+                    <span class="text-amber-900">
+                      🎯 เป้าหมาย: {{ introMission.targetAssets }}G (ภายใน 12 สัปดาห์)
+                    </span>
+                    <span class="text-emerald-800">
+                      🎁 🪙 +{{ introMission.baseGoldReward + introMission.onTimeBonusGold }}G · ❤️ +{{ introMission.heartGain }}
+                    </span>
+                  </div>
                 </div>
-                <div class="text-[11px] text-ink-muted leading-relaxed">
-                  {{ introMission.desc }}
-                </div>
-                <div class="pt-1 flex flex-wrap items-center justify-between gap-1 text-[11px] font-bold">
-                  <span class="text-amber-900">
-                    🎯 เป้าหมาย: {{ introMission.targetAssets }}G (ภายใน 12 สัปดาห์)
-                  </span>
-                  <span class="text-emerald-800">
-                    🎁 🪙 +{{ introMission.baseGoldReward + introMission.onTimeBonusGold }}G · ❤️ +{{ introMission.heartGain }}
-                  </span>
-                </div>
-              </div>
+              }
 
               <button
                 type="button"
-                class="w-full py-2.5 rounded-xl bg-emerald-700 text-white text-sm font-extrabold cursor-pointer shadow-lg"
-                (click)="onDismissSeasonIntro()"
+                class="w-full py-2.5 rounded-xl text-white text-sm font-extrabold cursor-pointer shadow-lg"
+                [ngClass]="introLast ? 'bg-emerald-700' : 'bg-amber-600'"
+                (click)="onAdvanceSeasonIntro(introMission)"
               >
-                🌱 รับทราบ! เริ่มลุย{{ store.season().th }}เลย
+                {{ introLast ? '🌱 รับทราบ! เริ่มลุย' + store.season().th + 'เลย' : 'ถัดไป ▶' }}
               </button>
             </div>
           </div>
@@ -1207,50 +1218,85 @@
       }
 
       <!-- =================================================================== -->
-      <!-- QUEST COMPLETION STORY MODAL (Prototype showStoryModal)             -->
+      <!-- MULTI-NPC STORY / OUTCOME DIALOGUE MODAL                            -->
       <!-- =================================================================== -->
       @if (storyModal(); as story) {
+        @let curLine = story.lines[story.currentIdx];
+        @let speaker = getNpc(curLine.npcId);
+        @let isLastLine = story.currentIdx >= story.lines.length - 1;
         <div
-          class="fixed inset-0 z-[60] bg-black/70 backdrop-blur-xs flex items-center justify-center p-4"
-          (click)="closeStoryModal()"
+          class="fixed inset-0 z-[60] bg-black/75 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4"
+          (click)="onAdvanceStoryModal()"
         >
           <div
-            class="npc-wood-panel font-ui w-full max-w-[420px] rounded-3xl p-4 space-y-3 border-2 border-[#f4c864] shadow-2xl"
+            class="npc-modal-wrap font-ui w-full max-w-[460px] max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl sm:rounded-3xl border-2 border-[#f4c864]"
             (click)="$event.stopPropagation()"
           >
-            <div class="flex items-center gap-3">
+            <!-- Top 16:9 Speaker Scene Banner -->
+            <div class="relative w-full aspect-[16/9] shrink-0 overflow-hidden bg-[#3a2212]">
               <img
-                [src]="getNpcPortrait(story.npcId)"
-                [alt]="story.title"
-                class="w-12 h-12 rounded-2xl border-2 border-[#f5c969] object-cover object-top shrink-0 bg-parchment"
+                [src]="getNpcBanner(curLine.npcId)"
+                [alt]="speaker.name"
+                class="w-full h-full object-cover object-right block"
               />
-              <h3 class="text-sm sm:text-base font-extrabold text-[#fff6e5] m-0 leading-snug">
-                {{ story.title }}
-              </h3>
+              <div class="absolute inset-0 bg-gradient-to-r from-black/30 via-transparent to-transparent pointer-events-none"></div>
+              <div class="absolute inset-y-0 left-0 w-[62%] p-3 flex items-center">
+                <div class="npc-speech-box w-full max-h-full overflow-y-auto rounded-2xl p-2.5 sm:p-3 shadow-lg font-dialogue text-xs sm:text-sm leading-relaxed text-ink font-semibold whitespace-pre-line">
+                  {{ curLine.text }}
+                </div>
+              </div>
             </div>
 
-            <div class="npc-parchment rounded-2xl p-3 font-dialogue text-xs sm:text-sm font-semibold text-ink whitespace-pre-line leading-relaxed">
-              {{ story.body }}
-            </div>
+            <!-- Wooden Footer & Next/Confirm Controls -->
+            <div class="npc-wood-panel p-3.5 space-y-3 text-xs">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <img
+                    [src]="getNpcPortrait(curLine.npcId)"
+                    [alt]="speaker.name"
+                    class="w-11 h-11 rounded-2xl border-2 border-[#f5c969] object-cover object-top shrink-0 bg-parchment"
+                  />
+                  <div class="min-w-0">
+                    <div class="text-[11px] font-bold text-[#ffd89b] truncate">{{ story.title }}</div>
+                    <h3 class="text-sm sm:text-base font-extrabold text-[#fff6e5] m-0 leading-tight truncate">
+                      {{ speaker.name }}
+                    </h3>
+                  </div>
+                </div>
+                @if (story.lines.length > 1) {
+                  <span class="px-2 py-0.5 rounded-full bg-black/35 border border-[#a97648]/70 text-[#ffebb8] text-[10px] font-bold tabular-nums shrink-0">
+                    {{ story.currentIdx + 1 }}/{{ story.lines.length }}
+                  </span>
+                }
+              </div>
 
-            <div class="rounded-xl p-2.5 bg-black/25 border border-[#a97648]/60 text-xs text-[#ffebb8] whitespace-pre-line">
-              {{ story.footer }}
-            </div>
+              @if (isLastLine && story.footer) {
+                <div class="rounded-xl p-2.5 bg-black/25 border border-[#a97648]/60 text-xs text-[#ffebb8] whitespace-pre-line">
+                  {{ story.footer }}
+                </div>
+              }
 
-            <button
-              type="button"
-              class="w-full py-2.5 rounded-xl bg-emerald-700 text-white text-sm font-extrabold cursor-pointer"
-              (click)="closeStoryModal()"
-            >
-              ตกลง
-            </button>
+              <button
+                type="button"
+                class="w-full py-2.5 rounded-xl text-white text-sm font-extrabold cursor-pointer shadow-lg"
+                [ngClass]="isLastLine ? 'bg-emerald-700' : 'bg-amber-600'"
+                (click)="onAdvanceStoryModal()"
+              >
+                {{ isLastLine ? 'ตกลง' : 'ถัดไป ▶' }}
+              </button>
+            </div>
           </div>
         </div>
       }
 
-      <!-- Self-Contained Simulated Spotlight Tutorial Overlay -->
+      <!-- Self-Contained Simulated Spotlight Tutorial Overlay (starts after Season 1 Intro) -->
       <app-tutorial-spotlight
-        [active]="store.tutorialStep() !== null"
+        [active]="
+          store.tutorialStep() !== null &&
+          !store.pendingSeasonIntro() &&
+          !store.pendingSeasonEnd() &&
+          !storyModal()
+        "
         [isReplay]="store.isTutorialReplay()"
         (skipClick)="onSkipTutorial()"
         (completeClick)="onCompleteTutorial()"
