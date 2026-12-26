@@ -17,16 +17,28 @@
         (keydown.enter)="onTileClick(tile)"
         (keydown.space)="$event.preventDefault(); onTileClick(tile)"
       >
-        <!-- Top Badges: Value/Tag + Bag Stock -->
-        <div class="flex items-center justify-between gap-1 text-[10px] font-bold leading-none">
-          <span class="px-1.5 py-0.5 rounded-md bg-amber-950/10 text-amber-950 shrink-0 tabular-nums">
-            {{ tile.badgeText }}
+        <!-- Top Row: ? Info Button (top-left) + Prominent Sell/Buy Price (top-right) -->
+        <div class="flex items-center justify-between gap-1">
+          <button
+            type="button"
+            class="tile-info-btn w-5 h-5 rounded-full text-[11px] font-extrabold flex items-center justify-center shrink-0 cursor-pointer"
+            [attr.data-item-info]="tile.cardId"
+            [attr.aria-label]="'ดูรายละเอียด ' + tile.name"
+            (click)="onInfoClick($event, tile)"
+          >
+            ?
+          </button>
+
+          <span
+            class="tile-price-badge px-1.5 py-0.5 rounded-lg text-xs font-extrabold leading-none shrink-0 tabular-nums"
+            [ngClass]="{
+              'tile-price--sell': tile.priceKind === 'sell',
+              'tile-price--buy': tile.priceKind === 'buy',
+              'tile-price--quest': tile.priceKind === 'quest'
+            }"
+          >
+            {{ tile.priceText }}
           </span>
-          @if (tile.stockLabel; as stock) {
-            <span class="px-1.5 py-0.5 rounded-md bg-wood-mid/15 text-ink-muted truncate min-w-0 tabular-nums">
-              {{ stock }}
-            </span>
-          }
         </div>
 
         <!-- Center Icon & Name -->
@@ -37,23 +49,23 @@
           </span>
         </div>
 
-        <!-- Bottom Stepper: - | qty | + -->
+        <!-- Bottom Stepper: - | selected/owned (e.g. 1/2) | + -->
         <div class="flex items-center justify-between gap-1 pt-0.5">
           <button
             type="button"
-            class="tile-step-btn tile-step-minus w-6 h-6 rounded-lg font-extrabold text-xs flex items-center justify-center cursor-pointer disabled:opacity-35"
+            class="tile-step-btn tile-step-minus w-6 h-6 rounded-lg font-extrabold text-xs flex items-center justify-center cursor-pointer disabled:opacity-35 shrink-0"
             [disabled]="tile.selectedQty <= 0"
             [attr.aria-label]="'ลด ' + tile.name"
             (click)="onStepClick($event, tile, -1)"
           >
             -
           </button>
-          <span class="text-xs font-extrabold tabular-nums text-ink">
-            {{ tile.selectedQty }}
+          <span class="text-xs font-extrabold tabular-nums text-ink leading-none text-center">
+            {{ tile.selectedQty }}@if (tile.ownedCount !== undefined && tile.ownedCount !== null) {<span class="text-[11px] font-bold text-ink-muted">/{{ tile.ownedCount }}</span>}
           </span>
           <button
             type="button"
-            class="tile-step-btn w-6 h-6 rounded-lg text-white font-extrabold text-xs flex items-center justify-center cursor-pointer disabled:opacity-35"
+            class="tile-step-btn w-6 h-6 rounded-lg text-white font-extrabold text-xs flex items-center justify-center cursor-pointer disabled:opacity-35 shrink-0"
             [ngClass]="tile.tone === 'emerald' ? 'bg-emerald-700' : 'bg-amber-600'"
             [disabled]="atMax"
             [attr.aria-label]="'เพิ่ม ' + tile.name"

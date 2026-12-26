@@ -433,6 +433,7 @@
                             [items]="missionDeliveryTiles()"
                             emptyText="ยังไม่มีของที่ตรงเงื่อนไขในกระเป๋า"
                             (adjust)="onAdjustMissionTile($event)"
+                            (infoClick)="onOpenItemInfo($event)"
                           />
                         </div>
                       } @else if (store.isSeasonalMissionReady()) {
@@ -811,6 +812,7 @@
                             [items]="missionDeliveryTiles()"
                             emptyText="ยังไม่มีไอเทมที่ตรงเงื่อนไขในกระเป๋า"
                             (adjust)="onAdjustMissionTile($event)"
+                            (infoClick)="onOpenItemInfo($event)"
                           />
                         </div>
                       }
@@ -865,6 +867,7 @@
                         [items]="tradeOfferTiles()"
                         emptyText="ยังไม่มีสินค้าที่ขายได้ในกระเป๋า"
                         (adjust)="onAdjustTradeOfferTile($event)"
+                        (infoClick)="onOpenItemInfo($event)"
                       />
                     </div>
 
@@ -877,6 +880,7 @@
                         [items]="tradeCartTiles()"
                         emptyText="ไม่มีสินค้าในร้านขณะนี้"
                         (adjust)="onAdjustTradeCartTile($event)"
+                        (infoClick)="onOpenItemInfo($event)"
                       />
                     </div>
                   </div>
@@ -949,6 +953,7 @@
                             [items]="questDeliveryTiles()"
                             emptyText="ยังไม่มีของที่ต้องการในกระเป๋า"
                             (adjust)="onAdjustQuestTile($event)"
+                            (infoClick)="onOpenItemInfo($event)"
                           />
                         </div>
                       </div>
@@ -1004,6 +1009,7 @@
                           [items]="questDeliveryTiles()"
                           emptyText="ยังไม่มีของที่ต้องการในกระเป๋า"
                           (adjust)="onAdjustQuestTile($event)"
+                            (infoClick)="onOpenItemInfo($event)"
                         />
                       </div>
                     </div>
@@ -1107,6 +1113,7 @@
                       [items]="missionDeliveryTiles()"
                       emptyText="ยังไม่มีไอเทมที่ตรงเงื่อนไขในกระเป๋า"
                       (adjust)="onAdjustMissionTile($event)"
+                            (infoClick)="onOpenItemInfo($event)"
                     />
                   </div>
                 </div>
@@ -1164,6 +1171,110 @@
             }
           }
         </app-npc-dialog-modal>
+      }
+
+      <!-- =================================================================== -->
+      <!-- ITEM DETAIL INFO POPUP (? button on item tiles)                     -->
+      <!-- =================================================================== -->
+      @if (inspectedCardInfo(); as info) {
+        <div
+          class="fixed inset-0 z-[70] bg-black/65 backdrop-blur-xs flex items-center justify-center p-4"
+          (click)="closeItemInfo()"
+        >
+          <div
+            data-item-info-modal="true"
+            class="drawer-sheet font-ui w-full max-w-[360px] rounded-3xl p-4 space-y-3 text-ink shadow-2xl"
+            (click)="$event.stopPropagation()"
+          >
+            <!-- Header: Icon + Name + Type + Close -->
+            <div class="flex items-start justify-between gap-2 border-b border-wood-rim/40 pb-2.5">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-12 h-12 rounded-2xl bg-white/90 border-2 border-wood-rim/60 flex items-center justify-center text-3xl shrink-0 shadow-xs">
+                  {{ info.card.icon }}
+                </div>
+                <div class="min-w-0">
+                  <h3 class="text-base font-extrabold text-ink leading-tight truncate m-0">
+                    {{ info.card.th }}
+                  </h3>
+                  <div class="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                    <span class="px-2 py-0.5 rounded-full bg-amber-900/10 text-amber-950 text-[10px] font-bold">
+                      {{ info.typeLabel }}
+                    </span>
+                    @if (info.ownedCount > 0) {
+                      <span class="px-2 py-0.5 rounded-full bg-wood-mid/15 text-ink-muted text-[10px] font-bold">
+                        ในกระเป๋า ×{{ info.ownedCount }}
+                      </span>
+                    }
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                class="px-2.5 py-1 rounded-xl bg-wood-mid text-white text-xs font-bold cursor-pointer shrink-0"
+                (click)="closeItemInfo()"
+              >
+                ปิด
+              </button>
+            </div>
+
+            <!-- Buy & Sell Prices -->
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <div class="rounded-xl p-2 bg-emerald-50 border border-emerald-400/70">
+                <div class="text-[10px] font-bold text-emerald-800">ราคาซื้อ</div>
+                <div class="text-sm font-extrabold text-emerald-900 tabular-nums mt-0.5">
+                  {{ info.buyPrice > 0 ? info.buyPrice + 'G' : 'ไม่มีขาย' }}
+                </div>
+              </div>
+              <div class="rounded-xl p-2 bg-amber-50 border border-amber-400/70">
+                <div class="text-[10px] font-bold text-amber-800">ราคาขาย</div>
+                <div class="text-sm font-extrabold text-amber-900 tabular-nums mt-0.5">
+                  {{ info.sellPrice > 0 ? info.sellPrice + 'G' : 'ขายไม่ได้ (0G)' }}
+                </div>
+              </div>
+            </div>
+
+            <!-- Growth / Production Duration & Recipe -->
+            @if (info.growRecipe; as rec) {
+              @let out = getCard(rec.outputCardId);
+              <div class="rounded-xl p-2.5 bg-white/85 border border-wood-rim/50 space-y-1 text-xs">
+                <div class="font-extrabold text-ink">
+                  🌱 ระยะเวลาปลูก: <span class="text-emerald-800">{{ rec.turns }} สัปดาห์</span>
+                </div>
+                <div class="text-[11px] text-ink-muted">
+                  ผลผลิตที่ได้: <strong>{{ out.icon }} {{ out.th }} ×{{ rec.qty }}</strong>
+                </div>
+                @if (info.seasonsLabel) {
+                  <div class="text-[11px] text-ink-muted">ฤดูที่เหมาะสม: {{ info.seasonsLabel }}</div>
+                }
+              </div>
+            } @else if (info.craftRecipe) {
+              @let rec = info.craftRecipe;
+              <div class="rounded-xl p-2.5 bg-white/85 border border-wood-rim/50 space-y-1 text-xs">
+                <div class="font-extrabold text-ink">
+                  ⏳ ระยะเวลา{{ info.card.subtype === 'crop' ? 'ปลูก' : 'ผลิต' }}: <span class="text-amber-800">{{ rec.turns }} สัปดาห์</span>
+                </div>
+                <div class="text-[11px] text-ink-muted">
+                  วัตถุดิบ:
+                  @for (inp of rec.inputs; track inp.cardId; let last = $last) {
+                    <span>{{ getCard(inp.cardId).icon }} {{ getCard(inp.cardId).th }} ×{{ inp.qty }}{{ last ? '' : ' + ' }}</span>
+                  }
+                </div>
+                @if (info.seasonsLabel) {
+                  <div class="text-[11px] text-ink-muted">ฤดูที่เหมาะสม: {{ info.seasonsLabel }}</div>
+                }
+              </div>
+            } @else if (info.seasonsLabel) {
+              <div class="rounded-xl p-2.5 bg-white/85 border border-wood-rim/50 text-xs text-ink-muted">
+                🗓️ ฤดูที่เหมาะสม: <strong>{{ info.seasonsLabel }}</strong>
+              </div>
+            }
+
+            <!-- Narrative Description -->
+            <div class="rounded-xl p-2.5 bg-white/75 border border-wood-rim/45 text-xs leading-relaxed text-ink">
+              {{ info.card.desc }}
+            </div>
+          </div>
+        </div>
       }
 
       <!-- Self-Contained Simulated Spotlight Tutorial Overlay (lazy-loaded, starts after Season 1 Intro) -->

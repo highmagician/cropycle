@@ -277,12 +277,14 @@ export class GameShellComponent implements OnInit {
       const maxQty = Math.min(st.count, remainingNeed);
       return {
         key: st.key,
+        cardId: st.cardId,
         icon: card?.icon ?? '📦',
         name: card?.th ?? st.cardId,
         maxQty,
         selectedQty: Math.min(maxQty, selected),
-        badgeText: `ต้องการ ${reqQty}`,
-        stockLabel: `×${st.count}`,
+        ownedCount: st.count,
+        priceText: st.unitSellValue > 0 ? `${st.unitSellValue}G` : `เป้า ${reqQty}`,
+        priceKind: st.unitSellValue > 0 ? 'sell' : 'quest',
         tone: 'amber',
       };
     });
@@ -303,12 +305,14 @@ export class GameShellComponent implements OnInit {
       const card = cards[st.cardId];
       return {
         key: st.key,
+        cardId: st.cardId,
         icon: card?.icon ?? '📦',
         name: card?.th ?? st.cardId,
         maxQty: st.count,
         selectedQty: Math.min(st.count, qtyMap[st.key] ?? 0),
-        badgeText: isItemCount ? '1 ชิ้น' : `${st.unitSellValue}G`,
-        stockLabel: `×${st.count}`,
+        ownedCount: st.count,
+        priceText: isItemCount ? '1 ชิ้น' : `${st.unitSellValue}G`,
+        priceKind: isItemCount ? 'quest' : 'sell',
         tone: 'amber',
       };
     });
@@ -321,12 +325,14 @@ export class GameShellComponent implements OnInit {
       const card = cards[st.cardId];
       return {
         key: st.key,
+        cardId: st.cardId,
         icon: card?.icon ?? '📦',
         name: card?.th ?? st.cardId,
         maxQty: st.count,
         selectedQty: Math.min(st.count, qtyMap[st.key] ?? 0),
-        badgeText: `${st.unitSellValue}G`,
-        stockLabel: `×${st.count}`,
+        ownedCount: st.count,
+        priceText: `${st.unitSellValue}G`,
+        priceKind: 'sell',
         tone: 'amber',
       };
     });
@@ -340,16 +346,76 @@ export class GameShellComponent implements OnInit {
       const maxQty = card?.type === 'tool' ? 1 : 99;
       return {
         key: item.cardId,
+        cardId: item.cardId,
         icon: card?.icon ?? '📦',
         name: card?.th ?? item.cardId,
         maxQty,
         selectedQty: Math.min(maxQty, qtyMap[item.cardId] ?? 0),
-        badgeText: `${this.store.getBuyValue(item.cardId)}G`,
-        stockLabel: item.stockTag,
+        ownedCount: card?.type === 'tool' ? 1 : null,
+        priceText: `${this.store.getBuyValue(item.cardId)}G`,
+        priceKind: 'buy',
         tone: 'emerald',
       };
     });
   });
+
+  readonly inspectedCardId = signal<string | null>(null);
+
+  readonly inspectedCardInfo = computed(() => {
+    const id = this.inspectedCardId();
+    if (!id) return null;
+    const cards = this.store.content.cards();
+    const card = cards[id];
+    if (!card) return null;
+
+    const recipes = this.store.content.recipes();
+    const growRecipe =
+      card.subtype === 'seed'
+        ? recipes.find((r) => r.inputs.some((inp) => inp.cardId === card.id)) ?? null
+        : null;
+    const craftRecipe = recipes.find((r) => r.outputCardId === card.id) ?? null;
+
+    const seasonNames: Record<string, string> = {
+      spring: '🌸 ใบไม้ผลิ',
+      summer: '☀️ ฤดูร้อน',
+      autumn: '🍁 ใบไม้ร่วง',
+      winter: '❄️ ฤดูหนาว',
+    };
+    const seasonList = card.seasons ?? craftRecipe?.favSeasons ?? growRecipe?.favSeasons ?? [];
+    const seasonsLabel = seasonList.map((s) => seasonNames[s] ?? s).join(' · ');
+
+    const typeLabel =
+      card.type === 'currency'
+        ? 'สกุลเงิน'
+        : card.type === 'station'
+          ? 'พื้นที่ / เครื่องจักร'
+          : card.type === 'tool'
+            ? 'ทักษะ / อุปกรณ์'
+            : card.subtype === 'seed'
+              ? 'เมล็ดพันธุ์'
+              : card.subtype === 'processed'
+                ? 'สินค้าแปรรูป'
+                : 'ผลผลิต';
+
+    return {
+      card,
+      typeLabel,
+      buyPrice: card.buyValue > 0 ? this.store.getBuyValue(card.id) : 0,
+      sellPrice: card.sellValue,
+      ownedCount: this.store.countInInventory(card.id),
+      growRecipe,
+      craftRecipe,
+      seasonsLabel,
+    };
+  });
+
+  onOpenItemInfo(cardId: string): void {
+    this.inspectedCardId.set(cardId);
+  }
+
+  closeItemInfo(): void {
+    this.inspectedCardId.set(null);
+  }
 
   readonly presentVillageNpcs = computed<Array<Exclude<NpcId, 'grandpa'>>>(() => [
     'somsri',
@@ -662,7 +728,9 @@ export class GameShellComponent implements OnInit {
   }
 
   private closeTopmostPopup(): void {
-    if (this.storyModal()) {
+    if (this.inspectedCardId()) {
+      this.closeItemInfo();
+    } else if (this.storyModal()) {
       this.closeStoryModal();
     } else if (this.activeDrawer() !== 'none') {
       this.closeDrawer();
