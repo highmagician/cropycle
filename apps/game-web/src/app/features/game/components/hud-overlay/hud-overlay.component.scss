@@ -62,3 +62,28 @@
     transform: scale(0.95);
   }
 }
+
+/* Mobile Landscape: compact HUD & hide duplicate scene switcher (tabs are shown on right pane) */
+@media (orientation: landscape) and (max-height: 580px) {
+  .hud-header {
+    padding: 6px 8px 2px !important;
+    gap: 6px !important;
+  }
+
+  .wood-pill {
+    padding: 2px 8px !important;
+    font-size: 11px !important;
+    border-width: 1.5px !important;
+  }
+
+  .scene-switch-btn {
+    display: none !important;
+  }
+}
+
+/* Desktop Studio: hide duplicate scene switcher (tabs are shown on right workbench pane) */
+@media (min-width: 1024px) and (min-height: 581px) {
+  .scene-switch-btn {
+    display: none !important;
+  }
+}

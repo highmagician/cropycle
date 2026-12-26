@@ -1,4 +1,11 @@
+.shell-viewport {
+  padding: 0;
+}
+
 .game-shell {
+  width: 100%;
+  max-width: 480px;
+  height: 100dvh;
   background: #a67c4e;
   border-left: 1px solid rgba(157, 108, 64, 0.45);
   border-right: 1px solid rgba(157, 108, 64, 0.45);
@@ -24,6 +31,151 @@
   }
 }
 
+/* Portrait Stacked Mode (Mobile & Portrait Tablet) */
+@media (min-width: 640px) and (max-width: 1023px) and (orientation: portrait) {
+  .game-shell {
+    max-width: 680px;
+  }
+}
+
+@media (max-width: 1023px) {
+  .diorama-stage.diorama-playing {
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .diorama-playing .diorama-showcase {
+    flex: 0 0 48dvh;
+    height: 48dvh;
+    min-height: 290px;
+    overflow: hidden;
+  }
+
+  .diorama-playing .wood-workbench {
+    flex: 1 0 auto;
+    min-height: 52dvh;
+    overflow: visible;
+    padding-bottom: calc(74px + env(safe-area-inset-bottom));
+  }
+
+  .diorama-playing .workbench-scroll {
+    flex: 0 0 auto;
+    overflow: visible;
+  }
+
+  .diorama-playing .dock-slot {
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 480px;
+    z-index: 40;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 1023px) and (orientation: portrait) {
+  .diorama-playing .dock-slot {
+    max-width: 680px;
+  }
+}
+
+/* Mobile Landscape (wide & short screens): 2-pane 100dvh layout, zero whole-page scroll */
+@media (orientation: landscape) and (max-height: 580px) {
+  .game-shell.diorama-playing {
+    width: 100%;
+    max-width: 100% !important;
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden !important;
+    display: grid !important;
+    grid-template-columns: 44% 56%;
+    background: #3a2314;
+    border: none;
+  }
+
+  .game-shell:not(.diorama-playing) {
+    max-width: 100%;
+    height: 100dvh;
+  }
+
+  .diorama-playing .diorama-showcase {
+    flex: initial;
+    height: 100dvh;
+    min-height: 0;
+    border-right: 2.5px solid #9d6c40;
+  }
+
+  .diorama-playing .wood-workbench {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+    padding-bottom: 0;
+  }
+
+  .diorama-playing .workbench-tabs {
+    display: flex !important;
+    padding: 6px 10px 2px !important;
+  }
+
+  .diorama-playing .workbench-scroll {
+    flex: 1 1 0%;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .diorama-playing .dock-slot {
+    position: relative !important;
+    bottom: auto !important;
+    left: auto !important;
+    transform: none !important;
+    max-width: none !important;
+  }
+}
+
+/* Desktop Studio (>= 1024px & height >= 581px): Centered Framed 2-Pane Studio */
+@media (min-width: 1024px) and (min-height: 581px) {
+  .shell-viewport {
+    padding: 16px;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .game-shell {
+    max-width: 1160px;
+    height: min(860px, calc(100dvh - 32px));
+    max-height: calc(100dvh - 32px);
+    border-radius: 28px;
+    border: 3px solid #9d6c40;
+    background: #3a2314;
+    overflow: hidden;
+  }
+
+  .game-shell.diorama-playing {
+    display: grid;
+    grid-template-columns: 5fr 7fr;
+  }
+
+  .diorama-playing .diorama-showcase {
+    height: 100%;
+    min-height: 0;
+    border-right: 3px solid #9d6c40;
+  }
+
+  .diorama-playing .wood-workbench {
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .diorama-playing .workbench-scroll {
+    flex: 1 1 0%;
+    min-height: 0;
+    overflow-y: auto;
+  }
+}
+
 .workbench-surface {
   background:
     repeating-linear-gradient(
@@ -34,6 +186,24 @@
       rgba(40, 22, 8, 0.06) 36px
     ),
     linear-gradient(180deg, var(--workbench-top, #c69a6b) 0%, var(--workbench-bottom, #93673e) 100%);
+}
+
+.tab-btn-active {
+  background: linear-gradient(180deg, #e5a840 0%, #b5741d 100%);
+  border: 2px solid #f9da8b;
+  color: #fffdf5;
+  text-shadow: 0 1px 2px rgba(70, 35, 5, 0.8);
+}
+
+.tab-btn-idle {
+  background: linear-gradient(180deg, #6e4527 0%, #4e2f19 100%);
+  border: 2px solid #9d6c40;
+  color: #fff6e5;
+  opacity: 0.85;
+
+  &:hover {
+    opacity: 1;
+  }
 }
 
 .village-stall-card,

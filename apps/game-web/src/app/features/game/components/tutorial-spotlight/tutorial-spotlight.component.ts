@@ -345,10 +345,14 @@ export class TutorialSpotlightComponent {
     }
 
     if (stepId === 'go_village') {
-      const sceneBtn = document.querySelector<HTMLElement>('[data-tab]');
-      if (sceneBtn) {
-        const r = sceneBtn.getBoundingClientRect();
-        if (r.width > 0 && r.height > 0) return { top: r.top, left: r.left, width: r.width, height: r.height };
+      const candidates = Array.from(
+        document.querySelectorAll<HTMLElement>('[data-tab="village"], [data-tab]'),
+      );
+      for (const el of candidates) {
+        const r = el.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) {
+          return { top: r.top, left: r.left, width: r.width, height: r.height };
+        }
       }
     }
 
