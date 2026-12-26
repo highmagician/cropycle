@@ -1,0 +1,65 @@
+.item-stack-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 0.5rem;
+}
+
+.item-tile {
+  background: linear-gradient(180deg, #fffdf8 0%, #f5ead4 100%);
+  border: 2px solid rgba(181, 130, 80, 0.65);
+  box-shadow: 0 2px 6px rgba(32, 18, 8, 0.14);
+
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
+.item-tile--active-amber {
+  border-color: #d97706;
+  background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%);
+  box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.25);
+}
+
+.item-tile--active-emerald {
+  border-color: #059669;
+  background: linear-gradient(180deg, #ecfdf5 0%, #d1fae5 100%);
+  box-shadow: 0 0 0 2px rgba(5, 150, 105, 0.25);
+}
+
+.tile-info-btn {
+  background: rgba(107, 66, 38, 0.14);
+  border: 1.5px solid rgba(139, 90, 43, 0.45);
+  color: #5c371b;
+  transition: background-color 0.12s ease, transform 0.12s ease;
+
+  &:hover {
+    background: rgba(107, 66, 38, 0.24);
+  }
+
+  &:active {
+    transform: scale(0.92);
+  }
+}
+
+.tile-price--sell {
+  background: linear-gradient(180deg, #fef3c7 0%, #fde68a 100%);
+  border: 1.5px solid #d97706;
+  color: #92400e;
+}
+
+.tile-price--buy {
+  background: linear-gradient(180deg, #059669 0%, #047857 100%);
+  border: 1.5px solid #065f46;
+  color: #ffffff;
+}
+
+.tile-price--quest {
+  background: rgba(120, 68, 30, 0.14);
+  border: 1.5px solid rgba(146, 64, 14, 0.35);
+  color: #6b3410;
+}
+
+.tile-step-minus {
+  background: rgba(107, 66, 38, 0.16);
+  color: #382213;
+}

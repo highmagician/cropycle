@@ -1,0 +1,84 @@
+@if (items().length > 0) {
+  <div class="item-stack-grid">
+    @for (tile of items(); track tile.key) {
+      @let active = tile.selectedQty > 0;
+      @let atMax = tile.selectedQty >= tile.maxQty;
+      <div
+        role="button"
+        tabindex="0"
+        class="item-tile rounded-2xl p-2 flex flex-col justify-between gap-1.5 select-none transition cursor-pointer"
+        [ngClass]="{
+          'item-tile--active-amber': active && (tile.tone ?? 'amber') === 'amber',
+          'item-tile--active-emerald': active && tile.tone === 'emerald',
+          'item-tile--at-max': atMax && active
+        }"
+        [attr.data-item-tile]="tile.key"
+        (click)="onTileClick(tile)"
+        (keydown.enter)="onTileClick(tile)"
+        (keydown.space)="$event.preventDefault(); onTileClick(tile)"
+      >
+        <!-- Top Row: ? Info Button (top-left) + Prominent Sell/Buy Price (top-right) -->
+        <div class="flex items-center justify-between gap-1">
+          <button
+            type="button"
+            class="tile-info-btn w-5 h-5 rounded-full text-[11px] font-extrabold flex items-center justify-center shrink-0 cursor-pointer"
+            [attr.data-item-info]="tile.cardId"
+            [attr.aria-label]="'ดูรายละเอียด ' + tile.name"
+            (click)="onInfoClick($event, tile)"
+          >
+            ?
+          </button>
+
+          <span
+            class="tile-price-badge px-1.5 py-0.5 rounded-lg text-xs font-extrabold leading-none shrink-0 tabular-nums"
+            [ngClass]="{
+              'tile-price--sell': tile.priceKind === 'sell',
+              'tile-price--buy': tile.priceKind === 'buy',
+              'tile-price--quest': tile.priceKind === 'quest'
+            }"
+          >
+            {{ tile.priceText }}
+          </span>
+        </div>
+
+        <!-- Center Icon & Name -->
+        <div class="flex flex-col items-center text-center py-0.5">
+          <span class="text-2xl sm:text-[26px] leading-none drop-shadow-xs">{{ tile.icon }}</span>
+          <span class="mt-1 text-[11px] font-extrabold text-ink leading-tight line-clamp-1 w-full">
+            {{ tile.name }}
+          </span>
+        </div>
+
+        <!-- Bottom Stepper: - | selected/owned (e.g. 1/2) | + -->
+        <div class="flex items-center justify-between gap-1 pt-0.5">
+          <button
+            type="button"
+            class="tile-step-btn tile-step-minus w-6 h-6 rounded-lg font-extrabold text-xs flex items-center justify-center cursor-pointer disabled:opacity-35 shrink-0"
+            [disabled]="tile.selectedQty <= 0"
+            [attr.aria-label]="'ลด ' + tile.name"
+            (click)="onStepClick($event, tile, -1)"
+          >
+            -
+          </button>
+          <span class="text-xs font-extrabold tabular-nums text-ink leading-none text-center">
+            {{ tile.selectedQty }}@if (tile.ownedCount !== undefined && tile.ownedCount !== null) {<span class="text-[11px] font-bold text-ink-muted">/{{ tile.ownedCount }}</span>}
+          </span>
+          <button
+            type="button"
+            class="tile-step-btn w-6 h-6 rounded-lg text-white font-extrabold text-xs flex items-center justify-center cursor-pointer disabled:opacity-35 shrink-0"
+            [ngClass]="tile.tone === 'emerald' ? 'bg-emerald-700' : 'bg-amber-600'"
+            [disabled]="atMax"
+            [attr.aria-label]="'เพิ่ม ' + tile.name"
+            (click)="onStepClick($event, tile, 1)"
+          >
+            +
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+} @else {
+  <div class="rounded-2xl p-3 text-center text-xs text-ink-muted bg-white/70 border border-wood-rim/50">
+    {{ emptyText() }}
+  </div>
+}
