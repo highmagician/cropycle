@@ -1320,20 +1320,22 @@
         </div>
       }
 
-      <!-- Self-Contained Simulated Spotlight Tutorial Overlay (starts after Season 1 Intro) -->
-      <app-tutorial-spotlight
-        [active]="
-          store.tutorialStep() !== null &&
-          !store.pendingSeasonIntro() &&
-          !store.pendingSeasonEnd() &&
-          !storyModal()
-        "
-        [isReplay]="store.isTutorialReplay()"
-        [activeScene]="store.activeScene()"
-        (sceneRequest)="onSwitchScene($event)"
-        (skipClick)="onSkipTutorial()"
-        (completeClick)="onCompleteTutorial()"
-      />
+      <!-- Self-Contained Simulated Spotlight Tutorial Overlay (lazy-loaded, starts after Season 1 Intro) -->
+      @defer (when store.tutorialStep() !== null) {
+        <app-tutorial-spotlight
+          [active]="
+            store.tutorialStep() !== null &&
+            !store.pendingSeasonIntro() &&
+            !store.pendingSeasonEnd() &&
+            !storyModal()
+          "
+          [isReplay]="store.isTutorialReplay()"
+          [activeScene]="store.activeScene()"
+          (sceneRequest)="onSwitchScene($event)"
+          (skipClick)="onSkipTutorial()"
+          (completeClick)="onCompleteTutorial()"
+        />
+      }
     }
   </div>
 </div>

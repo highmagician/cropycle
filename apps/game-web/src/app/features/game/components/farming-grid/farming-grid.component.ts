@@ -1,18 +1,19 @@
-import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 import { getStationSprite } from '../../../../core/constants/game-assets.constants';
-import { CARDS } from '../../../../core/constants/game-data.constants';
+import { GameContentStore } from '../../../../core/content/game-content.store';
 import { PlotSlot } from '../../../../core/models/game-save.models';
 
 @Component({
   selector: 'app-farming-grid',
   standalone: true,
-  imports: [CommonModule],
+  imports: [],
   templateUrl: './farming-grid.component.html',
   styleUrl: './farming-grid.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FarmingGridComponent {
+  private readonly content = inject(GameContentStore);
+
   readonly plots = input.required<PlotSlot[]>();
   readonly ownedTools = input.required<string[]>();
 
@@ -22,7 +23,7 @@ export class FarmingGridComponent {
   readonly cropGridPreview = [0, 1, 2, 3, 4, 5];
 
   getStationName(stationId: string): string {
-    return CARDS[stationId]?.th ?? stationId;
+    return this.content.cards()[stationId]?.th ?? stationId;
   }
 
   getStationSpriteUrl(stationId: string): string {
@@ -30,20 +31,21 @@ export class FarmingGridComponent {
   }
 
   getOutputIcon(cardId: string): string {
-    return CARDS[cardId]?.icon ?? '🌱';
+    return this.content.cards()[cardId]?.icon ?? '🌱';
   }
 
   getOutputName(cardId: string): string {
-    return CARDS[cardId]?.th ?? cardId;
+    return this.content.cards()[cardId]?.th ?? cardId;
   }
 
   getRequiredToolName(stationId: string): string {
-    const reqTool = CARDS[stationId]?.reqTool;
-    return reqTool ? (CARDS[reqTool]?.th ?? reqTool) : '';
+    const cards = this.content.cards();
+    const reqTool = cards[stationId]?.reqTool;
+    return reqTool ? (cards[reqTool]?.th ?? reqTool) : '';
   }
 
   hasRequiredTool(stationId: string): boolean {
-    const reqTool = CARDS[stationId]?.reqTool;
+    const reqTool = this.content.cards()[stationId]?.reqTool;
     if (!reqTool) return true;
     return this.ownedTools().includes(reqTool);
   }

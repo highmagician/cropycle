@@ -1,13 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import {
-  CARDS,
-  FESTIVALS,
-  GAME_CONSTANTS,
-  QUALITY_MULTIPLIERS,
-  QUEST_CHAINS,
-  RECIPES,
-  SEASON_MAP,
-} from '../constants/game-data.constants';
+import { GameContentStore } from '../content/game-content.store';
+import { GAME_CONSTANTS } from '../data/progression.data';
 import { GAME_ENGINE_API } from '../engine/game-engine.api';
 import {
   AssetBreakdown,
@@ -18,6 +11,7 @@ import {
   QuestChainDefinition,
   QuestChainStep,
   SceneId,
+  SeasonDefinition,
   SeasonEndResolvePayload,
   ShortQuestState,
   TradeOfferItem,
@@ -41,14 +35,25 @@ export interface ActiveNpcShortQuest extends ShortQuestState {
   isFirstTime: boolean;
 }
 
+const FALLBACK_SEASON: SeasonDefinition = {
+  id: 'summer',
+  name: 'Summer',
+  th: 'ฤดูร้อน',
+  icon: '☀️',
+  themeClass: 'theme-summer',
+  desc: '',
+};
+
 /**
  * Reactive Single Source of Truth using Angular Signals.
- * Strictly delegates all state mutations to the injected GAME_ENGINE_API
- * and coordinates optional Google Auth + Firestore cloud sync.
+ * Strictly delegates all state mutations to the injected GAME_ENGINE_API,
+ * loads game content via GAME_CONTENT_API (GameContentStore), and coordinates
+ * optional Google Auth + Firestore cloud sync.
  */
 @Injectable({ providedIn: 'root' })
 export class GameStateService {
   private readonly engine = inject(GAME_ENGINE_API);
+  readonly content = inject(GameContentStore);
   readonly cloudSync = inject(CloudSyncService);
 
   private readonly _state = signal<GameSaveState | null>(null);
@@ -64,7 +69,7 @@ export class GameStateService {
   readonly year = computed(() => this._state()?.year ?? 1);
   readonly week = computed(() => this._state()?.week ?? 1);
   readonly seasonId = computed(() => this._state()?.season ?? 'summer');
-  readonly season = computed(() => SEASON_MAP[this.seasonId()]);
+  readonly season = computed(() => this.content.seasonMap()[this.seasonId()] ?? FALLBACK_SEASON);
   readonly activeScene = computed<SceneId>(() => this._state()?.activeScene ?? 'farm');
   readonly phase = computed(() => this._state()?.phase ?? 'playing');
   readonly seasonalMission = computed(() => this._state()?.seasonalMission ?? null);
@@ -77,7 +82,7 @@ export class GameStateService {
   );
   readonly weeksUntilYearEnd = computed(() => Math.max(0, GAME_CONSTANTS.MAX_WEEKS - this.week()));
 
-  readonly activeFestival = computed(() => FESTIVALS[this.week()] ?? null);
+  readonly activeFestival = computed(() => this.content.festivals()[this.week()] ?? null);
 
   readonly plots = computed(() => this._state()?.plots ?? []);
   readonly cropPlots = computed(() => this.plots().filter((p) => p.kind === 'crop'));
@@ -177,18 +182,19 @@ export class GameStateService {
     if (!s) {
       return { stationsValue: 0, toolsValue: 0, goodsValue: 0, goldValue: 0, total: 0 };
     }
+    const cards = this.content.cards();
 
     let stationsValue = 0;
     let producingValue = 0;
     for (const plot of s.plots) {
-      stationsValue += CARDS[plot.stationId]?.assetValue ?? 0;
+      stationsValue += cards[plot.stationId]?.assetValue ?? 0;
       if (plot.job) {
         producingValue +=
           this.computeSellValue(s, plot.job.outputId, plot.job.quality) * plot.job.qty;
       }
     }
 
-    const toolsValue = s.tools.reduce((sum, tid) => sum + (CARDS[tid]?.assetValue ?? 0), 0);
+    const toolsValue = s.tools.reduce((sum, tid) => sum + (cards[tid]?.assetValue ?? 0), 0);
 
     let goldValue = 0;
     let goodsValue = producingValue;
@@ -235,9 +241,10 @@ export class GameStateService {
     return Array.from(map.values());
   });
 
-  readonly availableSeeds = computed(() =>
-    this.inventoryStacks().filter((st) => CARDS[st.cardId]?.subtype === 'seed'),
-  );
+  readonly availableSeeds = computed(() => {
+    const cards = this.content.cards();
+    return this.inventoryStacks().filter((st) => cards[st.cardId]?.subtype === 'seed');
+  });
 
   // =========================================================================
   // Command Dispatchers (Delegate to Injected Engine + Trigger Cloud Sync)
@@ -246,7 +253,10 @@ export class GameStateService {
   async load(saveId = 'default'): Promise<void> {
     this._isBusy.set(true);
     try {
-      const loaded = await this.engine.loadState(saveId);
+      const [, loaded] = await Promise.all([
+        this.content.ensureLoaded(),
+        this.engine.loadState(saveId),
+      ]);
       this._state.set(loaded);
 
       // Initialize Firebase Auth + Firestore Auto-Sync
@@ -396,7 +406,7 @@ export class GameStateService {
     if (!s) return { chainSteps: [], shortQuest: null };
 
     const chainSteps: ActiveNpcChainQuest[] = [];
-    for (const chain of QUEST_CHAINS) {
+    for (const chain of this.content.questChains()) {
       const idx = s.flags.oneTimeQuests.questChainProgress[chain.id] ?? 0;
       if (idx < chain.steps.length) {
         const step = chain.steps[idx];
@@ -435,7 +445,7 @@ export class GameStateService {
 
   getBuyValue(cardId: string): number {
     const s = this._state();
-    const def = CARDS[cardId];
+    const def = this.content.cards()[cardId];
     if (!def) return 0;
     if (def.id === GAME_CONSTANTS.GOLD_CARD_ID) return 1;
     let val = def.buyValue;
@@ -461,7 +471,7 @@ export class GameStateService {
   }
 
   getRecipesForStation(stationId: string) {
-    return RECIPES.filter((r) => r.stations.includes(stationId));
+    return this.content.recipes().filter((r) => r.stations.includes(stationId));
   }
 
   private commitState(next: GameSaveState): void {
@@ -474,7 +484,7 @@ export class GameStateService {
     cardId: string,
     quality: 'normal' | 'silver' | 'gold',
   ): number {
-    const def = CARDS[cardId];
+    const def = this.content.cards()[cardId];
     if (!def) return 0;
     if (def.id === GAME_CONSTANTS.GOLD_CARD_ID) return 1;
     if (def.tier === 0 || def.subtype === 'seed') return 0;
@@ -484,6 +494,7 @@ export class GameStateService {
       if (state.flags.oneTimeQuests.unlockedUpgrades.includes('artisan_seal')) val += 1;
       if (state.flags.oneTimeQuests.unlockedUpgrades.includes('mint_processed_bonus')) val += 1;
     }
-    return Math.round(val * (QUALITY_MULTIPLIERS[quality]?.mult ?? 1));
+    const mult = this.content.bundle()?.qualityMultipliers[quality]?.mult ?? 1;
+    return Math.round(val * mult);
   }
 }

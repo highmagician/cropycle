@@ -8,51 +8,45 @@ import { NpcId, SceneId, SeasonId } from '../models/game-save.models';
  */
 export const GAME_ASSETS = {
   BACKGROUNDS: {
-    landingHero: '/assets/banner-landing-hero.jpg?v=2',
-    sky: {
-      spring: '/assets/backgrounds/sky-spring.png',
-      summer: '/assets/backgrounds/sky-summer.png',
-      autumn: '/assets/backgrounds/sky-autumn.png',
-      winter: '/assets/backgrounds/sky-winter.png',
-    } as Record<SeasonId, string>,
+    landingHero: '/assets/banner-landing-hero.webp',
     farm: {
-      spring: '/assets/diorama-farm-spring.jpg',
-      summer: '/assets/diorama-bg.jpg',
-      autumn: '/assets/diorama-farm-autumn.jpg',
-      winter: '/assets/diorama-farm-winter.jpg',
+      spring: '/assets/diorama-farm-spring.webp',
+      summer: '/assets/diorama-bg.webp',
+      autumn: '/assets/diorama-farm-autumn.webp',
+      winter: '/assets/diorama-farm-winter.webp',
     } as Record<SeasonId, string>,
     village: {
-      spring: '/assets/diorama-village-spring.jpg',
-      summer: '/assets/diorama-village-bg.jpg',
-      autumn: '/assets/diorama-village-autumn.jpg',
-      winter: '/assets/diorama-village-winter.jpg',
+      spring: '/assets/diorama-village-spring.webp',
+      summer: '/assets/diorama-village-bg.webp',
+      autumn: '/assets/diorama-village-autumn.webp',
+      winter: '/assets/diorama-village-winter.webp',
     } as Record<SeasonId, string>,
   },
 
   SPRITES: {
     characters: {
-      player: '/assets/chibi-player.png',
-      grandpa: '/assets/chibi-grandpa.png',
-      kamphon: '/assets/chibi-kamphon.png',
-      somsri: '/assets/chibi-somsri.png',
-      tom: '/assets/chibi-tom.png',
-      mint: '/assets/chibi-mint.png',
+      player: '/assets/chibi-player.webp',
+      grandpa: '/assets/chibi-grandpa.webp',
+      kamphon: '/assets/chibi-kamphon.webp',
+      somsri: '/assets/chibi-somsri.webp',
+      tom: '/assets/chibi-tom.webp',
+      mint: '/assets/chibi-mint.webp',
     } as Record<'player' | NpcId, string>,
 
     portraits: {
-      grandpa: '/assets/npc-grandpa.jpg',
-      kamphon: '/assets/npc-kamphon.jpg',
-      somsri: '/assets/npc-somsri.jpg',
-      tom: '/assets/npc-tom.jpg',
-      mint: '/assets/npc-mint.jpg',
+      grandpa: '/assets/npc-grandpa.webp',
+      kamphon: '/assets/npc-kamphon.webp',
+      somsri: '/assets/npc-somsri.webp',
+      tom: '/assets/npc-tom.webp',
+      mint: '/assets/npc-mint.webp',
     } as Record<NpcId, string>,
 
     banners: {
-      grandpa: '/assets/banner-npc-grandpa.jpg',
-      kamphon: '/assets/banner-npc-kamphon.jpg',
-      somsri: '/assets/banner-npc-somsri.jpg',
-      tom: '/assets/banner-npc-tom.jpg',
-      mint: '/assets/banner-npc-mint.jpg',
+      grandpa: '/assets/banner-npc-grandpa.webp',
+      kamphon: '/assets/banner-npc-kamphon.webp',
+      somsri: '/assets/banner-npc-somsri.webp',
+      tom: '/assets/banner-npc-tom.webp',
+      mint: '/assets/banner-npc-mint.webp',
     } as Record<NpcId, string>,
 
     crops: {
@@ -67,12 +61,12 @@ export const GAME_ASSETS = {
 
     /** Ground-placed plots & modular crafting stations */
     stations: {
-      farm_plot: '/assets/station-plot.png',
-      greenhouse: '/assets/station-greenhouse.png',
-      mill: '/assets/station-mill.png',
-      loom: '/assets/station-loom.png',
-      // Modular tool slots prepared for future/extended PNG assets (fallback to station-mill/loom)
-      flour_mill: '/assets/station-mill.png',
+      farm_plot: '/assets/station-plot.webp',
+      greenhouse: '/assets/station-greenhouse.webp',
+      mill: '/assets/station-mill.webp',
+      loom: '/assets/station-loom.webp',
+      // Modular tool slots prepared for future/extended assets (fallback to station-mill/loom)
+      flour_mill: '/assets/station-mill.webp',
       juice_extractor: '/assets/sprites/tools/juice-extractor.png',
       baking_station: '/assets/sprites/tools/baking-station.png',
       spa_kit: '/assets/sprites/tools/spa-kit.png',

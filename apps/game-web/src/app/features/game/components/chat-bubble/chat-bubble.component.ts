@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+import { NgClass } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { GAME_ASSETS } from '../../../../core/constants/game-assets.constants';
 import { BroadcastMessage, NpcId } from '../../../../core/models/game-save.models';
@@ -6,7 +6,7 @@ import { BroadcastMessage, NpcId } from '../../../../core/models/game-save.model
 @Component({
   selector: 'app-chat-bubble',
   standalone: true,
-  imports: [CommonModule],
+  imports: [NgClass],
   templateUrl: './chat-bubble.component.html',
   styleUrl: './chat-bubble.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

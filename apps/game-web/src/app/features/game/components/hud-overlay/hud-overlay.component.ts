@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+import { NgClass } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import {
   ActiveSeasonalMissionState,
@@ -11,7 +11,7 @@ import {
 @Component({
   selector: 'app-hud-overlay',
   standalone: true,
-  imports: [CommonModule],
+  imports: [NgClass],
   templateUrl: './hud-overlay.component.html',
   styleUrl: './hud-overlay.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
