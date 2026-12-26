@@ -13,15 +13,6 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { GAME_ASSETS } from '../../../../core/constants/game-assets.constants';
 import {
-  CARDS,
-  META_UPGRADES,
-  NPCS,
-  QUEST_CHAINS,
-  QUEST_PERKS,
-  RECIPES,
-  STARTING_DECKS,
-} from '../../../../core/constants/game-data.constants';
-import {
   InventoryStack,
   NpcId,
   PlotSlot,
@@ -68,11 +59,21 @@ export class GameShellComponent implements OnInit {
 
   readonly dioramaRef = viewChild(DioramaSceneComponent);
 
-  readonly questChains = QUEST_CHAINS;
-  readonly questPerks = QUEST_PERKS;
-  readonly allRecipes = RECIPES;
-  readonly metaUpgrades = META_UPGRADES;
-  readonly startingDecks = STARTING_DECKS;
+  get questChains() {
+    return this.store.content.questChains();
+  }
+  get questPerks() {
+    return this.store.content.questPerks();
+  }
+  get allRecipes() {
+    return this.store.content.recipes();
+  }
+  get metaUpgrades() {
+    return this.store.content.metaUpgrades();
+  }
+  get startingDecks() {
+    return this.store.content.startingDecks();
+  }
   readonly villagerIds: Array<Exclude<NpcId, 'grandpa'>> = ['somsri', 'tom', 'mint', 'kamphon'];
 
   readonly activeDrawer = signal<ActiveDrawer>('none');
@@ -186,7 +187,7 @@ export class GameShellComponent implements OnInit {
   // =========================================================================
 
   async onCompleteChainStep(chainId: string): Promise<void> {
-    const chain = QUEST_CHAINS.find((c) => c.id === chainId);
+    const chain = this.questChains.find((c) => c.id === chainId);
     const s = this.store.state();
     if (!chain || !s) return;
 
@@ -196,15 +197,17 @@ export class GameShellComponent implements OnInit {
 
     await this.store.completeQuestChainStep(chainId);
 
+    const npcs = this.store.content.npcs();
     const heartNotes = (
       Object.entries(step.hearts) as Array<[Exclude<NpcId, 'grandpa'>, number]>
     )
-      .map(([id, g]) => `${NPCS[id].avatar} ${NPCS[id].name} +${g}❤️`)
+      .map(([id, g]) => `${npcs[id]?.avatar ?? ''} ${npcs[id]?.name ?? id} +${g}❤️`)
       .join(' · ');
 
     const nextStep = chain.steps[idx + 1];
+    const nextNpc = nextStep ? npcs[nextStep.npcId] : undefined;
     const nextHint = nextStep
-      ? `\n\n➡️ ขั้นต่อไป (${idx + 2}/${chain.steps.length}): ไปคุยกับ ${NPCS[nextStep.npcId].avatar} ${NPCS[nextStep.npcId].name}`
+      ? `\n\n➡️ ขั้นต่อไป (${idx + 2}/${chain.steps.length}): ไปคุยกับ ${nextNpc?.avatar ?? ''} ${nextNpc?.name ?? nextStep.npcId}`
       : `\n\n🎉 สำเร็จภารกิจต่อเนื่อง "${chain.title}" ครบทุกขั้นตอนแล้ว!`;
 
     this.closeDrawer();
@@ -224,17 +227,17 @@ export class GameShellComponent implements OnInit {
     const isFirstTime = !s.flags.oneTimeQuests.completedShortQuestIds.includes(sq.id);
     await this.store.completeShortQuest(npcId);
 
-    const npc = NPCS[npcId];
+    const npc = this.store.content.npcs()[npcId];
     const hearts = this.getNpcHearts(npcId);
     const heartLine = isFirstTime
-      ? `ความสนิท (ครั้งแรก!): ${npc.avatar} ${npc.name} +1❤️`
+      ? `ความสนิท (ครั้งแรก!): ${npc?.avatar ?? ''} ${npc?.name ?? npcId} +1❤️`
       : 'ความสนิท: (ภารกิจวนซ้ำนี้เคยทำแล้ว — ไม่เพิ่มหัวใจซ้ำ)';
 
     this.closeDrawer();
     this.storyModal.set({
       npcId,
       title: `✅ ${sq.title} — สำเร็จ!`,
-      body: npc.dialogues[Math.min(npc.dialogues.length - 1, hearts)] ?? '',
+      body: npc?.dialogues[Math.min((npc.dialogues.length || 1) - 1, hearts)] ?? '',
       footer: `${heartLine}\n🎁 ได้รับ: ${sq.reward.label}`,
     });
   }
@@ -262,7 +265,7 @@ export class GameShellComponent implements OnInit {
   }
 
   adjustCartQty(cardId: string, delta: number): void {
-    const def = CARDS[cardId];
+    const def = this.store.content.cards()[cardId];
     const maxQty = def?.type === 'tool' ? 1 : 99;
     const current = this.tradeCartQty();
     const nextQty = Math.max(0, Math.min(maxQty, (current[cardId] ?? 0) + delta));
@@ -387,11 +390,11 @@ export class GameShellComponent implements OnInit {
   }
 
   getCard(cardId: string) {
-    return CARDS[cardId];
+    return this.store.content.cards()[cardId];
   }
 
   getNpc(npcId: NpcId) {
-    return NPCS[npcId];
+    return this.store.content.npcs()[npcId]!;
   }
 
   getNpcPortrait(npcId: NpcId): string {
@@ -408,7 +411,7 @@ export class GameShellComponent implements OnInit {
   }
 
   getNpcDialogue(npcId: NpcId): string {
-    const npc = NPCS[npcId];
+    const npc = this.store.content.npcs()[npcId];
     if (!npc || npc.dialogues.length === 0) return '';
     if (npcId === 'grandpa') {
       const idx = (this.store.week() - 1) % npc.dialogues.length;
@@ -419,8 +422,9 @@ export class GameShellComponent implements OnInit {
   }
 
   formatHeartsMap(hearts: Partial<Record<Exclude<NpcId, 'grandpa'>, number>>): string {
+    const npcs = this.store.content.npcs();
     return (Object.entries(hearts) as Array<[Exclude<NpcId, 'grandpa'>, number]>)
-      .map(([id, g]) => `${NPCS[id].name} +${g}❤️`)
+      .map(([id, g]) => `${npcs[id]?.name ?? id} +${g}❤️`)
       .join(', ');
   }
 

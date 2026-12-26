@@ -14,7 +14,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { GAME_ASSETS, getSceneBackground } from '../../../../core/constants/game-assets.constants';
-import { NPCS } from '../../../../core/constants/game-data.constants';
+import { GameContentStore } from '../../../../core/content/game-content.store';
 import {
   FestivalDefinition,
   NpcId,
@@ -44,6 +44,7 @@ interface DepthEntry {
 export class DioramaSceneComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly ngZone = inject(NgZone);
+  private readonly content = inject(GameContentStore);
 
   readonly scene = input.required<SceneId>();
   readonly season = input.required<SeasonId>();
@@ -60,6 +61,9 @@ export class DioramaSceneComponent {
   readonly playerChibi = GAME_ASSETS.SPRITES.characters.player;
   readonly grandpaChibi = GAME_ASSETS.SPRITES.characters.grandpa;
   readonly somsriChibi = GAME_ASSETS.SPRITES.characters.somsri;
+
+  readonly grandpaPlacement = computed(() => this.content.npcs().grandpa?.placement);
+  readonly somsriPlacement = computed(() => this.content.npcs().somsri?.placement);
 
   readonly isWalking = signal<boolean>(false);
   readonly playerBadge = signal<string | null>(null);
@@ -186,7 +190,11 @@ export class DioramaSceneComponent {
   }
 
   getNpcName(npcId: NpcId): string {
-    return NPCS[npcId]?.name ?? npcId;
+    return this.content.npcs()[npcId]?.name ?? npcId;
+  }
+
+  getNpcStrollClass(npcId: NpcId, idx: number): string {
+    return this.content.npcs()[npcId]?.placement.strollClass ?? `stroll-${idx % 3}`;
   }
 
   /** Tap anywhere on the diorama stage to walk the player avatar within the unified ground area */
