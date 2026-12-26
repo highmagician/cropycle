@@ -6,7 +6,28 @@
   <base href="/" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#4a2e19" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
   <link rel="icon" type="image/x-icon" href="favicon.ico" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+
+  <!-- PWA manifest is attached ONLY under /play/* so the landing page (/) is not installable as a PWA -->
+  <script>
+    (function () {
+      if (window.location.pathname.indexOf('/play') === 0) {
+        var link = document.createElement('link');
+        link.id = 'pwa-manifest';
+        link.rel = 'manifest';
+        link.href = '/play/manifest.webmanifest';
+        document.head.appendChild(link);
+
+        var meta = document.createElement('meta');
+        meta.id = 'pwa-ios-capable';
+        meta.name = 'apple-mobile-web-app-capable';
+        meta.content = 'yes';
+        document.head.appendChild(meta);
+      }
+    })();
+  </script>
 
   <!-- Google Fonts: Noto Sans Thai (UI) & Mali (NPC Dialogue) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />

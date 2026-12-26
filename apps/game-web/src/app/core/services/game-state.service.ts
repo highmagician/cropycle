@@ -347,30 +347,6 @@ export class GameStateService {
     this._state.set(next);
   }
 
-  exportSaveCode(): string {
-    const current = this._state();
-    if (!current) return '';
-    const json = JSON.stringify(current);
-    return btoa(unescape(encodeURIComponent(json)));
-  }
-
-  async importSaveCode(code: string): Promise<boolean> {
-    try {
-      const trimmed = code.trim();
-      if (!trimmed) return false;
-      const jsonStr = trimmed.startsWith('{')
-        ? trimmed
-        : decodeURIComponent(escape(atob(trimmed)));
-      const parsed = JSON.parse(jsonStr) as GameSaveState;
-      if (!parsed || !Array.isArray(parsed.plots) || !parsed.flags) return false;
-      const imported = await this.engine.importSaveState(parsed);
-      this.commitState(imported);
-      return true;
-    } catch {
-      return false;
-    }
-  }
-
   // =========================================================================
   // Quest & Valuation Selectors
   // =========================================================================

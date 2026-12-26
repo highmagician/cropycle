@@ -588,33 +588,6 @@
                   }
                 </div>
 
-                <!-- Save Code Backup / Restore -->
-                <div class="rounded-2xl p-3 bg-white/85 border border-wood-rim/60 space-y-2">
-                  <div class="font-bold">💾 สำรอง / กู้คืน Save Code</div>
-                  <div class="flex gap-2">
-                    <input
-                      type="text"
-                      [(ngModel)]="importCodeInput"
-                      placeholder="วาง Save Code เพื่อนำเข้า..."
-                      class="flex-1 rounded-xl px-2.5 py-1.5 text-xs bg-white border border-wood-rim/60"
-                    />
-                    <button
-                      type="button"
-                      class="px-3 py-1.5 rounded-xl bg-emerald-700 text-white font-bold cursor-pointer shrink-0"
-                      (click)="onImportSaveCode()"
-                    >
-                      นำเข้า
-                    </button>
-                  </div>
-                  <button
-                    type="button"
-                    class="w-full py-1.5 rounded-xl bg-wood-mid/15 text-ink font-bold cursor-pointer"
-                    (click)="onCopySaveCode()"
-                  >
-                    📋 คัดลอก Save Code ปัจจุบัน
-                  </button>
-                </div>
-
                 <!-- Farm Target Summary -->
                 <div class="rounded-xl p-2.5 bg-white/85 border border-wood-rim/60">
                   <div class="font-bold">⚖️ เป้าหมายปลดหนี้คุณปู่ (สัปดาห์ที่ 48)</div>

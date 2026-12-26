@@ -9,7 +9,6 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { GAME_ASSETS } from '../../../../core/constants/game-assets.constants';
@@ -50,7 +49,6 @@ interface StoryCompletionModal {
   standalone: true,
   imports: [
     CommonModule,
-    FormsModule,
     HudOverlayComponent,
     DioramaSceneComponent,
     FarmingGridComponent,
@@ -80,8 +78,6 @@ export class GameShellComponent implements OnInit {
   readonly selectedNpcId = signal<NpcId | null>(null);
   readonly storyModal = signal<StoryCompletionModal | null>(null);
 
-  // Settings Save Code UI state
-  importCodeInput = '';
   readonly settingsNotice = signal<string | null>(null);
 
   // Value-Matching Barter Shop selection state
@@ -320,28 +316,6 @@ export class GameShellComponent implements OnInit {
   async onSignOutGoogle(): Promise<void> {
     await this.store.cloudSync.signOutUser();
     this.settingsNotice.set('ออกจากระบบ Google แล้ว (เซฟในเครื่องยังคงอยู่)');
-  }
-
-  async onCopySaveCode(): Promise<void> {
-    const code = this.store.exportSaveCode();
-    if (!code) return;
-    try {
-      await navigator.clipboard.writeText(code);
-      this.settingsNotice.set('📋 คัดลอก Save Code ลงคลิปบอร์ดแล้ว!');
-    } catch {
-      this.importCodeInput = code;
-      this.settingsNotice.set('แสดง Save Code ในช่องด้านล่างแล้ว (คัดลอกเก็บไว้ได้เลย)');
-    }
-  }
-
-  async onImportSaveCode(): Promise<void> {
-    const ok = await this.store.importSaveCode(this.importCodeInput);
-    if (ok) {
-      this.importCodeInput = '';
-      this.settingsNotice.set('✅ นำเข้า Save Code สำเร็จแล้ว!');
-    } else {
-      this.settingsNotice.set('❌ Save Code ไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง');
-    }
   }
 
   onForage(): void {

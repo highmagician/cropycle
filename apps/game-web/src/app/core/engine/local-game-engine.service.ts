@@ -958,8 +958,6 @@ export class LocalGameEngineService implements GameEngineApi {
     const initialTools = ['hoe'];
     const initialPlots: PlotSlot[] = [
       { id: 'plot-1', stationId: 'farm_plot', kind: 'crop', job: null },
-      { id: 'plot-2', stationId: 'farm_plot', kind: 'crop', job: null },
-      { id: 'station-mill-1', stationId: 'mill', kind: 'tool_station', job: null },
     ];
 
     // Start with empty bag to match prototype tutorial: forage Wild Herb -> barter for Wheat Seed -> plant -> harvest
