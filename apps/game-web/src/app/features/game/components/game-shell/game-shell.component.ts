@@ -351,7 +351,7 @@ export class GameShellComponent implements OnInit {
     this.missionOfferQty.set({});
     this.closeDrawer();
 
-    // Show follow-up NPC dialogue based on outcome while staying in the final week of the season
+    // Show follow-up NPC dialogue based on outcome; closing it proceeds to the next season intro
     if (accepted) {
       this.storyModal.set({
         npcId: m.npcId,
@@ -364,7 +364,7 @@ export class GameShellComponent implements OnInit {
         npcId: m.npcId,
         title: `${m.icon} ${m.title} — ไม่สำเร็จในฤดูนี้`,
         body: m.failText,
-        footer: 'ภารกิจประจำฤดูนี้สิ้นสุดลงแล้ว — ใช้เวลาที่เหลือในสัปดาห์สุดท้ายเตรียมพร้อมรับฤดูถัดไป!',
+        footer: 'ภารกิจประจำฤดูนี้สิ้นสุดลงแล้ว — เตรียมพบภารกิจใหม่ในฤดูถัดไป!',
       });
     }
   }

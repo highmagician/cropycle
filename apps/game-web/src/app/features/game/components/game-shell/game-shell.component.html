@@ -1005,7 +1005,7 @@
                   />
                   <div class="min-w-0">
                     <div class="text-[11px] font-bold text-[#ffd89b]">
-                      {{ store.season().icon }} สัปดาห์สุดท้ายของ{{ store.season().th }} (สัปดาห์ที่ {{ store.week() }})
+                      {{ store.season().icon }} สิ้นสุด{{ store.season().th }} (สัปดาห์ที่ {{ store.week() }})
                     </div>
                     <h3 class="font-extrabold text-sm sm:text-base text-[#fff6e5] leading-tight truncate m-0">
                       {{ endMission.icon }} {{ endMission.title }}
@@ -1115,7 +1115,7 @@
                   class="w-full py-2 rounded-xl bg-rose-900/80 border border-rose-400/50 text-[#ffe6e6] text-xs font-bold cursor-pointer"
                   (click)="onResolveSeasonEnd(false)"
                 >
-                  😔 ฤดูนี้ทำไม่สำเร็จ (จบภารกิจประจำฤดูนี้)
+                  😔 ฤดูนี้ทำไม่สำเร็จ (จบภารกิจและเข้าสู่ฤดูถัดไป)
                 </button>
               </div>
             </div>

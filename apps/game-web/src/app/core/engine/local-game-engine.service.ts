@@ -422,19 +422,6 @@ export class LocalGameEngineService implements GameEngineApi {
         'festival',
         next.week,
       );
-    } else if (
-      next.week % GAME_CONSTANTS.WEEKS_PER_SEASON === 0 &&
-      next.seasonalMission?.status === 'active'
-    ) {
-      // Start of the final week of the season (Weeks 12, 24, 36, 48):
-      // Trigger Season-End NPC visit so the player resolves the mission while still in this season
-      next.flags.world.pendingSeasonEnd = true;
-      extraNotice = this.createBroadcast(
-        next.seasonalMission.npcId,
-        `เข้าสู่สัปดาห์สุดท้ายของฤดูแล้ว! ${NPCS[next.seasonalMission.npcId].name} แวะมาพบเรื่องภารกิจ "${next.seasonalMission.title}"`,
-        'alert',
-        next.week,
-      );
     } else if (activeFestival) {
       extraNotice = this.createBroadcast(
         'mint',
@@ -744,7 +731,7 @@ export class LocalGameEngineService implements GameEngineApi {
     if (!mission || mission.status !== 'active') {
       const next = this.cloneState(state);
       next.flags.world.pendingSeasonEnd = false;
-      next.updatedAt = new Date().toISOString();
+      this.advanceWeekInternal(next);
       this.persist(next);
       return Promise.resolve(next);
     }
@@ -783,17 +770,8 @@ export class LocalGameEngineService implements GameEngineApi {
         }
       }
 
-      const rewardSummary = this.applySeasonalMissionCompletion(next, nextMission);
+      this.applySeasonalMissionCompletion(next, nextMission);
       nextMission.status = 'completed';
-      next.activeBroadcasts = this.buildBroadcasts(
-        next,
-        this.createBroadcast(
-          nextMission.npcId,
-          `${nextMission.doneText} (${rewardSummary})`,
-          'festival',
-          next.week,
-        ),
-      );
     } else {
       // Failed: no carry-over into the next season
       if (!next.flags.oneTimeQuests.failedSeasonalMissionIds) {
@@ -803,15 +781,10 @@ export class LocalGameEngineService implements GameEngineApi {
         next.flags.oneTimeQuests.failedSeasonalMissionIds.push(nextMission.id);
       }
       nextMission.status = 'failed';
-      next.activeBroadcasts = this.buildBroadcasts(
-        next,
-        this.createBroadcast(nextMission.npcId, nextMission.failText, 'alert', next.week),
-      );
     }
 
-    // Stay in the last week of the season (e.g., Week 12) so seasonal events/festivals can still take place
     next.flags.world.pendingSeasonEnd = false;
-    next.updatedAt = new Date().toISOString();
+    this.advanceWeekInternal(next);
     this.persist(next);
     return Promise.resolve(next);
   }
