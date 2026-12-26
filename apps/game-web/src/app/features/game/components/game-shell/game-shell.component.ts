@@ -140,6 +140,9 @@ export class GameShellComponent implements OnInit {
   // Value-Matching Seasonal Mission Delivery selection state
   readonly missionOfferQty = signal<Record<string, number>>({});
 
+  // Filtered Quest Turn-In (Chain Quest / Short Quest) selection state
+  readonly questOfferQty = signal<Record<string, number>>({});
+
   readonly tradeableStacks = computed(() =>
     this.store.inventoryStacks().filter((st) => st.unitSellValue > 0),
   );
@@ -238,6 +241,57 @@ export class GameShellComponent implements OnInit {
     const view = this.npcDialogView();
     if (view.mode !== 'chain-quest') return null;
     return this.activeNpcQuests().chainSteps.find((q) => q.chain.id === view.chainId) ?? null;
+  });
+
+  readonly activeQuestReqs = computed(() => {
+    const view = this.npcDialogView();
+    if (view.mode === 'chain-quest') {
+      const q = this.selectedChainQuest();
+      return q && q.unlockedByHearts ? q.step.reqs : [];
+    }
+    if (view.mode === 'short-quest') {
+      return this.activeNpcQuests().shortQuest?.reqs ?? [];
+    }
+    return [];
+  });
+
+  readonly eligibleQuestStacks = computed(() => {
+    const reqs = this.activeQuestReqs();
+    if (!reqs.length) return [];
+    const allowed = new Set(reqs.map((r) => r.cardId));
+    return this.store.inventoryStacks().filter((st) => allowed.has(st.cardId));
+  });
+
+  readonly questDeliveryTiles = computed<ItemGridTile[]>(() => {
+    const reqs = this.activeQuestReqs();
+    if (!reqs.length) return [];
+    const reqMap = new Map(reqs.map((r) => [r.cardId, r.qty]));
+    const qtyMap = this.questOfferQty();
+    const cards = this.store.content.cards();
+    return this.eligibleQuestStacks().map((st) => {
+      const card = cards[st.cardId];
+      const reqQty = reqMap.get(st.cardId) ?? st.count;
+      const selected = Math.min(st.count, qtyMap[st.key] ?? 0);
+      const totalSelectedForCard = this.getQuestSelectedForCard(st.cardId);
+      const remainingNeed = Math.max(0, reqQty - (totalSelectedForCard - selected));
+      const maxQty = Math.min(st.count, remainingNeed);
+      return {
+        key: st.key,
+        icon: card?.icon ?? '📦',
+        name: card?.th ?? st.cardId,
+        maxQty,
+        selectedQty: Math.min(maxQty, selected),
+        badgeText: `ต้องการ ${reqQty}`,
+        stockLabel: `×${st.count}`,
+        tone: 'amber',
+      };
+    });
+  });
+
+  readonly canSubmitQuestDelivery = computed(() => {
+    const reqs = this.activeQuestReqs();
+    if (!reqs.length) return false;
+    return reqs.every((r) => this.getQuestSelectedForCard(r.cardId) >= r.qty);
   });
 
   readonly missionDeliveryTiles = computed<ItemGridTile[]>(() => {
@@ -443,18 +497,38 @@ export class GameShellComponent implements OnInit {
     if (view.mode === 'chain-quest') {
       const q = this.selectedChainQuest();
       if (q) {
-        return q.unlockedByHearts
-          ? `“${q.step.desc}”`
-          : `“เรื่องนี้ต้องสนิทกันให้ถึง ❤️ ${q.reqHearts} ดวงก่อนนะ ค่อยมาคุยกันใหม่!”`;
+        if (!q.unlockedByHearts) {
+          return `“เรื่องนี้ไว้เราสนิทกันมากกว่านี้ก่อนนะ ค่อยมาคุยกันใหม่!”`;
+        }
+        const reqText = this.formatQuestReqsText(q.step.reqs);
+        return `“${q.step.desc} ถ้าหามาได้ช่วยวาง ${reqText} ให้หน่อยนะ!”`;
       }
     }
     if (view.mode === 'short-quest') {
       const sq = this.activeNpcQuests().shortQuest;
       if (sq) {
-        return `“ช่วงนี้กำลังต้องการของตามรายการ ‘${sq.title}’ พอดีเลย ถ้าหามาได้ช่วยเอามาส่งให้หน่อยนะ!”`;
+        const reqText = this.formatQuestReqsText(sq.reqs);
+        return `“ช่วงนี้กำลังอยากได้ ${reqText} อยู่พอดีเลย ถ้ามีในกระเป๋าช่วยวางส่งให้หน่อยนะ!”`;
       }
     }
     return this.getNpcDialogue(npcId);
+  }
+
+  private formatQuestReqsText(reqs: Array<{ cardId: string; qty: number }>): string {
+    const cards = this.store.content.cards();
+    return reqs
+      .map((r) => {
+        const c = cards[r.cardId];
+        return `${c?.icon ?? ''} ${c?.th ?? r.cardId} ×${r.qty}`.trim();
+      })
+      .join(' และ ');
+  }
+
+  getQuestSelectedForCard(cardId: string): number {
+    const qtyMap = this.questOfferQty();
+    return this.eligibleQuestStacks()
+      .filter((st) => st.cardId === cardId)
+      .reduce((sum, st) => sum + Math.min(st.count, qtyMap[st.key] ?? 0), 0);
   }
 
   setNpcDialogView(view: NpcDialogView): void {
@@ -462,6 +536,8 @@ export class GameShellComponent implements OnInit {
       this.clearTradeSelection();
     } else if (view.mode === 'seasonal-mission') {
       this.missionOfferQty.set({});
+    } else if (view.mode === 'chain-quest' || view.mode === 'short-quest') {
+      this.questOfferQty.set({});
     }
     this.npcDialogView.set(view);
   }
@@ -477,6 +553,18 @@ export class GameShellComponent implements OnInit {
     const stack = this.store.eligibleMissionStacks().find((st) => st.key === event.key);
     if (!stack) return;
     this.adjustMissionOfferQty(stack, event.delta);
+  }
+
+  onAdjustQuestTile(event: { key: string; delta: number }): void {
+    const stack = this.eligibleQuestStacks().find((st) => st.key === event.key);
+    if (!stack) return;
+    const req = this.activeQuestReqs().find((r) => r.cardId === stack.cardId);
+    if (!req) return;
+    const current = this.questOfferQty()[stack.key] ?? 0;
+    const otherSelected = this.getQuestSelectedForCard(stack.cardId) - current;
+    const maxAllowed = Math.min(stack.count, Math.max(0, req.qty - otherSelected));
+    const next = Math.max(0, Math.min(maxAllowed, current + event.delta));
+    this.questOfferQty.update((prev) => ({ ...prev, [stack.key]: next }));
   }
 
   onAdjustTradeOfferTile(event: { key: string; delta: number }): void {
@@ -1058,6 +1146,7 @@ export class GameShellComponent implements OnInit {
 
   onNpcSelect(npcId: NpcId): void {
     this.missionOfferQty.set({});
+    this.questOfferQty.set({});
     this.clearTradeSelection();
     this.selectedNpcId.set(npcId);
     this.npcDialogView.set({ mode: 'choices' });
@@ -1089,6 +1178,7 @@ export class GameShellComponent implements OnInit {
     this.npcDialogView.set({ mode: 'choices' });
     this.clearTradeSelection();
     this.missionOfferQty.set({});
+    this.questOfferQty.set({});
   }
 
   getCard(cardId: string) {
