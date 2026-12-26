@@ -368,12 +368,16 @@ export class LocalGameEngineService implements GameEngineApi {
     // 4. Handle seasonal transition (every 12 weeks)
     if (seasonChanged) {
       next.flags.world.lastSeasonNotified = nextSeason;
-      next.marketStock = this.generateMarketStock(nextSeason, next.flags.npcFavor.somsri, next.tools);
+      next.marketStock = this.generateMarketStock(
+        nextSeason,
+        next.flags.oneTimeQuests.unlockedUpgrades,
+        next.tools,
+      );
       const nextSeasonIdx = SEASONS.findIndex((s) => s.id === nextSeason);
       next.shortQuests = generateShortQuestsForSeason(Math.max(0, nextSeasonIdx));
 
-      // Mint ♥2 perk: free seasonal seed at the start of every new season
-      if (next.flags.npcFavor.mint >= 2) {
+      // Quest-earned perk: free seasonal seed at the start of every new season
+      if (next.flags.oneTimeQuests.unlockedUpgrades.includes('mint_seasonal_seed')) {
         const freeSeedBySeason: Record<SeasonId, string> = {
           spring: 'turnip_seed',
           summer: 'cotton_seed',
@@ -481,7 +485,12 @@ export class LocalGameEngineService implements GameEngineApi {
 
     const idx = state.flags.oneTimeQuests.questChainProgress[chainId] ?? 0;
     const step = chain.steps[idx];
-    if (!step || !this.canFulfillReqs(state.inventory, step.reqs)) {
+    if (!step) return Promise.resolve(state);
+
+    // Friendship hearts gate quest unlock
+    const reqHearts = step.reqHearts ?? 0;
+    const currentHearts = state.flags.npcFavor[step.npcId] ?? 0;
+    if (currentHearts < reqHearts || !this.canFulfillReqs(state.inventory, step.reqs)) {
       return Promise.resolve(state);
     }
 
@@ -563,26 +572,7 @@ export class LocalGameEngineService implements GameEngineApi {
     >) {
       if (!gain) continue;
       const oldH = state.flags.npcFavor[npcId] ?? 0;
-      const newH = Math.min(5, oldH + gain);
-      state.flags.npcFavor[npcId] = newH;
-
-      if (
-        npcId === 'somsri' &&
-        newH >= 3 &&
-        !state.flags.oneTimeQuests.unlockedDecks.includes('miller')
-      ) {
-        state.flags.oneTimeQuests.unlockedDecks.push('miller');
-      }
-      if (
-        npcId === 'tom' &&
-        newH >= 4 &&
-        !state.flags.oneTimeQuests.unlockedDecks.includes('weaver')
-      ) {
-        state.flags.oneTimeQuests.unlockedDecks.push('weaver');
-      }
-      if (npcId === 'somsri' && oldH < 2 && newH >= 2) {
-        state.marketStock = this.generateMarketStock(state.season, newH, state.tools);
-      }
+      state.flags.npcFavor[npcId] = Math.min(5, oldH + gain);
     }
   }
 
@@ -621,6 +611,18 @@ export class LocalGameEngineService implements GameEngineApi {
         state.flags.oneTimeQuests.unlockedDecks.push(reward.deck);
       }
       state.flags.oneTimeQuests.legacyPoints += reward.legacy ?? 0;
+    }
+
+    // Quest-earned permanent perks
+    if (reward.perk && !state.flags.oneTimeQuests.unlockedUpgrades.includes(reward.perk)) {
+      state.flags.oneTimeQuests.unlockedUpgrades.push(reward.perk);
+      if (reward.perk === 'frostberry_stock') {
+        state.marketStock = this.generateMarketStock(
+          state.season,
+          state.flags.oneTimeQuests.unlockedUpgrades,
+          state.tools,
+        );
+      }
     }
   }
 
@@ -696,7 +698,11 @@ export class LocalGameEngineService implements GameEngineApi {
     next.plots = plots;
     next.tools = [...deckDef.tools];
     next.inventory = inventory;
-    next.marketStock = this.generateMarketStock('spring', next.flags.npcFavor.somsri, next.tools);
+    next.marketStock = this.generateMarketStock(
+      'spring',
+      next.flags.oneTimeQuests.unlockedUpgrades,
+      next.tools,
+    );
     next.villageVisitors = this.rollVillageVisitors(1);
     next.shortQuests = generateShortQuestsForSeason(0);
     next.flags.world.foragedThisWeek = false;
@@ -817,10 +823,9 @@ export class LocalGameEngineService implements GameEngineApi {
   }
 
   getDebtTarget(state: GameSaveState): number {
-    const discount =
-      state.flags.npcFavor.kamphon >= GAME_CONSTANTS.CREDITOR_FAVOR_DISCOUNT_HEARTS
-        ? GAME_CONSTANTS.CREDITOR_FAVOR_DISCOUNT_AMOUNT
-        : 0;
+    const discount = state.flags.oneTimeQuests.unlockedUpgrades.includes('debt_discount_10')
+      ? GAME_CONSTANTS.CREDITOR_FAVOR_DISCOUNT_AMOUNT
+      : 0;
     return GAME_CONSTANTS.BASE_DEBT_TARGET - discount;
   }
 
@@ -828,7 +833,7 @@ export class LocalGameEngineService implements GameEngineApi {
    * Card Bartering Sell Value:
    * - Tier 0 Seeds = 0G (strictly enforced)
    * - Gold Card = 1G
-   * - Processed Goods gain +1 from Artisan Seal and +1 from Mint ♥4
+   * - Processed Goods gain +1 from Artisan Seal and +1 from quest perk mint_processed_bonus
    */
   getSellValue(state: GameSaveState, cardId: string, quality: CardQuality = 'normal'): number {
     const def = CARDS[cardId];
@@ -839,7 +844,7 @@ export class LocalGameEngineService implements GameEngineApi {
     let val = def.sellValue;
     if (def.subtype === 'processed') {
       if (state.flags.oneTimeQuests.unlockedUpgrades.includes('artisan_seal')) val += 1;
-      if (state.flags.npcFavor.mint >= 4) val += 1;
+      if (state.flags.oneTimeQuests.unlockedUpgrades.includes('mint_processed_bonus')) val += 1;
     }
 
     const mult = QUALITY_MULTIPLIERS[quality]?.mult ?? 1;
@@ -850,8 +855,8 @@ export class LocalGameEngineService implements GameEngineApi {
    * Card Bartering Buy Value:
    * - Enforces Buy > Sell for all non-currency goods
    * - Gold Card = 1G
-   * - Somsri ♥4 reduces Seed Buy Value by 1 (min 1)
-   * - Tom ♥2 reduces Station Buy Value by 2 (min 2)
+   * - Quest perk somsri_seed_discount reduces Seed Buy Value by 1 (min 1)
+   * - Quest perk tom_station_discount reduces Station Buy Value by 2 (min 2)
    */
   getBuyValue(state: GameSaveState, cardId: string): number {
     const def = CARDS[cardId];
@@ -859,10 +864,16 @@ export class LocalGameEngineService implements GameEngineApi {
     if (def.id === GAME_CONSTANTS.GOLD_CARD_ID) return 1;
 
     let val = def.buyValue;
-    if (def.subtype === 'seed' && state.flags.npcFavor.somsri >= 4) {
+    if (
+      def.subtype === 'seed' &&
+      state.flags.oneTimeQuests.unlockedUpgrades.includes('somsri_seed_discount')
+    ) {
       val = Math.max(1, val - 1);
     }
-    if (def.type === 'station' && state.flags.npcFavor.tom >= 2) {
+    if (
+      def.type === 'station' &&
+      state.flags.oneTimeQuests.unlockedUpgrades.includes('tom_station_discount')
+    ) {
       val = Math.max(2, val - 2);
     }
 
@@ -971,7 +982,7 @@ export class LocalGameEngineService implements GameEngineApi {
       inventory: initialInventory,
       plots: initialPlots,
       tools: initialTools,
-      marketStock: this.generateMarketStock('spring', 0, initialTools),
+      marketStock: this.generateMarketStock('spring', [], initialTools),
       villageVisitors: this.rollVillageVisitors(1),
       shortQuests: generateShortQuestsForSeason(0),
       flags: {
@@ -1058,12 +1069,12 @@ export class LocalGameEngineService implements GameEngineApi {
 
   private generateMarketStock(
     season: SeasonId,
-    somsriFavor: number,
+    unlockedUpgrades: string[],
     ownedTools: string[],
   ): MarketStockItem[] {
     const stock: MarketStockItem[] = [];
     const seeds = [...SEASONAL_SEEDS_BY_SEASON[season]];
-    if (somsriFavor >= 2 && !seeds.includes('frostberry_seed')) {
+    if (unlockedUpgrades.includes('frostberry_stock') && !seeds.includes('frostberry_seed')) {
       seeds.push('frostberry_seed');
     }
 

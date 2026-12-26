@@ -17,6 +17,7 @@ import {
   META_UPGRADES,
   NPCS,
   QUEST_CHAINS,
+  QUEST_PERKS,
   RECIPES,
   STARTING_DECKS,
 } from '../../../../core/constants/game-data.constants';
@@ -68,6 +69,7 @@ export class GameShellComponent implements OnInit {
   readonly dioramaRef = viewChild(DioramaSceneComponent);
 
   readonly questChains = QUEST_CHAINS;
+  readonly questPerks = QUEST_PERKS;
   readonly allRecipes = RECIPES;
   readonly metaUpgrades = META_UPGRADES;
   readonly startingDecks = STARTING_DECKS;
@@ -424,6 +426,10 @@ export class GameShellComponent implements OnInit {
 
   getChainProgress(chainId: string): number {
     return this.store.state()?.flags.oneTimeQuests.questChainProgress[chainId] ?? 0;
+  }
+
+  hasMetaUpgrade(upgradeId: string): boolean {
+    return this.store.state()?.flags.oneTimeQuests.unlockedUpgrades.includes(upgradeId) ?? false;
   }
 
   getSeedRecipeId(seedCardId: string): string {

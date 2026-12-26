@@ -470,9 +470,16 @@
                       </div>
                       @if (!done) {
                         @let curStep = chain.steps[idx];
+                        @let reqH = curStep.reqHearts ?? 0;
+                        @let curH = getNpcHearts(curStep.npcId);
                         <div class="text-[11px] text-ink-muted">
                           ไปคุยกับ <strong>{{ getNpc(curStep.npcId).avatar }} {{ getNpc(curStep.npcId).name }}</strong>: {{ curStep.title }}
                         </div>
+                        @if (reqH > 0 && curH < reqH) {
+                          <div class="text-[11px] font-bold text-rose-700">
+                            🔒 ต้องมีความสนิท ❤️ {{ curH }}/{{ reqH }} เพื่อเปิดภารกิจนี้
+                          </div>
+                        }
                         <div class="text-[11px] text-emerald-800 font-semibold">🎁 {{ curStep.reward.label }}</div>
                       }
                     </div>
@@ -494,6 +501,21 @@
                         </span>
                       </div>
                     }
+                  }
+                </div>
+
+                <!-- Quest-Earned Perks Summary -->
+                <div class="space-y-1.5">
+                  <div class="font-extrabold text-ink">✨ สิทธิประโยชน์ที่ได้รับจากภารกิจ</div>
+                  @for (perk of questPerks; track perk.id) {
+                    @let active = hasMetaUpgrade(perk.id);
+                    <div
+                      class="rounded-xl px-2.5 py-2 border flex items-center justify-between gap-2 text-[11px]"
+                      [ngClass]="active ? 'bg-emerald-50 border-emerald-400 text-emerald-900 font-bold' : 'bg-white/60 border-wood-rim/40 text-ink-muted'"
+                    >
+                      <span>{{ perk.icon }} {{ perk.label }}</span>
+                      <span class="shrink-0">{{ active ? '✅ เปิดใช้แล้ว' : '🔒 ส่งเควสต์' }}</span>
+                    </div>
                   }
                 </div>
               </div>
@@ -706,10 +728,6 @@
                     </button>
                   </div>
                 } @else {
-                  <div class="npc-parchment rounded-2xl p-2.5 text-emerald-900 font-semibold">
-                    ✨ สิทธิพิเศษเมื่อสนิท: {{ npc.perkText }}
-                  </div>
-
                   @if (npcId === 'somsri') {
                     <button
                       type="button"
@@ -723,9 +741,12 @@
                   <div class="space-y-2.5">
                     <div class="font-bold text-[#ffebb8]">📜 ภารกิจจาก {{ npc.name }}</div>
 
-                    <!-- Active Story Chain Quest Steps -->
+                    <!-- Active Story Chain Quest Steps (Unlocked by Friendship Hearts; Perks Earned on Completion) -->
                     @for (q of npcQuests.chainSteps; track q.chain.id) {
-                      <div class="npc-parchment rounded-2xl p-3 space-y-2 border-2 border-[#d49a3a] text-ink">
+                      <div
+                        class="npc-parchment rounded-2xl p-3 space-y-2 border-2 text-ink"
+                        [ngClass]="q.unlockedByHearts ? 'border-[#d49a3a]' : 'border-[#bfa88a] opacity-95'"
+                      >
                         <div class="flex items-center justify-between gap-2">
                           <span class="font-bold text-xs sm:text-sm">{{ q.chain.icon }} {{ q.chain.title }}</span>
                           <span class="npc-close-pill px-2 py-0.5 rounded-full text-[11px] font-mono">
@@ -733,36 +754,51 @@
                           </span>
                         </div>
                         <div class="font-bold text-xs text-[#59351a]">{{ q.step.title }}</div>
-                        <div class="text-xs text-[#72543d]">{{ q.step.desc }}</div>
 
-                        <!-- Requirement Pills -->
-                        <div class="flex flex-wrap gap-1">
-                          @for (req of q.step.reqs; track req.cardId) {
-                            @let have = store.countInInventory(req.cardId);
-                            @let ok = have >= req.qty;
-                            <span
-                              class="px-2 py-0.5 rounded-lg border font-semibold text-xs"
-                              [ngClass]="ok ? 'bg-emerald-700/15 border-emerald-700/40 text-emerald-900' : 'bg-rose-700/15 border-rose-700/40 text-rose-900'"
-                            >
-                              {{ getCard(req.cardId).icon }} {{ getCard(req.cardId).th }} ({{ have }}/{{ req.qty }})
-                            </span>
-                          }
-                        </div>
+                        @if (!q.unlockedByHearts) {
+                          <div class="rounded-xl p-2.5 bg-rose-50 border border-rose-300 text-rose-900 space-y-1">
+                            <div class="font-bold text-xs">
+                              🔒 ต้องมีความสนิท ❤️ {{ q.currentHearts }}/{{ q.reqHearts }} เพื่อเปิดภารกิจนี้
+                            </div>
+                            <div class="text-[11px] text-rose-800">
+                              ส่งคำขอสั้นหรือภารกิจก่อนหน้าเพื่อเพิ่มความสนิทกับ {{ npc.name }}
+                            </div>
+                          </div>
+                          <div class="text-xs bg-white/60 rounded-xl p-2 border border-[#d6bc96]">
+                            <strong>🎁 รางวัล &amp; สิทธิประโยชน์เมื่อส่ง:</strong> {{ q.step.reward.label }}
+                          </div>
+                        } @else {
+                          <div class="text-xs text-[#72543d]">{{ q.step.desc }}</div>
 
-                        <div class="text-xs space-y-0.5 bg-white/60 rounded-xl p-2 border border-[#d6bc96]">
-                          <div><strong>❤️ ความสนิท:</strong> {{ formatHeartsMap(q.step.hearts) }}</div>
-                          <div><strong>🎁 รางวัล:</strong> {{ q.step.reward.label }}</div>
-                        </div>
+                          <!-- Requirement Pills -->
+                          <div class="flex flex-wrap gap-1">
+                            @for (req of q.step.reqs; track req.cardId) {
+                              @let have = store.countInInventory(req.cardId);
+                              @let ok = have >= req.qty;
+                              <span
+                                class="px-2 py-0.5 rounded-lg border font-semibold text-xs"
+                                [ngClass]="ok ? 'bg-emerald-700/15 border-emerald-700/40 text-emerald-900' : 'bg-rose-700/15 border-rose-700/40 text-rose-900'"
+                              >
+                                {{ getCard(req.cardId).icon }} {{ getCard(req.cardId).th }} ({{ have }}/{{ req.qty }})
+                              </span>
+                            }
+                          </div>
 
-                        <button
-                          type="button"
-                          class="w-full py-2 rounded-xl text-xs font-bold"
-                          [ngClass]="q.ready ? 'bg-emerald-700 text-white cursor-pointer' : 'bg-[#d8c7ab] text-[#7c664f] cursor-not-allowed'"
-                          [disabled]="!q.ready"
-                          (click)="onCompleteChainStep(q.chain.id)"
-                        >
-                          {{ q.ready ? '✅ ส่งภารกิจต่อเนื่อง' : 'ยังไม่มีของในมือครบตามรายการ' }}
-                        </button>
+                          <div class="text-xs space-y-0.5 bg-white/60 rounded-xl p-2 border border-[#d6bc96]">
+                            <div><strong>❤️ ความสนิท:</strong> {{ formatHeartsMap(q.step.hearts) }}</div>
+                            <div><strong>🎁 รางวัล &amp; สิทธิประโยชน์:</strong> {{ q.step.reward.label }}</div>
+                          </div>
+
+                          <button
+                            type="button"
+                            class="w-full py-2 rounded-xl text-xs font-bold"
+                            [ngClass]="q.ready ? 'bg-emerald-700 text-white cursor-pointer' : 'bg-[#d8c7ab] text-[#7c664f] cursor-not-allowed'"
+                            [disabled]="!q.ready"
+                            (click)="onCompleteChainStep(q.chain.id)"
+                          >
+                            {{ q.ready ? '✅ ส่งภารกิจต่อเนื่อง' : 'ยังไม่มีของในมือครบตามรายการ' }}
+                          </button>
+                        }
                       </div>
                     }
 

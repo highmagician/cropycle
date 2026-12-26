@@ -52,6 +52,8 @@ export interface QuestReward {
   qty?: number;
   legacy?: number;
   deck?: string;
+  /** Permanent gameplay perk unlocked in flags.oneTimeQuests.unlockedUpgrades upon quest completion */
+  perk?: string;
   label: string;
 }
 
@@ -71,6 +73,8 @@ export interface ShortQuestState {
 
 export interface QuestChainStep {
   npcId: Exclude<NpcId, 'grandpa'>;
+  /** Minimum hearts with npcId required to unlock and submit this quest step */
+  reqHearts?: number;
   title: string;
   desc: string;
   reqs: QuestRequirement[];
@@ -250,6 +254,5 @@ export interface NpcDefinition {
   name: string;
   role: string;
   avatar: string;
-  perkText: string;
   dialogues: string[];
 }

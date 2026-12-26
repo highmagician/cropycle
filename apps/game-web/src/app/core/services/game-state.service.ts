@@ -28,6 +28,9 @@ export interface ActiveNpcChainQuest {
   step: QuestChainStep;
   stepIdx: number;
   totalSteps: number;
+  reqHearts: number;
+  currentHearts: number;
+  unlockedByHearts: boolean;
   ready: boolean;
 }
 
@@ -125,10 +128,9 @@ export class GameStateService {
   readonly debtTarget = computed(() => {
     const s = this._state();
     if (!s) return GAME_CONSTANTS.BASE_DEBT_TARGET;
-    const discount =
-      s.flags.npcFavor.kamphon >= GAME_CONSTANTS.CREDITOR_FAVOR_DISCOUNT_HEARTS
-        ? GAME_CONSTANTS.CREDITOR_FAVOR_DISCOUNT_AMOUNT
-        : 0;
+    const discount = s.flags.oneTimeQuests.unlockedUpgrades.includes('debt_discount_10')
+      ? GAME_CONSTANTS.CREDITOR_FAVOR_DISCOUNT_AMOUNT
+      : 0;
     return GAME_CONSTANTS.BASE_DEBT_TARGET - discount;
   });
 
@@ -368,12 +370,19 @@ export class GameStateService {
       if (idx < chain.steps.length) {
         const step = chain.steps[idx];
         if (step.npcId === npcId) {
-          const ready = step.reqs.every((r) => this.countInInventory(r.cardId) >= r.qty);
+          const reqHearts = step.reqHearts ?? 0;
+          const currentHearts = s.flags.npcFavor[npcId] ?? 0;
+          const unlockedByHearts = currentHearts >= reqHearts;
+          const ready =
+            unlockedByHearts && step.reqs.every((r) => this.countInInventory(r.cardId) >= r.qty);
           chainSteps.push({
             chain,
             step,
             stepIdx: idx,
             totalSteps: chain.steps.length,
+            reqHearts,
+            currentHearts,
+            unlockedByHearts,
             ready,
           });
         }
@@ -400,8 +409,18 @@ export class GameStateService {
     if (def.id === GAME_CONSTANTS.GOLD_CARD_ID) return 1;
     let val = def.buyValue;
     if (s) {
-      if (def.subtype === 'seed' && s.flags.npcFavor.somsri >= 4) val = Math.max(1, val - 1);
-      if (def.type === 'station' && s.flags.npcFavor.tom >= 2) val = Math.max(2, val - 2);
+      if (
+        def.subtype === 'seed' &&
+        s.flags.oneTimeQuests.unlockedUpgrades.includes('somsri_seed_discount')
+      ) {
+        val = Math.max(1, val - 1);
+      }
+      if (
+        def.type === 'station' &&
+        s.flags.oneTimeQuests.unlockedUpgrades.includes('tom_station_discount')
+      ) {
+        val = Math.max(2, val - 2);
+      }
       const sellVal = this.computeSellValue(s, cardId, 'normal');
       if (def.type !== 'currency' && val <= sellVal) {
         val = sellVal + 1;
@@ -432,7 +451,7 @@ export class GameStateService {
     let val = def.sellValue;
     if (def.subtype === 'processed') {
       if (state.flags.oneTimeQuests.unlockedUpgrades.includes('artisan_seal')) val += 1;
-      if (state.flags.npcFavor.mint >= 4) val += 1;
+      if (state.flags.oneTimeQuests.unlockedUpgrades.includes('mint_processed_bonus')) val += 1;
     }
     return Math.round(val * (QUALITY_MULTIPLIERS[quality]?.mult ?? 1));
   }
