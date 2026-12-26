@@ -2,7 +2,7 @@
   "id": "/play/farm",
   "name": "Cropycle",
   "short_name": "Cropycle",
-  "description": "Cropycle — A Cozy Farming Life",
+  "description": "Cropycle — A Cozy Village Cycle",
   "start_url": "/play/farm",
   "scope": "/",
   "display": "standalone",
