@@ -92,11 +92,18 @@ export class GameShellComponent implements OnInit {
     this.store.inventoryStacks().filter((st) => st.unitSellValue > 0),
   );
 
+  readonly isDeliveryMission = computed(() => {
+    const t = this.store.seasonalMission()?.objectiveType;
+    return t === 'deliver_value' || t === 'deliver_items';
+  });
+
   readonly missionOfferSum = computed(() => {
+    const m = this.store.seasonalMission();
     const qtyMap = this.missionOfferQty();
-    return this.tradeableStacks().reduce((sum, st) => {
+    const isItemCount = m?.objectiveType === 'deliver_items';
+    return this.store.eligibleMissionStacks().reduce((sum, st) => {
       const qty = Math.min(st.count, qtyMap[st.key] ?? 0);
-      return sum + st.unitSellValue * qty;
+      return sum + (isItemCount ? qty : st.unitSellValue * qty);
     }, 0);
   });
 
@@ -105,26 +112,34 @@ export class GameShellComponent implements OnInit {
     return Boolean(
       m &&
         m.status === 'active' &&
-        m.objectiveType === 'deliver_value' &&
+        this.isDeliveryMission() &&
         this.missionOfferSum() >= m.targetAssets,
     );
   });
 
-  readonly hasSelectedAllTradeable = computed(() => {
+  readonly hasSelectedAllEligible = computed(() => {
     const qtyMap = this.missionOfferQty();
-    return this.tradeableStacks().every((st) => (qtyMap[st.key] ?? 0) >= st.count);
+    return this.store.eligibleMissionStacks().every((st) => (qtyMap[st.key] ?? 0) >= st.count);
   });
 
-  readonly canSubmitForfeitBag = computed(() => {
+  readonly canSubmitShortfall = computed(() => {
     const m = this.store.seasonalMission();
+    const policy = m?.deliveryRule?.shortfallPolicy ?? 'take_matching';
     return Boolean(
       m &&
         m.status === 'active' &&
-        m.objectiveType === 'deliver_value' &&
-        m.failBehavior === 'forfeit_bag' &&
+        this.isDeliveryMission() &&
+        policy === 'take_matching' &&
         this.missionOfferSum() < m.targetAssets &&
-        this.hasSelectedAllTradeable(),
+        this.hasSelectedAllEligible(),
     );
+  });
+
+  readonly showSeasonEndSkipButton = computed(() => {
+    const m = this.store.seasonalMission();
+    if (!m) return false;
+    if (!this.isDeliveryMission()) return true;
+    return (m.deliveryRule?.shortfallPolicy ?? 'take_matching') === 'none';
   });
 
   readonly offerSum = computed(() => {
@@ -287,12 +302,11 @@ export class GameShellComponent implements OnInit {
   getSeasonalMissionProgressPct(): number {
     const m = this.store.seasonalMission();
     if (!m || m.targetAssets <= 0) return 0;
-    const currentVal =
-      m.objectiveType === 'deliver_value'
-        ? this.missionOfferSum() > 0
-          ? this.missionOfferSum()
-          : this.store.sellableBagValue()
-        : this.store.assetBreakdown().total;
+    const currentVal = this.isDeliveryMission()
+      ? this.missionOfferSum() > 0
+        ? this.missionOfferSum()
+        : this.store.seasonalMissionCurrentValue()
+      : this.store.assetBreakdown().total;
     return Math.min(100, Math.round((currentVal / m.targetAssets) * 100));
   }
 
@@ -301,9 +315,10 @@ export class GameShellComponent implements OnInit {
     if (!m || m.status !== 'active') return;
 
     let offer: TradeOfferItem[] | undefined;
-    if (m.objectiveType === 'deliver_value') {
+    if (this.isDeliveryMission()) {
       if (!this.canSubmitMissionDelivery()) return;
-      offer = this.tradeableStacks()
+      offer = this.store
+        .eligibleMissionStacks()
         .map((st) => ({
           cardId: st.cardId,
           quality: st.quality,
@@ -359,11 +374,13 @@ export class GameShellComponent implements OnInit {
     const m = this.store.seasonalMission();
     if (!m || m.status !== 'active') return;
 
+    const isDelivery = this.isDeliveryMission();
     let offer: TradeOfferItem[] | undefined;
     if (accepted) {
-      if (m.objectiveType === 'deliver_value') {
+      if (isDelivery) {
         if (!this.canSubmitMissionDelivery()) return;
-        offer = this.tradeableStacks()
+        offer = this.store
+          .eligibleMissionStacks()
           .map((st) => ({
             cardId: st.cardId,
             quality: st.quality,
@@ -396,11 +413,13 @@ export class GameShellComponent implements OnInit {
         `ความสนิท: ${npc.avatar} ${npc.name} +${m.heartGain}❤️\n🎁 ได้รับ: 🪙 +${baseGold}G${bonusText}`,
       );
     } else {
+      const policy = m.deliveryRule?.shortfallPolicy ?? (isDelivery ? 'take_matching' : 'none');
+      const isAllSellable = !m.deliveryRule?.allowedCardIds?.length;
       const failFooter =
-        m.failBehavior === 'forfeit_bag'
-          ? '🎒 มอบของทั้งหมดในกระเป๋าเท่าที่มีให้ ' +
-            npc.name +
-            ' แล้ว — เริ่มฤดูถัดไปแบบกระเป๋าว่าง (กด 🌿 เก็บสมุนไพรป่าตั้งตัวใหม่ได้!)'
+        isDelivery && policy === 'take_matching'
+          ? isAllSellable
+            ? `🎒 มอบของทั้งหมดเท่าที่มีให้ ${npc.name} แล้ว — เริ่มฤดูถัดไปใหม่ (กด 🌿 เก็บสมุนไพรป่าตั้งตัวใหม่ได้!)`
+            : `🎒 มอบของตามเงื่อนไขทั้งหมดเท่าที่มีให้ ${npc.name} แล้ว (ของชนิดอื่นยังอยู่ในกระเป๋า) — ไม่ได้รับรางวัลในฤดูนี้`
           : 'ภารกิจประจำฤดูนี้สิ้นสุดลงแล้ว — เตรียมพบภารกิจใหม่ในฤดูถัดไป!';
       this.openStorySequence(
         `${m.icon} ${m.title} — ไม่สำเร็จในฤดูนี้`,

@@ -27,6 +27,7 @@ export class HudOverlayComponent {
   readonly assets = input.required<AssetBreakdown>();
   readonly debtTarget = input.required<number>();
   readonly missionCurrentValue = input.required<number>();
+  readonly missionUnit = input<string>('G');
   readonly seasonalMission = input<ActiveSeasonalMissionState | null>(null);
   readonly activeFestival = input<FestivalDefinition | null>(null);
   readonly activeScene = input.required<SceneId>();

@@ -32,6 +32,7 @@ import {
   SeasonEndResolvePayload,
   SeasonId,
   SeasonalMissionDefinition,
+  SeasonalMissionDeliveryRule,
   SeasonalMissionObjectiveType,
   TradeOfferItem,
   TradePayload,
@@ -417,10 +418,11 @@ export class LocalGameEngineService implements GameEngineApi {
       next.seasonalMission = this.createSeasonalMissionForState(next, nextSeason);
       next.flags.world.pendingSeasonIntro = true;
       const newMission = next.seasonalMission;
+      const missionUnit = newMission.objectiveType === 'deliver_items' ? ' ชิ้น' : 'G';
       const seasonDef = SEASONS.find((s) => s.id === nextSeason)!;
       extraNotice = this.createBroadcast(
         newMission.npcId,
-        `เข้าสู่${yearChanged ? `ปีที่ ${next.year} ` : ''}${seasonDef.th} แล้ว! ภารกิจประจำฤดู: ${newMission.icon} "${newMission.title}" (เป้า ${newMission.targetAssets}G)`,
+        `เข้าสู่${yearChanged ? `ปีที่ ${next.year} ` : ''}${seasonDef.th} แล้ว! ภารกิจประจำฤดู: ${newMission.icon} "${newMission.title}" (เป้า ${newMission.targetAssets}${missionUnit})`,
         'festival',
         next.week,
       );
@@ -641,7 +643,9 @@ export class LocalGameEngineService implements GameEngineApi {
       } else if (
         reward.perk === 'debt_discount_10' &&
         state.seasonalMission &&
-        state.seasonalMission.status === 'active'
+        state.seasonalMission.status === 'active' &&
+        state.seasonalMission.objectiveType !== 'deliver_items' &&
+        state.seasonalMission.deliveryRule?.fixedTarget == null
       ) {
         state.seasonalMission.targetAssets = Math.max(
           state.seasonalMission.baselineAssets + 10,
@@ -649,6 +653,58 @@ export class LocalGameEngineService implements GameEngineApi {
         );
       }
     }
+  }
+
+  private isCardEligibleForMission(
+    state: GameSaveState,
+    mission: ActiveSeasonalMissionState,
+    cardId: string,
+    quality: CardQuality,
+  ): boolean {
+    const allowed = mission.deliveryRule?.allowedCardIds;
+    if (allowed && allowed.length > 0) {
+      return allowed.includes(cardId);
+    }
+    return this.getSellValue(state, cardId, quality) > 0;
+  }
+
+  private validateAndConsumeDeliveryOffer(
+    next: GameSaveState,
+    mission: ActiveSeasonalMissionState,
+    offer?: TradeOfferItem[],
+  ): boolean {
+    if (!offer || offer.length === 0) {
+      return false;
+    }
+    let offerTotal = 0;
+    const uidsToRemove = new Set<string>();
+
+    for (const item of offer) {
+      if (item.qty <= 0) continue;
+      const quality: CardQuality = item.quality ?? 'normal';
+      if (!this.isCardEligibleForMission(next, mission, item.cardId, quality)) {
+        return false;
+      }
+      const matching = next.inventory.filter(
+        (c) => c.cardId === item.cardId && c.quality === quality && !uidsToRemove.has(c.uid),
+      );
+      if (matching.length < item.qty) {
+        return false;
+      }
+      if (mission.objectiveType === 'deliver_items') {
+        offerTotal += item.qty;
+      } else {
+        offerTotal += this.getSellValue(next, item.cardId, quality) * item.qty;
+      }
+      matching.slice(0, item.qty).forEach((c) => uidsToRemove.add(c.uid));
+    }
+
+    if (offerTotal < mission.targetAssets) {
+      return false;
+    }
+
+    next.inventory = next.inventory.filter((c) => !uidsToRemove.has(c.uid));
+    return true;
   }
 
   claimSeasonalMission(
@@ -663,33 +719,13 @@ export class LocalGameEngineService implements GameEngineApi {
     const next = this.cloneState(state);
     const nextMission = next.seasonalMission!;
 
-    if (nextMission.objectiveType === 'deliver_value') {
-      if (!offer || offer.length === 0) {
+    if (
+      nextMission.objectiveType === 'deliver_value' ||
+      nextMission.objectiveType === 'deliver_items'
+    ) {
+      if (!this.validateAndConsumeDeliveryOffer(next, nextMission, offer)) {
         return Promise.resolve(state);
       }
-      let offerValue = 0;
-      const uidsToRemove = new Set<string>();
-
-      for (const item of offer) {
-        if (item.qty <= 0) continue;
-        const quality: CardQuality = item.quality ?? 'normal';
-        const matching = next.inventory.filter(
-          (c) => c.cardId === item.cardId && c.quality === quality && !uidsToRemove.has(c.uid),
-        );
-        if (matching.length < item.qty) {
-          return Promise.resolve(state);
-        }
-        const unitSell = this.getSellValue(next, item.cardId, quality);
-        offerValue += unitSell * item.qty;
-        matching.slice(0, item.qty).forEach((c) => uidsToRemove.add(c.uid));
-      }
-
-      if (offerValue < nextMission.targetAssets) {
-        return Promise.resolve(state);
-      }
-
-      // Consume delivered items from inventory
-      next.inventory = next.inventory.filter((c) => !uidsToRemove.has(c.uid));
     } else {
       const assets = this.calculateAssetBreakdown(state);
       if (assets.total < mission.targetAssets) {
@@ -741,32 +777,16 @@ export class LocalGameEngineService implements GameEngineApi {
 
     const next = this.cloneState(state);
     const nextMission = next.seasonalMission!;
+    const isDelivery =
+      nextMission.objectiveType === 'deliver_value' ||
+      nextMission.objectiveType === 'deliver_items';
 
-    let forfeitedBag = false;
+    let skipEmptyBagGrant = false;
     if (payload.accepted) {
-      if (nextMission.objectiveType === 'deliver_value') {
-        if (!payload.offer || payload.offer.length === 0) {
+      if (isDelivery) {
+        if (!this.validateAndConsumeDeliveryOffer(next, nextMission, payload.offer)) {
           return Promise.resolve(state);
         }
-        let offerValue = 0;
-        const uidsToRemove = new Set<string>();
-        for (const item of payload.offer) {
-          if (item.qty <= 0) continue;
-          const quality: CardQuality = item.quality ?? 'normal';
-          const matching = next.inventory.filter(
-            (c) => c.cardId === item.cardId && c.quality === quality && !uidsToRemove.has(c.uid),
-          );
-          if (matching.length < item.qty) {
-            return Promise.resolve(state);
-          }
-          const unitSell = this.getSellValue(next, item.cardId, quality);
-          offerValue += unitSell * item.qty;
-          matching.slice(0, item.qty).forEach((c) => uidsToRemove.add(c.uid));
-        }
-        if (offerValue < nextMission.targetAssets) {
-          return Promise.resolve(state);
-        }
-        next.inventory = next.inventory.filter((c) => !uidsToRemove.has(c.uid));
       } else {
         const assets = this.calculateAssetBreakdown(next);
         if (assets.total < nextMission.targetAssets) {
@@ -786,15 +806,21 @@ export class LocalGameEngineService implements GameEngineApi {
       }
       nextMission.status = 'failed';
 
-      // Forfeit-bag rule (e.g., Kamphon accepts whatever is in the bag and clears it for next season)
-      if (nextMission.failBehavior === 'forfeit_bag') {
-        next.inventory = [];
-        forfeitedBag = true;
+      // Standard shortfall rule for delivery missions: take all matching items currently in bag
+      const policy = nextMission.deliveryRule?.shortfallPolicy ?? (isDelivery ? 'take_matching' : 'none');
+      if (isDelivery && policy === 'take_matching') {
+        next.inventory = next.inventory.filter(
+          (c) => !this.isCardEligibleForMission(next, nextMission, c.cardId, c.quality),
+        );
+        // When any sellable item was accepted (e.g. repay debt), let the player start empty-handed
+        if (!nextMission.deliveryRule?.allowedCardIds?.length) {
+          skipEmptyBagGrant = true;
+        }
       }
     }
 
     next.flags.world.pendingSeasonEnd = false;
-    this.advanceWeekInternal(next, forfeitedBag);
+    this.advanceWeekInternal(next, skipEmptyBagGrant);
     this.persist(next);
     return Promise.resolve(next);
   }
@@ -1114,7 +1140,15 @@ export class LocalGameEngineService implements GameEngineApi {
     state: GameSaveState,
     season: SeasonId,
     objectiveType: SeasonalMissionObjectiveType = 'assets',
+    deliveryRule?: SeasonalMissionDeliveryRule,
   ): number {
+    if (deliveryRule?.fixedTarget != null) {
+      return Math.max(1, Math.round(deliveryRule.fixedTarget));
+    }
+    if (objectiveType === 'deliver_items') {
+      return 4;
+    }
+
     const assets = this.calculateAssetBreakdown(state);
     const hasSoilLore = state.tools.includes('soil_lore');
     const hasQuickHoe = state.flags.oneTimeQuests.unlockedUpgrades.includes('quick_hoe');
@@ -1180,13 +1214,29 @@ export class LocalGameEngineService implements GameEngineApi {
     const def: SeasonalMissionDefinition = nextStory ?? REPEATABLE_SEASONAL_MISSIONS[season];
 
     const assets = this.calculateAssetBreakdown(state);
-    const targetAssets = this.calculateSeasonalMissionTarget(state, season, def.objectiveType);
+    const targetAssets = this.calculateSeasonalMissionTarget(
+      state,
+      season,
+      def.objectiveType,
+      def.deliveryRule,
+    );
+    const deliveryRule: SeasonalMissionDeliveryRule | undefined = def.deliveryRule
+      ? {
+          ...def.deliveryRule,
+          allowedCardIds: def.deliveryRule.allowedCardIds
+            ? [...def.deliveryRule.allowedCardIds]
+            : undefined,
+          shortfallPolicy: def.deliveryRule.shortfallPolicy ?? 'take_matching',
+        }
+      : def.objectiveType === 'deliver_value' || def.objectiveType === 'deliver_items'
+        ? { shortfallPolicy: 'take_matching' }
+        : undefined;
 
     return {
       id: def.id,
       storyOrder: def.storyOrder,
       objectiveType: def.objectiveType,
-      failBehavior: def.failBehavior ?? 'none',
+      deliveryRule,
       npcId: def.npcId,
       icon: def.icon,
       title: def.title,
@@ -1259,11 +1309,14 @@ export class LocalGameEngineService implements GameEngineApi {
     if (!state.flags.oneTimeQuests.failedSeasonalMissionIds) {
       state.flags.oneTimeQuests.failedSeasonalMissionIds = [];
     }
+    const isDelivery =
+      state.seasonalMission?.objectiveType === 'deliver_value' ||
+      state.seasonalMission?.objectiveType === 'deliver_items';
     if (
       !state.seasonalMission ||
       typeof state.seasonalMission.baseGoldReward !== 'number' ||
       !state.seasonalMission.objectiveType ||
-      !state.seasonalMission.failBehavior ||
+      (isDelivery && !state.seasonalMission.deliveryRule) ||
       !Array.isArray(state.seasonalMission.introLines) ||
       state.seasonalMission.introLines.length === 0 ||
       !Array.isArray(state.seasonalMission.doneLines) ||

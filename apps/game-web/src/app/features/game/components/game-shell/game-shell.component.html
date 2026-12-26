@@ -23,6 +23,7 @@
               [assets]="store.assetBreakdown()"
               [debtTarget]="store.debtTarget()"
               [missionCurrentValue]="store.seasonalMissionCurrentValue()"
+              [missionUnit]="store.seasonalMissionUnit()"
               [seasonalMission]="store.seasonalMission()"
               [activeFestival]="store.activeFestival()"
               [activeScene]="store.activeScene()"
@@ -377,19 +378,25 @@
                       <div class="space-y-1">
                         <div class="flex items-center justify-between text-[11px] font-bold">
                           <span>
-                            {{ mission.objectiveType === 'deliver_value' ? 'มูลค่าของที่เลือกส่ง (ในกระเป๋ามี ' + store.sellableBagValue() + 'G)' : 'ทรัพย์สินรวมของฟาร์ม' }}
+                            @if (mission.objectiveType === 'deliver_items') {
+                              จำนวนของที่เลือกส่ง (ในกระเป๋ามี {{ store.seasonalMissionCurrentValue() }} ชิ้น)
+                            } @else if (mission.objectiveType === 'deliver_value') {
+                              มูลค่าของที่เลือกส่ง (ในกระเป๋ามี {{ store.seasonalMissionCurrentValue() }}G)
+                            } @else {
+                              ทรัพย์สินรวมของฟาร์ม
+                            }
                           </span>
                           <span
-                            [class.text-emerald-700]="mission.objectiveType === 'deliver_value' ? canSubmitMissionDelivery() : store.isSeasonalMissionReady()"
-                            [class.text-amber-900]="mission.objectiveType === 'deliver_value' ? !canSubmitMissionDelivery() : !store.isSeasonalMissionReady()"
+                            [class.text-emerald-700]="isDeliveryMission() ? canSubmitMissionDelivery() : store.isSeasonalMissionReady()"
+                            [class.text-amber-900]="isDeliveryMission() ? !canSubmitMissionDelivery() : !store.isSeasonalMissionReady()"
                           >
-                            {{ mission.objectiveType === 'deliver_value' ? missionOfferSum() : store.assetBreakdown().total }}G / {{ mission.targetAssets }}G
+                            {{ isDeliveryMission() ? missionOfferSum() : store.assetBreakdown().total }}{{ store.seasonalMissionUnit() }} / {{ mission.targetAssets }}{{ store.seasonalMissionUnit() }}
                           </span>
                         </div>
                         <div class="w-full h-2.5 rounded-full bg-amber-950/15 overflow-hidden">
                           <div
                             class="h-full rounded-full transition-all duration-300"
-                            [ngClass]="(mission.objectiveType === 'deliver_value' ? canSubmitMissionDelivery() : store.isSeasonalMissionReady()) ? 'bg-emerald-600' : 'bg-amber-600'"
+                            [ngClass]="(isDeliveryMission() ? canSubmitMissionDelivery() : store.isSeasonalMissionReady()) ? 'bg-emerald-600' : 'bg-amber-600'"
                             [style.width.%]="getSeasonalMissionProgressPct()"
                           ></div>
                         </div>
@@ -404,10 +411,10 @@
                         </span>
                       </div>
 
-                      @if (mission.objectiveType === 'deliver_value') {
+                      @if (isDeliveryMission()) {
                         <div class="space-y-1.5 pt-1">
                           <div class="text-[11px] font-extrabold text-ink">เลือกของในกระเป๋าส่งให้ {{ getNpc(mission.npcId).name }}</div>
-                          @for (stack of tradeableStacks(); track stack.key) {
+                          @for (stack of store.eligibleMissionStacks(); track stack.key) {
                             @let chosen = getMissionOfferQty(stack.key);
                             <div class="rounded-xl p-2 bg-white/90 border border-wood-rim/60 flex items-center justify-between gap-2 text-xs">
                               <div class="min-w-0">
@@ -415,7 +422,7 @@
                                   {{ getCard(stack.cardId).icon }} {{ getCard(stack.cardId).th }} (มี {{ stack.count }})
                                 </div>
                                 <div class="text-[11px] text-emerald-700 font-semibold">
-                                  มูลค่าขาย {{ stack.unitSellValue }}G / ใบ
+                                  {{ mission.objectiveType === 'deliver_items' ? 'นับจำนวน 1 ชิ้น / ใบ' : 'มูลค่าขาย ' + stack.unitSellValue + 'G / ใบ' }}
                                 </div>
                               </div>
                               <div class="flex items-center gap-1.5 shrink-0">
@@ -439,7 +446,7 @@
                               </div>
                             </div>
                           } @empty {
-                            <p class="text-[11px] text-ink-muted m-0">ยังไม่มีสินค้าที่ขายได้ในกระเป๋า</p>
+                            <p class="text-[11px] text-ink-muted m-0">ยังไม่มีของที่ตรงเงื่อนไขในกระเป๋า</p>
                           }
                         </div>
 
@@ -452,8 +459,8 @@
                         >
                           {{
                             canSubmitMissionDelivery()
-                              ? '🤝 ส่งของให้ ' + getNpc(mission.npcId).name + ' (' + missionOfferSum() + '/' + mission.targetAssets + 'G)'
-                              : 'เลือกของส่งให้ครบ ' + mission.targetAssets + 'G (เลือกแล้ว ' + missionOfferSum() + 'G)'
+                              ? '🤝 ส่งของให้ ' + getNpc(mission.npcId).name + ' (' + missionOfferSum() + '/' + mission.targetAssets + store.seasonalMissionUnit() + ')'
+                              : 'เลือกของส่งให้ครบ ' + mission.targetAssets + store.seasonalMissionUnit() + ' (เลือกแล้ว ' + missionOfferSum() + store.seasonalMissionUnit() + ')'
                           }}
                         </button>
                       } @else if (store.isSeasonalMissionReady()) {
@@ -629,8 +636,14 @@
                     {{ store.seasonalMission()?.icon || '🎯' }} ภารกิจประจำฤดู: {{ store.seasonalMission()?.title || 'พัฒนาฟาร์มคุณปู่' }}
                   </div>
                   <div class="text-ink-muted mt-0.5">
-                    {{ store.seasonalMission()?.objectiveType === 'deliver_value' ? 'มูลค่าของในกระเป๋าที่ส่งได้:' : 'ทรัพย์สินปัจจุบัน:' }}
-                    <strong>{{ store.seasonalMissionCurrentValue() }}G</strong> / {{ store.debtTarget() }}G
+                    @if (store.seasonalMission()?.objectiveType === 'deliver_items') {
+                      ของในกระเป๋าที่ตรงเงื่อนไข:
+                    } @else if (store.seasonalMission()?.objectiveType === 'deliver_value') {
+                      มูลค่าของในกระเป๋าที่ส่งได้:
+                    } @else {
+                      ทรัพย์สินปัจจุบัน:
+                    }
+                    <strong>{{ store.seasonalMissionCurrentValue() }}{{ store.seasonalMissionUnit() }}</strong> / {{ store.debtTarget() }}{{ store.seasonalMissionUnit() }}
                   </div>
                 </div>
 
@@ -770,13 +783,19 @@
                           <div class="text-[11px] text-ink-muted">{{ sm.desc }}</div>
                           <div class="flex items-center justify-between text-[11px] font-bold">
                             <span>
-                              {{ sm.objectiveType === 'deliver_value' ? 'วางส่ง (ในกระเป๋ามี ' + store.sellableBagValue() + 'G)' : 'ทรัพย์สินรวมของฟาร์ม' }}
+                              @if (sm.objectiveType === 'deliver_items') {
+                                วางส่ง (ในกระเป๋ามี {{ store.seasonalMissionCurrentValue() }} ชิ้น)
+                              } @else if (sm.objectiveType === 'deliver_value') {
+                                วางส่ง (ในกระเป๋ามี {{ store.seasonalMissionCurrentValue() }}G)
+                              } @else {
+                                ทรัพย์สินรวมของฟาร์ม
+                              }
                             </span>
                             <span
-                              [class.text-emerald-700]="sm.objectiveType === 'deliver_value' ? canSubmitMissionDelivery() : store.isSeasonalMissionReady()"
-                              [class.text-amber-900]="sm.objectiveType === 'deliver_value' ? !canSubmitMissionDelivery() : !store.isSeasonalMissionReady()"
+                              [class.text-emerald-700]="isDeliveryMission() ? canSubmitMissionDelivery() : store.isSeasonalMissionReady()"
+                              [class.text-amber-900]="isDeliveryMission() ? !canSubmitMissionDelivery() : !store.isSeasonalMissionReady()"
                             >
-                              {{ sm.objectiveType === 'deliver_value' ? missionOfferSum() : store.assetBreakdown().total }}G / {{ sm.targetAssets }}G
+                              {{ isDeliveryMission() ? missionOfferSum() : store.assetBreakdown().total }}{{ store.seasonalMissionUnit() }} / {{ sm.targetAssets }}{{ store.seasonalMissionUnit() }}
                             </span>
                           </div>
                           <div class="text-[11px] text-emerald-800 font-semibold">
@@ -786,9 +805,9 @@
                             }
                           </div>
 
-                          @if (sm.objectiveType === 'deliver_value') {
+                          @if (isDeliveryMission()) {
                             <div class="space-y-1.5 pt-1">
-                              @for (stack of tradeableStacks(); track stack.key) {
+                              @for (stack of store.eligibleMissionStacks(); track stack.key) {
                                 @let chosen = getMissionOfferQty(stack.key);
                                 <div class="rounded-xl p-2 bg-white/90 border border-wood-rim/60 flex items-center justify-between gap-2 text-xs">
                                   <div class="min-w-0">
@@ -796,7 +815,7 @@
                                       {{ getCard(stack.cardId).icon }} {{ getCard(stack.cardId).th }} (มี {{ stack.count }})
                                     </div>
                                     <div class="text-[11px] text-emerald-700 font-semibold">
-                                      มูลค่าขาย {{ stack.unitSellValue }}G / ใบ
+                                      {{ sm.objectiveType === 'deliver_items' ? 'นับจำนวน 1 ชิ้น / ใบ' : 'มูลค่าขาย ' + stack.unitSellValue + 'G / ใบ' }}
                                     </div>
                                   </div>
                                   <div class="flex items-center gap-1.5 shrink-0">
@@ -820,7 +839,7 @@
                                   </div>
                                 </div>
                               } @empty {
-                                <p class="text-[11px] text-ink-muted m-0">ยังไม่มีสินค้าที่ขายได้ในกระเป๋า</p>
+                                <p class="text-[11px] text-ink-muted m-0">ยังไม่มีของที่ตรงเงื่อนไขในกระเป๋า</p>
                               }
                             </div>
 
@@ -833,8 +852,8 @@
                             >
                               {{
                                 canSubmitMissionDelivery()
-                                  ? '🤝 ส่งของใช้หนี้ (' + missionOfferSum() + '/' + sm.targetAssets + 'G)'
-                                  : 'เลือกของส่งให้ครบ ' + sm.targetAssets + 'G (เลือกแล้ว ' + missionOfferSum() + 'G)'
+                                  ? '🤝 ส่งของให้ ' + getNpc(sm.npcId).name + ' (' + missionOfferSum() + '/' + sm.targetAssets + store.seasonalMissionUnit() + ')'
+                                  : 'เลือกของส่งให้ครบ ' + sm.targetAssets + store.seasonalMissionUnit() + ' (เลือกแล้ว ' + missionOfferSum() + store.seasonalMissionUnit() + ')'
                               }}
                             </button>
                           } @else {
@@ -1013,7 +1032,7 @@
                   </div>
                 </div>
                 <span class="px-2 py-0.5 rounded-full bg-amber-700 text-white text-[10px] font-bold shrink-0">
-                  เป้า {{ endMission.targetAssets }}G
+                  เป้า {{ endMission.targetAssets }}{{ store.seasonalMissionUnit() }}
                 </span>
               </div>
 
@@ -1021,17 +1040,19 @@
                 <div class="npc-parchment rounded-2xl p-3 space-y-2 border-2 border-amber-500 text-ink">
                   <div class="flex items-center justify-between text-[11px] font-bold">
                     <span>
-                      {{
-                        endMission.objectiveType === 'deliver_value'
-                          ? 'มูลค่าของที่เลือกส่ง (ในกระเป๋ามี ' + store.sellableBagValue() + 'G)'
-                          : 'ทรัพย์สินรวมของฟาร์ม'
-                      }}
+                      @if (endMission.objectiveType === 'deliver_items') {
+                        จำนวนของที่เลือกส่ง (ในกระเป๋ามี {{ store.seasonalMissionCurrentValue() }} ชิ้น)
+                      } @else if (endMission.objectiveType === 'deliver_value') {
+                        มูลค่าของที่เลือกส่ง (ในกระเป๋ามี {{ store.seasonalMissionCurrentValue() }}G)
+                      } @else {
+                        ทรัพย์สินรวมของฟาร์ม
+                      }
                     </span>
                     <span
-                      [class.text-emerald-700]="endMission.objectiveType === 'deliver_value' ? canSubmitMissionDelivery() : store.isSeasonalMissionReady()"
-                      [class.text-amber-900]="endMission.objectiveType === 'deliver_value' ? !canSubmitMissionDelivery() : !store.isSeasonalMissionReady()"
+                      [class.text-emerald-700]="isDeliveryMission() ? canSubmitMissionDelivery() : store.isSeasonalMissionReady()"
+                      [class.text-amber-900]="isDeliveryMission() ? !canSubmitMissionDelivery() : !store.isSeasonalMissionReady()"
                     >
-                      {{ endMission.objectiveType === 'deliver_value' ? missionOfferSum() : store.assetBreakdown().total }}G / {{ endMission.targetAssets }}G
+                      {{ isDeliveryMission() ? missionOfferSum() : store.assetBreakdown().total }}{{ store.seasonalMissionUnit() }} / {{ endMission.targetAssets }}{{ store.seasonalMissionUnit() }}
                     </span>
                   </div>
 
@@ -1039,9 +1060,9 @@
                     🎁 รางวัลเมื่อสำเร็จ: 🪙 +{{ endMission.baseGoldReward + endMission.onTimeBonusGold }}G · ❤️ +{{ endMission.heartGain }} {{ endNpc.name }}
                   </div>
 
-                  @if (endMission.objectiveType === 'deliver_value') {
+                  @if (isDeliveryMission()) {
                     <div class="space-y-1.5 pt-1 max-h-44 overflow-y-auto">
-                      @for (stack of tradeableStacks(); track stack.key) {
+                      @for (stack of store.eligibleMissionStacks(); track stack.key) {
                         @let chosen = getMissionOfferQty(stack.key);
                         <div class="rounded-xl p-2 bg-white/90 border border-wood-rim/60 flex items-center justify-between gap-2 text-xs">
                           <div class="min-w-0">
@@ -1049,7 +1070,7 @@
                               {{ getCard(stack.cardId).icon }} {{ getCard(stack.cardId).th }} (มี {{ stack.count }})
                             </div>
                             <div class="text-[11px] text-emerald-700 font-semibold">
-                              มูลค่าขาย {{ stack.unitSellValue }}G / ใบ
+                              {{ endMission.objectiveType === 'deliver_items' ? 'นับจำนวน 1 ชิ้น / ใบ' : 'มูลค่าขาย ' + stack.unitSellValue + 'G / ใบ' }}
                             </div>
                           </div>
                           <div class="flex items-center gap-1.5 shrink-0">
@@ -1073,33 +1094,33 @@
                           </div>
                         </div>
                       } @empty {
-                        <p class="text-[11px] text-ink-muted m-0">ยังไม่มีสินค้าที่ขายได้ในกระเป๋า</p>
+                        <p class="text-[11px] text-ink-muted m-0">ยังไม่มีของที่ตรงเงื่อนไขในกระเป๋า</p>
                       }
                     </div>
                   }
                 </div>
 
                 <!-- Action Choices -->
-                @if (endMission.objectiveType === 'deliver_value') {
+                @if (isDeliveryMission()) {
                   <button
                     type="button"
                     class="w-full py-2.5 rounded-xl text-xs sm:text-sm font-extrabold cursor-pointer disabled:opacity-45"
                     [ngClass]="
                       canSubmitMissionDelivery()
                         ? 'bg-emerald-700 text-white shadow-lg'
-                        : canSubmitForfeitBag()
+                        : canSubmitShortfall()
                           ? 'bg-amber-700 text-white shadow-lg'
                           : 'bg-black/30 text-[#d8c4a8]'
                     "
-                    [disabled]="!canSubmitMissionDelivery() && !canSubmitForfeitBag()"
+                    [disabled]="!canSubmitMissionDelivery() && !canSubmitShortfall()"
                     (click)="onResolveSeasonEnd(canSubmitMissionDelivery())"
                   >
                     @if (canSubmitMissionDelivery()) {
-                      🤝 ส่งของให้ {{ endNpc.name }} ({{ missionOfferSum() }}/{{ endMission.targetAssets }}G)
-                    } @else if (canSubmitForfeitBag()) {
-                      🤝 ส่งของทั้งหมดเท่าที่มีให้ {{ endNpc.name }} ({{ missionOfferSum() }}/{{ endMission.targetAssets }}G)
+                      🤝 ส่งของให้ {{ endNpc.name }} ({{ missionOfferSum() }}/{{ endMission.targetAssets }}{{ store.seasonalMissionUnit() }})
+                    } @else if (canSubmitShortfall()) {
+                      🤝 ส่งของทั้งหมดเท่าที่มีให้ {{ endNpc.name }} ({{ missionOfferSum() }}/{{ endMission.targetAssets }}{{ store.seasonalMissionUnit() }})
                     } @else {
-                      เลือกของส่งให้ครบ {{ endMission.targetAssets }}G (เลือกแล้ว {{ missionOfferSum() }}G)
+                      เลือกของส่งให้ครบ {{ endMission.targetAssets }}{{ store.seasonalMissionUnit() }} (เลือกแล้ว {{ missionOfferSum() }}{{ store.seasonalMissionUnit() }})
                     }
                   </button>
                 } @else {
@@ -1118,7 +1139,7 @@
                   </button>
                 }
 
-                @if (endMission.failBehavior !== 'forfeit_bag') {
+                @if (showSeasonEndSkipButton()) {
                   <button
                     type="button"
                     class="w-full py-2 rounded-xl bg-rose-900/80 border border-rose-400/50 text-[#ffe6e6] text-xs font-bold cursor-pointer"
@@ -1205,7 +1226,7 @@
                   </div>
                   <div class="pt-1 flex flex-wrap items-center justify-between gap-1 text-[11px] font-bold">
                     <span class="text-amber-900">
-                      🎯 เป้าหมาย: {{ introMission.targetAssets }}G (ภายใน 12 สัปดาห์)
+                      🎯 เป้าหมาย: {{ introMission.targetAssets }}{{ store.seasonalMissionUnit() }} (ภายใน 12 สัปดาห์)
                     </span>
                     <span class="text-emerald-800">
                       🎁 🪙 +{{ introMission.baseGoldReward + introMission.onTimeBonusGold }}G · ❤️ +{{ introMission.heartGain }}

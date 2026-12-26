@@ -136,10 +136,31 @@ export class GameStateService {
     this.inventoryStacks().reduce((sum, st) => sum + st.unitSellValue * st.count, 0),
   );
 
+  readonly eligibleMissionStacks = computed<InventoryStack[]>(() => {
+    const m = this.seasonalMission();
+    const stacks = this.inventoryStacks();
+    if (!m) return [];
+    const allowed = m.deliveryRule?.allowedCardIds;
+    if (allowed && allowed.length > 0) {
+      return stacks.filter((st) => allowed.includes(st.cardId));
+    }
+    return stacks.filter((st) => st.unitSellValue > 0);
+  });
+
+  readonly seasonalMissionUnit = computed(() =>
+    this.seasonalMission()?.objectiveType === 'deliver_items' ? ' ชิ้น' : 'G',
+  );
+
   readonly seasonalMissionCurrentValue = computed(() => {
     const m = this.seasonalMission();
+    if (m?.objectiveType === 'deliver_items') {
+      return this.eligibleMissionStacks().reduce((sum, st) => sum + st.count, 0);
+    }
     if (m?.objectiveType === 'deliver_value') {
-      return this.sellableBagValue();
+      return this.eligibleMissionStacks().reduce(
+        (sum, st) => sum + st.unitSellValue * st.count,
+        0,
+      );
     }
     return this.assetBreakdown().total;
   });

@@ -35,7 +35,7 @@
             } @else if (isMissionReady()) {
               🎁 {{ m.icon }} ส่งภารกิจ!
             } @else {
-              {{ m.icon }} {{ missionCurrentValue() }}/{{ m.targetAssets }}G
+              {{ m.icon }} {{ missionCurrentValue() }}/{{ m.targetAssets }}{{ missionUnit() }}
             }
           } @else {
             🎯 {{ missionCurrentValue() }}/{{ debtTarget() }}G

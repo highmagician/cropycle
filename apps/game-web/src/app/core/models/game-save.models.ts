@@ -88,8 +88,17 @@ export interface QuestChainDefinition {
   steps: QuestChainStep[];
 }
 
-export type SeasonalMissionObjectiveType = 'deliver_value' | 'assets';
-export type SeasonalMissionFailBehavior = 'forfeit_bag' | 'none';
+export type SeasonalMissionObjectiveType = 'deliver_value' | 'deliver_items' | 'assets';
+export type SeasonalMissionShortfallPolicy = 'take_matching' | 'none';
+
+export interface SeasonalMissionDeliveryRule {
+  /** Whitelist of card IDs accepted (omit or leave empty for any sellable item) */
+  allowedCardIds?: string[];
+  /** Fixed target value (deliver_value) or fixed item count (deliver_items); omit for dynamic calculation */
+  fixedTarget?: number;
+  /** Behavior when player has fewer items/value than target on season-end day (defaults to 'take_matching') */
+  shortfallPolicy?: SeasonalMissionShortfallPolicy;
+}
 
 export interface DialogueLine {
   npcId: NpcId;
@@ -101,7 +110,7 @@ export interface SeasonalMissionDefinition {
   storyOrder?: number;
   season?: SeasonId;
   objectiveType: SeasonalMissionObjectiveType;
-  failBehavior?: SeasonalMissionFailBehavior;
+  deliveryRule?: SeasonalMissionDeliveryRule;
   npcId: Exclude<NpcId, 'grandpa'>;
   icon: string;
   title: string;
@@ -119,7 +128,7 @@ export interface ActiveSeasonalMissionState {
   id: string;
   storyOrder?: number;
   objectiveType: SeasonalMissionObjectiveType;
-  failBehavior?: SeasonalMissionFailBehavior;
+  deliveryRule?: SeasonalMissionDeliveryRule;
   npcId: Exclude<NpcId, 'grandpa'>;
   icon: string;
   title: string;
