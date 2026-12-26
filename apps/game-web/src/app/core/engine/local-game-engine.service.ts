@@ -31,6 +31,8 @@ import {
   SceneId,
   SeasonId,
   SeasonalMissionDefinition,
+  SeasonalMissionObjectiveType,
+  TradeOfferItem,
   TradePayload,
 } from '../models/game-save.models';
 import { GameEngineApi } from './game-engine.api';
@@ -396,8 +398,11 @@ export class LocalGameEngineService implements GameEngineApi {
       const currentMission = next.seasonalMission ?? null;
 
       if (currentMission && currentMission.status === 'active') {
-        if (assets.total >= currentMission.targetAssets) {
-          // Auto-claim completed mission at season boundary (includes on-time bonus if not overdue)
+        if (
+          currentMission.objectiveType === 'assets' &&
+          assets.total >= currentMission.targetAssets
+        ) {
+          // Auto-claim completed asset-target mission at season boundary
           const rewardSummary = this.applySeasonalMissionCompletion(next, currentMission);
           next.seasonalMission = this.createSeasonalMissionForState(next, nextSeason);
           const newMission = next.seasonalMission;
@@ -412,7 +417,7 @@ export class LocalGameEngineService implements GameEngineApi {
           currentMission.overdue = true;
           extraNotice = this.createBroadcast(
             currentMission.npcId,
-            `เข้าสู่${yearChanged ? `ปีที่ ${next.year} ` : ''}${seasonDef.th} แล้ว! ภารกิจ "${currentMission.title}" (${assets.total}/${currentMission.targetAssets}G) ทำต่อในฤดูนี้ได้เรื่อยๆ เลยนะ!`,
+            `เข้าสู่${yearChanged ? `ปีที่ ${next.year} ` : ''}${seasonDef.th} แล้ว! ภารกิจ "${currentMission.title}" (เป้า ${currentMission.targetAssets}G) ทำต่อในฤดูนี้ได้เรื่อยๆ เลยนะ!`,
             'tip',
             next.week,
           );
@@ -658,19 +663,52 @@ export class LocalGameEngineService implements GameEngineApi {
     }
   }
 
-  claimSeasonalMission(state: GameSaveState): Promise<GameSaveState> {
+  claimSeasonalMission(
+    state: GameSaveState,
+    offer?: TradeOfferItem[],
+  ): Promise<GameSaveState> {
     const mission = state.seasonalMission;
     if (!mission || mission.status !== 'active') {
       return Promise.resolve(state);
     }
 
-    const assets = this.calculateAssetBreakdown(state);
-    if (assets.total < mission.targetAssets) {
-      return Promise.resolve(state);
-    }
-
     const next = this.cloneState(state);
     const nextMission = next.seasonalMission!;
+
+    if (nextMission.objectiveType === 'deliver_value') {
+      if (!offer || offer.length === 0) {
+        return Promise.resolve(state);
+      }
+      let offerValue = 0;
+      const uidsToRemove = new Set<string>();
+
+      for (const item of offer) {
+        if (item.qty <= 0) continue;
+        const quality: CardQuality = item.quality ?? 'normal';
+        const matching = next.inventory.filter(
+          (c) => c.cardId === item.cardId && c.quality === quality && !uidsToRemove.has(c.uid),
+        );
+        if (matching.length < item.qty) {
+          return Promise.resolve(state);
+        }
+        const unitSell = this.getSellValue(next, item.cardId, quality);
+        offerValue += unitSell * item.qty;
+        matching.slice(0, item.qty).forEach((c) => uidsToRemove.add(c.uid));
+      }
+
+      if (offerValue < nextMission.targetAssets) {
+        return Promise.resolve(state);
+      }
+
+      // Consume delivered items from inventory
+      next.inventory = next.inventory.filter((c) => !uidsToRemove.has(c.uid));
+    } else {
+      const assets = this.calculateAssetBreakdown(state);
+      if (assets.total < mission.targetAssets) {
+        return Promise.resolve(state);
+      }
+    }
+
     const rewardSummary = this.applySeasonalMissionCompletion(next, nextMission);
 
     if (nextMission.overdue) {
@@ -999,9 +1037,15 @@ export class LocalGameEngineService implements GameEngineApi {
   /**
    * Dynamically calculates the seasonal mission target based on the farm's earning potential
    * (crop plots, active processing stations, tools, and working capital in the bag),
-   * applying an ~18% working-capital buffer so the player retains funds for the next season.
+   * applying a working-capital buffer so the player retains funds for the next season.
+   * - For 'deliver_value': target is pure sellable value to hand over (~72% of seasonal potential, e.g. 25G for 1-plot Summer start).
+   * - For 'assets': target is current total assets + ~82% of seasonal potential.
    */
-  calculateSeasonalMissionTarget(state: GameSaveState, season: SeasonId): number {
+  calculateSeasonalMissionTarget(
+    state: GameSaveState,
+    season: SeasonId,
+    objectiveType: SeasonalMissionObjectiveType = 'assets',
+  ): number {
     const assets = this.calculateAssetBreakdown(state);
     const hasSoilLore = state.tools.includes('soil_lore');
     const hasQuickHoe = state.flags.oneTimeQuests.unlockedUpgrades.includes('quick_hoe');
@@ -1031,15 +1075,24 @@ export class LocalGameEngineService implements GameEngineApi {
     const seedCount = state.inventory.filter((c) => CARDS[c.cardId]?.subtype === 'seed').length;
     const bagMomentum = Math.min(45, Math.round(liquidBagValue * 0.25 + seedCount * 2));
 
+    const discount = state.flags.oneTimeQuests.unlockedUpgrades.includes('debt_discount_10')
+      ? GAME_CONSTANTS.CREDITOR_FAVOR_DISCOUNT_AMOUNT
+      : 0;
+
+    if (objectiveType === 'deliver_value') {
+      const deliveryFactor = 0.72;
+      const rawDelivery = Math.round(
+        (cropPotential + stationPotential + bagMomentum) * deliveryFactor,
+      );
+      const target = Math.max(15, rawDelivery - discount);
+      return Math.ceil(target / 5) * 5;
+    }
+
     // Apply ~18% buffer so player can keep working capital for the next season
     const workingCapitalFactor = 0.82;
     const rawProjectedGain = Math.round(
       (cropPotential + stationPotential + bagMomentum) * workingCapitalFactor,
     );
-
-    const discount = state.flags.oneTimeQuests.unlockedUpgrades.includes('debt_discount_10')
-      ? GAME_CONSTANTS.CREDITOR_FAVOR_DISCOUNT_AMOUNT
-      : 0;
 
     const netGain = Math.max(15, rawProjectedGain - discount);
     const rawTarget = assets.total + netGain;
@@ -1055,11 +1108,12 @@ export class LocalGameEngineService implements GameEngineApi {
     const def: SeasonalMissionDefinition = nextStory ?? REPEATABLE_SEASONAL_MISSIONS[season];
 
     const assets = this.calculateAssetBreakdown(state);
-    const targetAssets = this.calculateSeasonalMissionTarget(state, season);
+    const targetAssets = this.calculateSeasonalMissionTarget(state, season, def.objectiveType);
 
     return {
       id: def.id,
       storyOrder: def.storyOrder,
+      objectiveType: def.objectiveType,
       npcId: def.npcId,
       icon: def.icon,
       title: def.title,
@@ -1128,7 +1182,11 @@ export class LocalGameEngineService implements GameEngineApi {
     if (!state.flags.oneTimeQuests.completedSeasonalMissionIds) {
       state.flags.oneTimeQuests.completedSeasonalMissionIds = [];
     }
-    if (!state.seasonalMission || typeof state.seasonalMission.baseGoldReward !== 'number') {
+    if (
+      !state.seasonalMission ||
+      typeof state.seasonalMission.baseGoldReward !== 'number' ||
+      !state.seasonalMission.objectiveType
+    ) {
       state.seasonalMission = this.createSeasonalMissionForState(state, state.season);
     }
     state.phase = 'playing';

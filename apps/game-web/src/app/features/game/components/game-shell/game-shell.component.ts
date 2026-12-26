@@ -82,9 +82,30 @@ export class GameShellComponent implements OnInit {
   readonly tradeOfferQty = signal<Record<string, number>>({});
   readonly tradeCartQty = signal<Record<string, number>>({});
 
+  // Value-Matching Seasonal Mission Delivery selection state
+  readonly missionOfferQty = signal<Record<string, number>>({});
+
   readonly tradeableStacks = computed(() =>
     this.store.inventoryStacks().filter((st) => st.unitSellValue > 0),
   );
+
+  readonly missionOfferSum = computed(() => {
+    const qtyMap = this.missionOfferQty();
+    return this.tradeableStacks().reduce((sum, st) => {
+      const qty = Math.min(st.count, qtyMap[st.key] ?? 0);
+      return sum + st.unitSellValue * qty;
+    }, 0);
+  });
+
+  readonly canSubmitMissionDelivery = computed(() => {
+    const m = this.store.seasonalMission();
+    return Boolean(
+      m &&
+        m.status === 'active' &&
+        m.objectiveType === 'deliver_value' &&
+        this.missionOfferSum() >= m.targetAssets,
+    );
+  });
 
   readonly offerSum = computed(() => {
     const qtyMap = this.tradeOfferQty();
@@ -235,15 +256,46 @@ export class GameShellComponent implements OnInit {
     });
   }
 
+  getMissionOfferQty(stackKey: string): number {
+    return this.missionOfferQty()[stackKey] ?? 0;
+  }
+
+  adjustMissionOfferQty(stack: InventoryStack, delta: number): void {
+    const current = this.getMissionOfferQty(stack.key);
+    const next = Math.max(0, Math.min(stack.count, current + delta));
+    this.missionOfferQty.update((prev) => ({ ...prev, [stack.key]: next }));
+  }
+
   getSeasonalMissionProgressPct(): number {
     const m = this.store.seasonalMission();
     if (!m || m.targetAssets <= 0) return 0;
-    return Math.min(100, Math.round((this.store.assetBreakdown().total / m.targetAssets) * 100));
+    const currentVal =
+      m.objectiveType === 'deliver_value'
+        ? this.missionOfferSum() > 0
+          ? this.missionOfferSum()
+          : this.store.sellableBagValue()
+        : this.store.assetBreakdown().total;
+    return Math.min(100, Math.round((currentVal / m.targetAssets) * 100));
   }
 
   async onClaimSeasonalMission(): Promise<void> {
     const m = this.store.seasonalMission();
-    if (!m || m.status !== 'active' || !this.store.isSeasonalMissionReady()) return;
+    if (!m || m.status !== 'active') return;
+
+    let offer: TradeOfferItem[] | undefined;
+    if (m.objectiveType === 'deliver_value') {
+      if (!this.canSubmitMissionDelivery()) return;
+      offer = this.tradeableStacks()
+        .map((st) => ({
+          cardId: st.cardId,
+          quality: st.quality,
+          qty: Math.min(st.count, this.getMissionOfferQty(st.key)),
+        }))
+        .filter((item) => item.qty > 0);
+      if (!offer.length) return;
+    } else if (!this.store.isSeasonalMissionReady()) {
+      return;
+    }
 
     const onTime = !m.overdue;
     const baseGold = m.baseGoldReward ?? 5;
@@ -253,7 +305,8 @@ export class GameShellComponent implements OnInit {
         : '';
     const npc = NPCS[m.npcId];
 
-    await this.store.claimSeasonalMission();
+    await this.store.claimSeasonalMission(offer);
+    this.missionOfferQty.set({});
     this.closeDrawer();
     this.storyModal.set({
       npcId: m.npcId,
@@ -377,10 +430,14 @@ export class GameShellComponent implements OnInit {
     if (drawer === 'market') {
       this.clearTradeSelection();
     }
+    if (drawer === 'quests') {
+      this.missionOfferQty.set({});
+    }
     this.activeDrawer.set(drawer);
   }
 
   onNpcSelect(npcId: NpcId): void {
+    this.missionOfferQty.set({});
     this.selectedNpcId.set(npcId);
     this.activeDrawer.set('npc');
   }
@@ -408,6 +465,7 @@ export class GameShellComponent implements OnInit {
     this.selectedPlot.set(null);
     this.selectedNpcId.set(null);
     this.clearTradeSelection();
+    this.missionOfferQty.set({});
   }
 
   getCard(cardId: string) {

@@ -22,10 +22,13 @@
               [bagCount]="store.bagCount()"
               [assets]="store.assetBreakdown()"
               [debtTarget]="store.debtTarget()"
+              [missionCurrentValue]="store.seasonalMissionCurrentValue()"
+              [seasonalMission]="store.seasonalMission()"
               [activeFestival]="store.activeFestival()"
               [activeScene]="store.activeScene()"
               (settingsClick)="onOpenDrawer('settings')"
               (journalClick)="onOpenDrawer('recipes')"
+              (missionClick)="onOpenDrawer('quests')"
               (sceneToggle)="onSwitchScene($event)"
             />
           </div>
@@ -369,15 +372,20 @@
                     } @else {
                       <div class="space-y-1">
                         <div class="flex items-center justify-between text-[11px] font-bold">
-                          <span>ทรัพย์สินรวมของฟาร์ม</span>
-                          <span [class.text-emerald-700]="store.isSeasonalMissionReady()" [class.text-amber-900]="!store.isSeasonalMissionReady()">
-                            {{ store.assetBreakdown().total }}G / {{ mission.targetAssets }}G ({{ getSeasonalMissionProgressPct() }}%)
+                          <span>
+                            {{ mission.objectiveType === 'deliver_value' ? 'มูลค่าของที่เลือกส่ง (ในกระเป๋ามี ' + store.sellableBagValue() + 'G)' : 'ทรัพย์สินรวมของฟาร์ม' }}
+                          </span>
+                          <span
+                            [class.text-emerald-700]="mission.objectiveType === 'deliver_value' ? canSubmitMissionDelivery() : store.isSeasonalMissionReady()"
+                            [class.text-amber-900]="mission.objectiveType === 'deliver_value' ? !canSubmitMissionDelivery() : !store.isSeasonalMissionReady()"
+                          >
+                            {{ mission.objectiveType === 'deliver_value' ? missionOfferSum() : store.assetBreakdown().total }}G / {{ mission.targetAssets }}G
                           </span>
                         </div>
                         <div class="w-full h-2.5 rounded-full bg-amber-950/15 overflow-hidden">
                           <div
                             class="h-full rounded-full transition-all duration-300"
-                            [ngClass]="store.isSeasonalMissionReady() ? 'bg-emerald-600' : 'bg-amber-600'"
+                            [ngClass]="(mission.objectiveType === 'deliver_value' ? canSubmitMissionDelivery() : store.isSeasonalMissionReady()) ? 'bg-emerald-600' : 'bg-amber-600'"
                             [style.width.%]="getSeasonalMissionProgressPct()"
                           ></div>
                         </div>
@@ -398,7 +406,59 @@
                         }
                       </div>
 
-                      @if (store.isSeasonalMissionReady()) {
+                      @if (mission.objectiveType === 'deliver_value') {
+                        <div class="space-y-1.5 pt-1">
+                          <div class="text-[11px] font-extrabold text-ink">เลือกของในกระเป๋าส่งให้ {{ getNpc(mission.npcId).name }}</div>
+                          @for (stack of tradeableStacks(); track stack.key) {
+                            @let chosen = getMissionOfferQty(stack.key);
+                            <div class="rounded-xl p-2 bg-white/90 border border-wood-rim/60 flex items-center justify-between gap-2 text-xs">
+                              <div class="min-w-0">
+                                <div class="font-bold text-ink truncate">
+                                  {{ getCard(stack.cardId).icon }} {{ getCard(stack.cardId).th }} (มี {{ stack.count }})
+                                </div>
+                                <div class="text-[11px] text-emerald-700 font-semibold">
+                                  มูลค่าขาย {{ stack.unitSellValue }}G / ใบ
+                                </div>
+                              </div>
+                              <div class="flex items-center gap-1.5 shrink-0">
+                                <button
+                                  type="button"
+                                  class="w-7 h-7 rounded-lg bg-wood-mid/20 text-ink font-extrabold cursor-pointer disabled:opacity-35"
+                                  [disabled]="chosen <= 0"
+                                  (click)="adjustMissionOfferQty(stack, -1)"
+                                >
+                                  -
+                                </button>
+                                <span class="w-5 text-center font-extrabold tabular-nums">{{ chosen }}</span>
+                                <button
+                                  type="button"
+                                  class="w-7 h-7 rounded-lg bg-amber-600 text-white font-extrabold cursor-pointer disabled:opacity-35"
+                                  [disabled]="chosen >= stack.count"
+                                  (click)="adjustMissionOfferQty(stack, 1)"
+                                >
+                                  +
+                                </button>
+                              </div>
+                            </div>
+                          } @empty {
+                            <p class="text-[11px] text-ink-muted m-0">ยังไม่มีสินค้าที่ขายได้ในกระเป๋า</p>
+                          }
+                        </div>
+
+                        <button
+                          type="button"
+                          class="w-full py-2 rounded-xl text-xs font-extrabold cursor-pointer disabled:opacity-45"
+                          [ngClass]="canSubmitMissionDelivery() ? 'bg-emerald-700 text-white shadow' : 'bg-wood-mid/30 text-ink-muted'"
+                          [disabled]="!canSubmitMissionDelivery()"
+                          (click)="onClaimSeasonalMission()"
+                        >
+                          {{
+                            canSubmitMissionDelivery()
+                              ? '🤝 ส่งของให้ ' + getNpc(mission.npcId).name + ' (' + missionOfferSum() + '/' + mission.targetAssets + 'G)'
+                              : 'เลือกของส่งให้ครบ ' + mission.targetAssets + 'G (เลือกแล้ว ' + missionOfferSum() + 'G)'
+                          }}
+                        </button>
+                      } @else if (store.isSeasonalMissionReady()) {
                         <button
                           type="button"
                           class="w-full py-2 rounded-xl bg-emerald-700 text-white text-xs font-extrabold cursor-pointer shadow"
@@ -571,7 +631,8 @@
                     {{ store.seasonalMission()?.icon || '🎯' }} ภารกิจประจำฤดู: {{ store.seasonalMission()?.title || 'พัฒนาฟาร์มคุณปู่' }}
                   </div>
                   <div class="text-ink-muted mt-0.5">
-                    ทรัพย์สินปัจจุบัน: <strong>{{ store.assetBreakdown().total }}G</strong> / {{ store.debtTarget() }}G
+                    {{ store.seasonalMission()?.objectiveType === 'deliver_value' ? 'มูลค่าของในกระเป๋าที่ส่งได้:' : 'ทรัพย์สินปัจจุบัน:' }}
+                    <strong>{{ store.seasonalMissionCurrentValue() }}G</strong> / {{ store.debtTarget() }}G
                   </div>
                 </div>
 
@@ -710,9 +771,14 @@
                           </div>
                           <div class="text-[11px] text-ink-muted">{{ sm.desc }}</div>
                           <div class="flex items-center justify-between text-[11px] font-bold">
-                            <span>ทรัพย์สินรวมของฟาร์ม</span>
-                            <span [class.text-emerald-700]="store.isSeasonalMissionReady()" [class.text-amber-900]="!store.isSeasonalMissionReady()">
-                              {{ store.assetBreakdown().total }}G / {{ sm.targetAssets }}G
+                            <span>
+                              {{ sm.objectiveType === 'deliver_value' ? 'วางส่ง (ในกระเป๋ามี ' + store.sellableBagValue() + 'G)' : 'ทรัพย์สินรวมของฟาร์ม' }}
+                            </span>
+                            <span
+                              [class.text-emerald-700]="sm.objectiveType === 'deliver_value' ? canSubmitMissionDelivery() : store.isSeasonalMissionReady()"
+                              [class.text-amber-900]="sm.objectiveType === 'deliver_value' ? !canSubmitMissionDelivery() : !store.isSeasonalMissionReady()"
+                            >
+                              {{ sm.objectiveType === 'deliver_value' ? missionOfferSum() : store.assetBreakdown().total }}G / {{ sm.targetAssets }}G
                             </span>
                           </div>
                           <div class="text-[11px] text-emerald-800 font-semibold">
@@ -721,15 +787,69 @@
                               <span> · ⚡ ทันฤดู: 🪙 +{{ sm.onTimeBonusGold }}G</span>
                             }
                           </div>
-                          <button
-                            type="button"
-                            class="w-full py-2 rounded-xl text-xs font-extrabold cursor-pointer disabled:opacity-45"
-                            [ngClass]="store.isSeasonalMissionReady() ? 'bg-emerald-700 text-white shadow' : 'bg-wood-mid/30 text-ink-muted'"
-                            [disabled]="!store.isSeasonalMissionReady()"
-                            (click)="onClaimSeasonalMission()"
-                          >
-                            {{ store.isSeasonalMissionReady() ? '🎁 ส่งภารกิจรับรางวัล!' : 'สะสมทรัพย์สินอีก ' + (sm.targetAssets - store.assetBreakdown().total) + 'G' }}
-                          </button>
+
+                          @if (sm.objectiveType === 'deliver_value') {
+                            <div class="space-y-1.5 pt-1">
+                              @for (stack of tradeableStacks(); track stack.key) {
+                                @let chosen = getMissionOfferQty(stack.key);
+                                <div class="rounded-xl p-2 bg-white/90 border border-wood-rim/60 flex items-center justify-between gap-2 text-xs">
+                                  <div class="min-w-0">
+                                    <div class="font-bold text-ink truncate">
+                                      {{ getCard(stack.cardId).icon }} {{ getCard(stack.cardId).th }} (มี {{ stack.count }})
+                                    </div>
+                                    <div class="text-[11px] text-emerald-700 font-semibold">
+                                      มูลค่าขาย {{ stack.unitSellValue }}G / ใบ
+                                    </div>
+                                  </div>
+                                  <div class="flex items-center gap-1.5 shrink-0">
+                                    <button
+                                      type="button"
+                                      class="w-7 h-7 rounded-lg bg-wood-mid/20 text-ink font-extrabold cursor-pointer disabled:opacity-35"
+                                      [disabled]="chosen <= 0"
+                                      (click)="adjustMissionOfferQty(stack, -1)"
+                                    >
+                                      -
+                                    </button>
+                                    <span class="w-5 text-center font-extrabold tabular-nums">{{ chosen }}</span>
+                                    <button
+                                      type="button"
+                                      class="w-7 h-7 rounded-lg bg-amber-600 text-white font-extrabold cursor-pointer disabled:opacity-35"
+                                      [disabled]="chosen >= stack.count"
+                                      (click)="adjustMissionOfferQty(stack, 1)"
+                                    >
+                                      +
+                                    </button>
+                                  </div>
+                                </div>
+                              } @empty {
+                                <p class="text-[11px] text-ink-muted m-0">ยังไม่มีสินค้าที่ขายได้ในกระเป๋า</p>
+                              }
+                            </div>
+
+                            <button
+                              type="button"
+                              class="w-full py-2 rounded-xl text-xs font-extrabold cursor-pointer disabled:opacity-45"
+                              [ngClass]="canSubmitMissionDelivery() ? 'bg-emerald-700 text-white shadow' : 'bg-wood-mid/30 text-ink-muted'"
+                              [disabled]="!canSubmitMissionDelivery()"
+                              (click)="onClaimSeasonalMission()"
+                            >
+                              {{
+                                canSubmitMissionDelivery()
+                                  ? '🤝 ส่งของใช้หนี้ (' + missionOfferSum() + '/' + sm.targetAssets + 'G)'
+                                  : 'เลือกของส่งให้ครบ ' + sm.targetAssets + 'G (เลือกแล้ว ' + missionOfferSum() + 'G)'
+                              }}
+                            </button>
+                          } @else {
+                            <button
+                              type="button"
+                              class="w-full py-2 rounded-xl text-xs font-extrabold cursor-pointer disabled:opacity-45"
+                              [ngClass]="store.isSeasonalMissionReady() ? 'bg-emerald-700 text-white shadow' : 'bg-wood-mid/30 text-ink-muted'"
+                              [disabled]="!store.isSeasonalMissionReady()"
+                              (click)="onClaimSeasonalMission()"
+                            >
+                              {{ store.isSeasonalMissionReady() ? '🎁 ส่งภารกิจรับรางวัล!' : 'สะสมทรัพย์สินอีก ' + (sm.targetAssets - store.assetBreakdown().total) + 'G' }}
+                            </button>
+                          }
                         </div>
                       }
                     }

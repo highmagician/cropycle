@@ -26,6 +26,7 @@ export class HudOverlayComponent {
   readonly bagCount = input.required<number>();
   readonly assets = input.required<AssetBreakdown>();
   readonly debtTarget = input.required<number>();
+  readonly missionCurrentValue = input.required<number>();
   readonly seasonalMission = input<ActiveSeasonalMissionState | null>(null);
   readonly activeFestival = input<FestivalDefinition | null>(null);
   readonly activeScene = input.required<SceneId>();
@@ -51,7 +52,7 @@ export class HudOverlayComponent {
 
   readonly isMissionReady = computed(() => {
     const m = this.seasonalMission();
-    return Boolean(m && m.status === 'active' && this.assets().total >= m.targetAssets);
+    return Boolean(m && m.status === 'active' && this.missionCurrentValue() >= m.targetAssets);
   });
 
   readonly countdownText = computed(() => {

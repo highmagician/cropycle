@@ -19,6 +19,7 @@ import {
   QuestChainStep,
   SceneId,
   ShortQuestState,
+  TradeOfferItem,
   TradePayload,
 } from '../models/game-save.models';
 import { CloudSyncService } from './cloud-sync.service';
@@ -124,9 +125,23 @@ export class GameStateService {
     return GAME_CONSTANTS.BASE_DEBT_TARGET;
   });
 
+  readonly sellableBagValue = computed(() =>
+    this.inventoryStacks().reduce((sum, st) => sum + st.unitSellValue * st.count, 0),
+  );
+
+  readonly seasonalMissionCurrentValue = computed(() => {
+    const m = this.seasonalMission();
+    if (m?.objectiveType === 'deliver_value') {
+      return this.sellableBagValue();
+    }
+    return this.assetBreakdown().total;
+  });
+
   readonly isSeasonalMissionReady = computed(() => {
     const m = this.seasonalMission();
-    return Boolean(m && m.status === 'active' && this.assetBreakdown().total >= m.targetAssets);
+    return Boolean(
+      m && m.status === 'active' && this.seasonalMissionCurrentValue() >= m.targetAssets,
+    );
   });
 
   readonly assetBreakdown = computed<AssetBreakdown>(() => {
@@ -295,10 +310,10 @@ export class GameStateService {
     this.commitState(next);
   }
 
-  async claimSeasonalMission(): Promise<void> {
+  async claimSeasonalMission(offer?: TradeOfferItem[]): Promise<void> {
     const current = this._state();
     if (!current) return;
-    const next = await this.engine.claimSeasonalMission(current);
+    const next = await this.engine.claimSeasonalMission(current, offer);
     this.commitState(next);
   }
 

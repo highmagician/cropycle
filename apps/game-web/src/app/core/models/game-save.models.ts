@@ -88,10 +88,13 @@ export interface QuestChainDefinition {
   steps: QuestChainStep[];
 }
 
+export type SeasonalMissionObjectiveType = 'deliver_value' | 'assets';
+
 export interface SeasonalMissionDefinition {
   id: string;
   storyOrder?: number;
   season?: SeasonId;
+  objectiveType: SeasonalMissionObjectiveType;
   npcId: Exclude<NpcId, 'grandpa'>;
   icon: string;
   title: string;
@@ -105,6 +108,7 @@ export interface SeasonalMissionDefinition {
 export interface ActiveSeasonalMissionState {
   id: string;
   storyOrder?: number;
+  objectiveType: SeasonalMissionObjectiveType;
   npcId: Exclude<NpcId, 'grandpa'>;
   icon: string;
   title: string;

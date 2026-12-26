@@ -4,6 +4,7 @@ import {
   GameSaveState,
   NpcId,
   SceneId,
+  TradeOfferItem,
   TradePayload,
 } from '../models/game-save.models';
 
@@ -28,7 +29,10 @@ export interface GameEngineApi {
     state: GameSaveState,
     npcId: Exclude<NpcId, 'grandpa'>,
   ): Promise<GameSaveState>;
-  claimSeasonalMission(state: GameSaveState): Promise<GameSaveState>;
+  claimSeasonalMission(
+    state: GameSaveState,
+    offer?: TradeOfferItem[],
+  ): Promise<GameSaveState>;
   importSaveState(state: GameSaveState): Promise<GameSaveState>;
   skipTutorial(state: GameSaveState): Promise<GameSaveState>;
   completeTutorial(state: GameSaveState): Promise<GameSaveState>;
