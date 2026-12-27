@@ -1,4 +1,4 @@
-import { NgClass } from '@angular/common';
+import { NgClass, NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -14,7 +14,6 @@ import { ActivatedRoute, Router } from '@angular/router';
 import {
   GAME_ASSETS,
   getDialogSceneBackground,
-  getItemSprite,
   getNpcBustSprite,
   getNpcDefaultDialogScene,
 } from '../../../../core/constants/game-assets.constants';
@@ -33,11 +32,14 @@ import { GameStateService } from '../../../../core/services/game-state.service';
 import { BottomActionBarComponent } from '../bottom-action-bar/bottom-action-bar.component';
 import { DioramaSceneComponent } from '../diorama-scene/diorama-scene.component';
 import { FarmingGridComponent } from '../farming-grid/farming-grid.component';
+import { GameMainMenuDrawerComponent } from '../game-main-menu-drawer/game-main-menu-drawer.component';
 import { HudOverlayComponent } from '../hud-overlay/hud-overlay.component';
+import { ItemDetailModalComponent } from '../item-detail-modal/item-detail-modal.component';
 import {
   ItemGridTile,
   ItemStackGridComponent,
 } from '../item-stack-grid/item-stack-grid.component';
+import { MissionInfoModalComponent } from '../mission-info-modal/mission-info-modal.component';
 import {
   NpcDialogBadge,
   NpcDialogConfig,
@@ -93,11 +95,15 @@ type ActiveNpcDialog =
   standalone: true,
   imports: [
     NgClass,
+    NgTemplateOutlet,
     HudOverlayComponent,
     DioramaSceneComponent,
     FarmingGridComponent,
     BottomActionBarComponent,
+    GameMainMenuDrawerComponent,
+    ItemDetailModalComponent,
     ItemStackGridComponent,
+    MissionInfoModalComponent,
     NpcDialogModalComponent,
     TutorialSpotlightComponent,
   ],
@@ -437,59 +443,7 @@ export class GameShellComponent implements OnInit {
     this.missionInfoOpen.set(false);
   }
 
-  getItemSpriteUrl(cardId: string): string | null {
-    return getItemSprite(cardId);
-  }
-
   readonly inspectedCardId = signal<string | null>(null);
-
-  readonly inspectedCardInfo = computed(() => {
-    const id = this.inspectedCardId();
-    if (!id) return null;
-    const cards = this.store.content.cards();
-    const card = cards[id];
-    if (!card) return null;
-
-    const recipes = this.store.content.recipes();
-    const growRecipe =
-      card.subtype === 'seed'
-        ? recipes.find((r) => r.inputs.some((inp) => inp.cardId === card.id)) ?? null
-        : null;
-    const craftRecipe = recipes.find((r) => r.outputCardId === card.id) ?? null;
-
-    const seasonNames: Record<string, string> = {
-      spring: '🌸 ใบไม้ผลิ',
-      summer: '☀️ ฤดูร้อน',
-      autumn: '🍁 ใบไม้ร่วง',
-      winter: '❄️ ฤดูหนาว',
-    };
-    const seasonList = card.seasons ?? craftRecipe?.favSeasons ?? growRecipe?.favSeasons ?? [];
-    const seasonsLabel = seasonList.map((s) => seasonNames[s] ?? s).join(' · ');
-
-    const typeLabel =
-      card.type === 'currency'
-        ? 'สกุลเงิน'
-        : card.type === 'station'
-          ? 'พื้นที่ / เครื่องจักร'
-          : card.type === 'tool'
-            ? 'ทักษะ / อุปกรณ์'
-            : card.subtype === 'seed'
-              ? 'เมล็ดพันธุ์'
-              : card.subtype === 'processed'
-                ? 'สินค้าแปรรูป'
-                : 'ผลผลิต';
-
-    return {
-      card,
-      typeLabel,
-      buyPrice: card.buyValue > 0 ? this.store.getBuyValue(card.id) : 0,
-      sellPrice: card.sellValue,
-      ownedCount: this.store.countInInventory(card.id),
-      growRecipe,
-      craftRecipe,
-      seasonsLabel,
-    };
-  });
 
   onOpenItemInfo(cardId: string): void {
     this.inspectedCardId.set(cardId);
@@ -615,12 +569,6 @@ export class GameShellComponent implements OnInit {
                 : undefined,
           dialogue: this.getActiveNpcDialogue(npcId),
           title: view.mode === 'shop' ? 'ร้านแลกเปลี่ยนป้าสมศรี' : npc.name,
-          subtitle:
-            view.mode === 'shop'
-              ? 'เลือกของจากกระเป๋าวางแลก แล้วเลือกสินค้าที่ต้องการ'
-              : npcId === 'grandpa'
-                ? `คำแนะนำประจำสัปดาห์ที่ ${this.store.week()}`
-                : npc.role,
           hearts,
           showClose: true,
           backLabel: view.mode !== 'choices' ? 'กลับ' : undefined,
@@ -727,12 +675,18 @@ export class GameShellComponent implements OnInit {
     this.adjustCartQty(event.key, event.delta);
   }
 
+  onSubmitActiveQuest(npcId: NpcId): void {
+    const view = this.npcDialogView();
+    if (view.mode === 'chain-quest') {
+      void this.onCompleteChainStep(view.chainId);
+    } else if (view.mode === 'short-quest' && npcId !== 'grandpa') {
+      void this.onCompleteShortQuest(npcId);
+    }
+  }
+
   private buildNpcDialogConfig(
     npcId: NpcId,
-    options: Omit<
-      NpcDialogConfig,
-      'speakerName' | 'backgroundSrc' | 'characterSrc' | 'portraitSrc'
-    > & {
+    options: Omit<NpcDialogConfig, 'speakerName' | 'backgroundSrc' | 'characterSrc'> & {
       scene?: DialogSceneId;
     },
   ): NpcDialogConfig {
@@ -743,7 +697,6 @@ export class GameShellComponent implements OnInit {
       speakerName: npc.name,
       backgroundSrc: getDialogSceneBackground(resolvedScene),
       characterSrc: getNpcBustSprite(npcId),
-      portraitSrc: this.getNpcPortrait(npcId),
       ...rest,
     };
   }
@@ -1355,10 +1308,6 @@ export class GameShellComponent implements OnInit {
 
   getNpcPortrait(npcId: NpcId): string {
     return GAME_ASSETS.SPRITES.portraits[npcId] ?? GAME_ASSETS.SPRITES.portraits.grandpa;
-  }
-
-  getNpcBanner(npcId: NpcId): string {
-    return GAME_ASSETS.SPRITES.banners[npcId] ?? GAME_ASSETS.SPRITES.banners.grandpa;
   }
 
   getNpcHearts(npcId: NpcId): number {

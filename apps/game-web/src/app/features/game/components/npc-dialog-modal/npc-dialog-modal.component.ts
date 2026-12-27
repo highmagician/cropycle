@@ -12,12 +12,9 @@ export interface NpcDialogConfig {
   backgroundSrc: string;
   /** Transparent NPC bust sprite composited over backgroundSrc (omit for scene-only narration) */
   characterSrc?: string | null;
-  /** Optional portrait URL (retained for backwards compatibility; no longer rendered as a small frame) */
-  portraitSrc?: string;
   dialogue: string;
   title: string;
   eyebrow?: string;
-  subtitle?: string;
   hearts?: number | null;
   badges?: NpcDialogBadge[];
   /** Show a top-left Close button on the banner */
