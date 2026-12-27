@@ -419,12 +419,22 @@ export class GameShellComponent implements OnInit {
         maxQty: st.count,
         selectedQty: 0,
         ownedCount: st.count,
-        priceText: `${st.unitSellValue}G`,
-        priceKind: st.unitSellValue > 0 ? 'sell' : 'quest',
+        priceText: '',
+        priceKind: 'quest',
         tone: 'amber',
       };
     });
   });
+
+  readonly missionInfoOpen = signal<boolean>(false);
+
+  openMissionInfo(): void {
+    this.missionInfoOpen.set(true);
+  }
+
+  closeMissionInfo(): void {
+    this.missionInfoOpen.set(false);
+  }
 
   readonly inspectedCardId = signal<string | null>(null);
 
@@ -809,6 +819,8 @@ export class GameShellComponent implements OnInit {
   private closeTopmostPopup(): void {
     if (this.inspectedCardId()) {
       this.closeItemInfo();
+    } else if (this.missionInfoOpen()) {
+      this.closeMissionInfo();
     } else if (this.storyModal()) {
       this.closeStoryModal();
     } else if (this.activeDrawer() !== 'none') {

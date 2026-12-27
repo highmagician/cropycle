@@ -31,17 +31,19 @@
             ?
           </button>
 
-          <span
-            class="tile-price-badge px-1.5 py-0.5 rounded-lg text-xs font-extrabold leading-none shrink-0 tabular-nums transition-colors"
-            [ngClass]="{
-              'tile-price--confirm': isConfirming,
-              'tile-price--sell': !isConfirming && tile.priceKind === 'sell',
-              'tile-price--buy': !isConfirming && tile.priceKind === 'buy',
-              'tile-price--quest': !isConfirming && tile.priceKind === 'quest'
-            }"
-          >
-            {{ tile.priceText }}
-          </span>
+          @if (tile.priceText) {
+            <span
+              class="tile-price-badge px-1.5 py-0.5 rounded-lg text-xs font-extrabold leading-none shrink-0 tabular-nums transition-colors"
+              [ngClass]="{
+                'tile-price--confirm': isConfirming,
+                'tile-price--sell': !isConfirming && tile.priceKind === 'sell',
+                'tile-price--buy': !isConfirming && tile.priceKind === 'buy',
+                'tile-price--quest': !isConfirming && tile.priceKind === 'quest'
+              }"
+            >
+              {{ tile.priceText }}
+            </span>
+          }
         </div>
 
         <!-- Center Icon & Name -->
