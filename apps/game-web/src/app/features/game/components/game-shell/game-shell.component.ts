@@ -407,6 +407,25 @@ export class GameShellComponent implements OnInit {
     });
   });
 
+  readonly bagTiles = computed<ItemGridTile[]>(() => {
+    const cards = this.store.content.cards();
+    return this.store.inventoryStacks().map((st) => {
+      const card = cards[st.cardId];
+      return {
+        key: st.key,
+        cardId: st.cardId,
+        icon: card?.icon ?? '📦',
+        name: card?.th ?? st.cardId,
+        maxQty: st.count,
+        selectedQty: 0,
+        ownedCount: st.count,
+        priceText: `${st.unitSellValue}G`,
+        priceKind: st.unitSellValue > 0 ? 'sell' : 'quest',
+        tone: 'amber',
+      };
+    });
+  });
+
   readonly inspectedCardId = signal<string | null>(null);
 
   readonly inspectedCardInfo = computed(() => {

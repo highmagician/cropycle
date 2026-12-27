@@ -35,7 +35,7 @@ export class ItemStackGridComponent {
   readonly items = input.required<ItemGridTile[]>();
   readonly emptyText = input<string>('ยังไม่มีไอเทมที่เลือกได้ในกระเป๋า');
   readonly layout = input<'grid' | 'shop-responsive'>('grid');
-  readonly mode = input<'stepper' | 'action'>('stepper');
+  readonly mode = input<'stepper' | 'action' | 'view'>('stepper');
   readonly confirmTwoStep = input<boolean>(false);
 
   readonly adjust = output<{ key: string; delta: number }>();
@@ -55,6 +55,10 @@ export class ItemStackGridComponent {
   }
 
   onTileClick(tile: ItemGridTile): void {
+    if (this.mode() === 'view') {
+      this.infoClick.emit(tile.cardId);
+      return;
+    }
     if (this.mode() === 'action') {
       if (this.confirmTwoStep()) {
         if (this.pendingConfirmKey() !== tile.key) {

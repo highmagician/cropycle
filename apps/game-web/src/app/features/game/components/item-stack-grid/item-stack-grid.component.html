@@ -57,7 +57,7 @@
           }
         </div>
 
-        <!-- Bottom Row: Action Pill (action mode) OR Stepper - | selected/owned | + (stepper mode) -->
+        <!-- Bottom Row: Action Pill (action mode) OR Owned Count (view mode) OR Stepper (stepper mode) -->
         @if (mode() === 'action') {
           <div
             class="w-full py-1 rounded-lg text-white text-[11px] font-extrabold text-center leading-none transition-colors"
@@ -70,6 +70,10 @@
             "
           >
             {{ isConfirming ? (tile.confirmLabel ?? '✓ ยืนยัน') : (tile.actionLabel ?? 'เลือก') }}
+          </div>
+        } @else if (mode() === 'view') {
+          <div class="w-full py-1 rounded-lg bg-amber-900/10 text-ink text-xs font-extrabold text-center leading-none tabular-nums">
+            ×{{ tile.ownedCount ?? tile.maxQty }}
           </div>
         } @else {
           <div class="flex items-center justify-between gap-1 pt-0.5">

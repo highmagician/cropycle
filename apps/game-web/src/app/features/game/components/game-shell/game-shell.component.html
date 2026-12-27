@@ -206,20 +206,12 @@
 
             <!-- BAG -->
             @if (activeDrawer() === 'bag') {
-              <div class="grid grid-cols-2 gap-2">
-                @for (stack of store.inventoryStacks(); track stack.key) {
-                  <div class="rounded-xl p-2.5 bg-white/85 border border-wood-rim/60 text-xs">
-                    <div class="font-bold text-ink">
-                      {{ getCard(stack.cardId).icon }} {{ getCard(stack.cardId).th }} ×{{ stack.count }}
-                    </div>
-                    <div class="text-[11px] text-ink-muted">
-                      Tier {{ stack.tier }} · ขายได้ {{ stack.unitSellValue }}G
-                    </div>
-                  </div>
-                } @empty {
-                  <p class="col-span-2 text-xs text-ink-muted m-0">กระเป๋ายังว่างอยู่</p>
-                }
-              </div>
+              <app-item-stack-grid
+                mode="view"
+                [items]="bagTiles()"
+                emptyText="กระเป๋ายังว่างอยู่"
+                (infoClick)="onOpenItemInfo($event)"
+              />
             }
 
             <!-- VALUE-MATCHING BARTER SHOP -->
