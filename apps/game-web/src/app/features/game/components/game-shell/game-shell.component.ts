@@ -359,6 +359,48 @@ export class GameShellComponent implements OnInit {
     });
   });
 
+  readonly plotSeedTiles = computed<ItemGridTile[]>(() => {
+    const cards = this.store.content.cards();
+    return this.store.availableSeeds().map((seed) => {
+      const card = cards[seed.cardId];
+      return {
+        key: seed.cardId,
+        cardId: seed.cardId,
+        icon: card?.icon ?? '🌱',
+        name: card?.th ?? seed.cardId,
+        maxQty: seed.count,
+        selectedQty: 0,
+        priceText: `×${seed.count}`,
+        priceKind: 'buy',
+        tone: 'emerald',
+        actionLabel: 'ลงปลูก',
+        dataModalRecipe: this.getSeedRecipeId(seed.cardId) ?? undefined,
+      };
+    });
+  });
+
+  readonly plotCraftTiles = computed<ItemGridTile[]>(() => {
+    const plot = this.selectedPlot();
+    if (!plot || plot.kind === 'crop') return [];
+    const cards = this.store.content.cards();
+    return this.store.getRecipesForStation(plot.stationId).map((recipe) => {
+      const outCard = cards[recipe.outputCardId];
+      return {
+        key: recipe.id,
+        cardId: recipe.outputCardId,
+        icon: outCard?.icon ?? '⚙️',
+        name: outCard?.th ?? recipe.outputCardId,
+        maxQty: 1,
+        selectedQty: 0,
+        priceText: `⏳ ${recipe.turns}w`,
+        priceKind: 'sell',
+        tone: 'amber',
+        actionLabel: 'ผลิต',
+        dataModalRecipe: recipe.id,
+      };
+    });
+  });
+
   readonly inspectedCardId = signal<string | null>(null);
 
   readonly inspectedCardInfo = computed(() => {

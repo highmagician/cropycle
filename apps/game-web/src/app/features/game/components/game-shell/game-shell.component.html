@@ -184,41 +184,21 @@
             <!-- PLOT / STATION PICKER -->
             @if (activeDrawer() === 'plot' && selectedPlot(); as plot) {
               @if (plot.kind === 'crop') {
-                <div class="space-y-2">
-                  @for (seed of store.availableSeeds(); track seed.key) {
-                    <button
-                      type="button"
-                      [attr.data-modal-recipe]="getSeedRecipeId(seed.cardId)"
-                      class="w-full rounded-xl p-2.5 bg-white/85 border border-wood-rim/60 flex items-center justify-between text-left cursor-pointer hover:bg-amber-50"
-                      (click)="onPlantSeed(seed.cardId)"
-                    >
-                      <span class="text-xs font-bold text-ink">
-                        {{ getCard(seed.cardId).icon }} {{ getCard(seed.cardId).th }} (×{{ seed.count }})
-                      </span>
-                      <span class="text-xs font-bold text-emerald-700">ลงปลูก ▶</span>
-                    </button>
-                  } @empty {
-                    <p class="text-xs text-ink-muted m-0">
-                      ยังไม่มีเมล็ดพันธุ์ในกระเป๋า ลองไปแลกเมล็ดที่ร้านป้าสมศรีในหมู่บ้าน!
-                    </p>
-                  }
-                </div>
+                <app-item-stack-grid
+                  mode="action"
+                  [items]="plotSeedTiles()"
+                  emptyText="ยังไม่มีเมล็ดพันธุ์ในกระเป๋า ลองไปแลกเมล็ดที่ร้านป้าสมศรีในหมู่บ้าน!"
+                  (tileSelect)="onPlantSeed($event.cardId)"
+                  (infoClick)="onOpenItemInfo($event)"
+                />
               } @else {
-                <div class="space-y-2">
-                  @for (recipe of store.getRecipesForStation(plot.stationId); track recipe.id) {
-                    <button
-                      type="button"
-                      [attr.data-modal-recipe]="recipe.id"
-                      class="w-full rounded-xl p-2.5 bg-white/85 border border-wood-rim/60 flex items-center justify-between text-left cursor-pointer hover:bg-amber-50"
-                      (click)="onCraftRecipe(recipe.id)"
-                    >
-                      <span class="text-xs font-bold text-ink">
-                        {{ getCard(recipe.outputCardId).icon }} {{ getCard(recipe.outputCardId).th }} (⏳ {{ recipe.turns }}w)
-                      </span>
-                      <span class="text-xs font-bold text-amber-700">ผลิต ▶</span>
-                    </button>
-                  }
-                </div>
+                <app-item-stack-grid
+                  mode="action"
+                  [items]="plotCraftTiles()"
+                  emptyText="ยังไม่มีสูตรผลิตที่ปลดล็อกสำหรับสถานีนี้"
+                  (tileSelect)="onCraftRecipe($event.key)"
+                  (infoClick)="onOpenItemInfo($event)"
+                />
               }
             }
 
