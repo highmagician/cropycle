@@ -7,7 +7,7 @@
       <div
         role="button"
         tabindex="0"
-        class="item-tile rounded-2xl p-2 flex flex-col justify-between gap-1.5 select-none transition cursor-pointer"
+        class="item-tile relative rounded-2xl p-1.5 pt-2 flex flex-col justify-between gap-1 select-none transition cursor-pointer"
         [ngClass]="{
           'item-tile--active-amber': (active || isConfirming) && (tile.tone ?? 'amber') === 'amber',
           'item-tile--active-emerald': (active || isConfirming) && tile.tone === 'emerald',
@@ -19,46 +19,45 @@
         (keydown.enter)="onTileClick(tile)"
         (keydown.space)="$event.preventDefault(); onTileClick(tile)"
       >
-        <!-- Top Row: ? Info Button (top-left) + Prominent Price / Duration Badge (top-right) -->
-        <div class="flex items-center justify-between gap-1">
-          <button
-            type="button"
-            class="tile-info-btn w-5 h-5 rounded-full text-[11px] font-extrabold flex items-center justify-center shrink-0 cursor-pointer"
-            [attr.data-item-info]="tile.cardId"
-            [attr.aria-label]="'ดูรายละเอียด ' + tile.name"
-            (click)="onInfoClick($event, tile)"
+        <!-- Floating Top-Left ? Info Button -->
+        <button
+          type="button"
+          class="tile-info-btn absolute top-1.5 left-1.5 z-10 w-5 h-5 rounded-full text-[11px] font-extrabold flex items-center justify-center shrink-0 cursor-pointer"
+          [attr.data-item-info]="tile.cardId"
+          [attr.aria-label]="'ดูรายละเอียด ' + tile.name"
+          (click)="onInfoClick($event, tile)"
+        >
+          ?
+        </button>
+
+        <!-- Floating Top-Right Prominent Price / Duration Badge -->
+        @if (tile.priceText) {
+          <span
+            class="tile-price-badge absolute top-1.5 right-1.5 z-10 px-1.5 py-0.5 rounded-lg text-xs font-extrabold leading-none shrink-0 tabular-nums transition-colors shadow-xs"
+            [ngClass]="{
+              'tile-price--confirm': isConfirming,
+              'tile-price--sell': !isConfirming && tile.priceKind === 'sell',
+              'tile-price--buy': !isConfirming && tile.priceKind === 'buy',
+              'tile-price--quest': !isConfirming && tile.priceKind === 'quest'
+            }"
           >
-            ?
-          </button>
+            {{ tile.priceText }}
+          </span>
+        }
 
-          @if (tile.priceText) {
-            <span
-              class="tile-price-badge px-1.5 py-0.5 rounded-lg text-xs font-extrabold leading-none shrink-0 tabular-nums transition-colors"
-              [ngClass]="{
-                'tile-price--confirm': isConfirming,
-                'tile-price--sell': !isConfirming && tile.priceKind === 'sell',
-                'tile-price--buy': !isConfirming && tile.priceKind === 'buy',
-                'tile-price--quest': !isConfirming && tile.priceKind === 'quest'
-              }"
-            >
-              {{ tile.priceText }}
-            </span>
-          }
-        </div>
-
-        <!-- Center Icon & Name -->
-        <div class="flex flex-col items-center text-center py-0.5">
+        <!-- Center Large Miniature Icon & Name -->
+        <div class="flex flex-col items-center text-center pt-1">
           @if (getSpriteUrl(tile.cardId); as spriteSrc) {
             <img
               [src]="spriteSrc"
               [alt]="tile.name"
               decoding="async"
-              class="w-11 h-11 sm:w-12 sm:h-12 object-contain drop-shadow-[0_2px_3px_rgba(32,18,8,0.28)] select-none pointer-events-none"
+              class="w-[74px] h-[74px] sm:w-20 sm:h-20 object-contain drop-shadow-[0_3px_4px_rgba(32,18,8,0.3)] select-none pointer-events-none"
             />
           } @else {
-            <span class="text-2xl sm:text-[26px] leading-none drop-shadow-xs">{{ tile.icon }}</span>
+            <span class="text-4xl leading-none drop-shadow-xs my-2">{{ tile.icon }}</span>
           }
-          <span class="mt-1 text-[11px] font-extrabold text-ink leading-tight line-clamp-1 w-full">
+          <span class="mt-0.5 text-[11px] font-extrabold text-ink leading-tight line-clamp-1 w-full">
             {{ tile.name }}
           </span>
           @if (mode() === 'action' && tile.ownedCount !== undefined && tile.ownedCount !== null) {
