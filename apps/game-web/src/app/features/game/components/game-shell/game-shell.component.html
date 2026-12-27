@@ -413,44 +413,6 @@
                       </div>
 
                       @if (isDeliveryMission()) {
-                        <div class="space-y-1.5 pt-1">
-                          <div class="text-[11px] font-extrabold text-ink">เลือกของในกระเป๋าส่งให้ {{ getNpc(mission.npcId).name }}</div>
-                          @for (stack of store.eligibleMissionStacks(); track stack.key) {
-                            @let chosen = getMissionOfferQty(stack.key);
-                            <div class="rounded-xl p-2 bg-white/90 border border-wood-rim/60 flex items-center justify-between gap-2 text-xs">
-                              <div class="min-w-0">
-                                <div class="font-bold text-ink truncate">
-                                  {{ getCard(stack.cardId).icon }} {{ getCard(stack.cardId).th }} (มี {{ stack.count }})
-                                </div>
-                                <div class="text-[11px] text-emerald-700 font-semibold">
-                                  {{ mission.objectiveType === 'deliver_items' ? 'นับจำนวน 1 ชิ้น / ใบ' : 'มูลค่าขาย ' + stack.unitSellValue + 'G / ใบ' }}
-                                </div>
-                              </div>
-                              <div class="flex items-center gap-1.5 shrink-0">
-                                <button
-                                  type="button"
-                                  class="w-7 h-7 rounded-lg bg-wood-mid/20 text-ink font-extrabold cursor-pointer disabled:opacity-35"
-                                  [disabled]="chosen <= 0"
-                                  (click)="adjustMissionOfferQty(stack, -1)"
-                                >
-                                  -
-                                </button>
-                                <span class="w-5 text-center font-extrabold tabular-nums">{{ chosen }}</span>
-                                <button
-                                  type="button"
-                                  class="w-7 h-7 rounded-lg bg-amber-600 text-white font-extrabold cursor-pointer disabled:opacity-35"
-                                  [disabled]="chosen >= stack.count"
-                                  (click)="adjustMissionOfferQty(stack, 1)"
-                                >
-                                  +
-                                </button>
-                              </div>
-                            </div>
-                          } @empty {
-                            <p class="text-[11px] text-ink-muted m-0">ยังไม่มีของที่ตรงเงื่อนไขในกระเป๋า</p>
-                          }
-                        </div>
-
                         <button
                           type="button"
                           class="w-full py-2 rounded-xl text-xs font-extrabold cursor-pointer disabled:opacity-45"
@@ -460,10 +422,20 @@
                         >
                           {{
                             canSubmitMissionDelivery()
-                              ? '🤝 ส่งของให้ ' + getNpc(mission.npcId).name + ' (' + missionOfferSum() + '/' + mission.targetAssets + store.seasonalMissionUnit() + ')'
-                              : 'เลือกของส่งให้ครบ ' + mission.targetAssets + store.seasonalMissionUnit() + ' (เลือกแล้ว ' + missionOfferSum() + store.seasonalMissionUnit() + ')'
+                              ? '✅ ยืนยันส่งของให้ ' + getNpc(mission.npcId).name + ' (' + missionOfferSum() + '/' + mission.targetAssets + store.seasonalMissionUnit() + ')'
+                              : 'เลือกไอเทมด้านล่างให้ครบ ' + mission.targetAssets + store.seasonalMissionUnit() + ' (เลือกแล้ว ' + missionOfferSum() + store.seasonalMissionUnit() + ')'
                           }}
                         </button>
+
+                        <div class="space-y-1.5 pt-1">
+                          <div class="text-[11px] font-extrabold text-ink">เลือกของในกระเป๋าส่งให้ {{ getNpc(mission.npcId).name }} (แตะที่ไอเทมหรือ +/-)</div>
+                          <app-item-stack-grid
+                            [items]="missionDeliveryTiles()"
+                            emptyText="ยังไม่มีของที่ตรงเงื่อนไขในกระเป๋า"
+                            (adjust)="onAdjustMissionTile($event)"
+                            (infoClick)="onOpenItemInfo($event)"
+                          />
+                        </div>
                       } @else if (store.isSeasonalMissionReady()) {
                         <button
                           type="button"
@@ -685,364 +657,466 @@
           (closeClick)="onNpcDialogClose()"
         >
           @switch (dialog.kind) {
-            <!-- 1. NPC DIALOGUE & QUESTS -->
+            <!-- 1. NPC DIALOGUE & QUESTS (Natural choices first -> filtered item grid, no reward spoilers) -->
             @case ('npc') {
-              @if (dialog.npcId === 'grandpa') {
-                <div class="flex items-center justify-end gap-2">
-                  <button
-                    type="button"
-                    class="npc-close-pill px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer"
-                    (click)="onOpenDrawer('recipes')"
-                  >
-                    📖 ดูสมุดสูตร
-                  </button>
-                  <button
-                    type="button"
-                    class="px-3.5 py-1.5 rounded-xl bg-emerald-700 text-white text-xs font-bold cursor-pointer"
-                    (click)="closeDrawer()"
-                  >
-                    ครับ/ค่ะ คุณปู่!
-                  </button>
-                </div>
-              } @else {
-                @let npcQuests = activeNpcQuests();
-                @if (dialog.npcId === 'somsri') {
-                  <button
-                    type="button"
-                    class="w-full py-2 rounded-xl bg-amber-600 text-white text-xs font-bold cursor-pointer"
-                    (click)="onOpenDrawer('market')"
-                  >
-                    🏪 เปิดร้านแลกเปลี่ยน (Barter Shop)
-                  </button>
+              @let view = npcDialogView();
+              @switch (view.mode) {
+                <!-- STEP A: NATURAL CONVERSATIONAL CHOICES (no quest titles or rewards) -->
+                @case ('choices') {
+                  <div class="space-y-2">
+                    <div class="text-[11px] font-bold text-[#ffebb8]">💬 เลือกคำตอบเพื่อคุยกับ {{ dialog.npcName }}</div>
+
+                    @if (dialog.npcId === 'grandpa') {
+                      <button
+                        type="button"
+                        class="npc-choice-btn w-full rounded-2xl px-3 py-2.5 text-left flex items-center justify-between gap-2 cursor-pointer"
+                        (click)="onOpenDrawer('recipes')"
+                      >
+                        <span class="font-bold text-xs sm:text-sm">📖 “ขอดูสมุดสูตรปลูกและแปรรูปหน่อยครับ/ค่ะ”</span>
+                        <span class="text-xs opacity-75 shrink-0">▶</span>
+                      </button>
+                      <button
+                        type="button"
+                        class="npc-choice-btn npc-choice-btn--primary w-full rounded-2xl px-3 py-2.5 text-left flex items-center justify-between gap-2 cursor-pointer"
+                        (click)="closeDrawer()"
+                      >
+                        <span class="font-bold text-xs sm:text-sm">👋 “รับทราบครับ/ค่ะ คุณปู่! เดี๋ยวไปลุยต่อเลย”</span>
+                        <span class="text-xs opacity-80 shrink-0">✓</span>
+                      </button>
+                    } @else {
+                      @let npcQuests = activeNpcQuests();
+
+                      <!-- Open Shop choice (Somsri) -->
+                      @if (dialog.npcId === 'somsri') {
+                        <button
+                          type="button"
+                          data-dialog-choice="shop"
+                          class="npc-choice-btn npc-choice-btn--amber w-full rounded-2xl px-3 py-2.5 text-left flex items-center justify-between gap-2 cursor-pointer"
+                          (click)="setNpcDialogView({ mode: 'shop' })"
+                        >
+                          <span class="font-extrabold text-xs sm:text-sm truncate">🏪 “ขอดูของในร้านหน่อยครับ/ค่ะ”</span>
+                          <span class="text-xs opacity-85 shrink-0">▶</span>
+                        </button>
+                      }
+
+                      <!-- Seasonal Mission choice -->
+                      @if (activeNpcSeasonalMission()) {
+                        <button
+                          type="button"
+                          data-dialog-choice="seasonal-mission"
+                          class="npc-choice-btn npc-choice-btn--amber w-full rounded-2xl px-3 py-2.5 text-left flex items-center justify-between gap-2 cursor-pointer"
+                          (click)="setNpcDialogView({ mode: 'seasonal-mission' })"
+                        >
+                          <span class="font-extrabold text-xs sm:text-sm truncate">🤝 “เรื่องที่นัดส่งของประจำฤดูครับ/ค่ะ”</span>
+                          <span class="text-xs opacity-85 shrink-0">▶</span>
+                        </button>
+                      }
+
+                      <!-- Story Chain Quest choices -->
+                      @for (q of npcQuests.chainSteps; track q.chain.id; let idx = $index) {
+                        <button
+                          type="button"
+                          [attr.data-dialog-choice]="'chain-' + q.chain.id"
+                          class="npc-choice-btn w-full rounded-2xl px-3 py-2.5 text-left flex items-center justify-between gap-2 cursor-pointer"
+                          (click)="setNpcDialogView({ mode: 'chain-quest', chainId: q.chain.id })"
+                        >
+                          <span class="font-bold text-xs sm:text-sm truncate">
+                            {{ idx === 0 ? '💬 “ช่วงนี้มีเรื่องสำคัญให้ช่วยไหมครับ/ค่ะ?”' : '💬 “มีเรื่องอื่นให้ช่วยอีกไหมครับ/ค่ะ?”' }}
+                          </span>
+                          <span class="text-xs opacity-70 shrink-0">▶</span>
+                        </button>
+                      }
+
+                      <!-- Seasonal Short Quest choice -->
+                      @if (npcQuests.shortQuest) {
+                        <button
+                          type="button"
+                          data-dialog-choice="short-quest"
+                          class="npc-choice-btn w-full rounded-2xl px-3 py-2.5 text-left flex items-center justify-between gap-2 cursor-pointer"
+                          (click)="setNpcDialogView({ mode: 'short-quest' })"
+                        >
+                          <span class="font-bold text-xs sm:text-sm truncate">💬 “มีของอะไรที่กำลังต้องการอยู่ไหมครับ/ค่ะ?”</span>
+                          <span class="text-xs opacity-70 shrink-0">▶</span>
+                        </button>
+                      }
+
+                      <!-- Friendly goodbye choice -->
+                      <button
+                        type="button"
+                        class="npc-choice-btn npc-choice-btn--muted w-full rounded-2xl px-3 py-2 text-left flex items-center justify-between gap-2 cursor-pointer"
+                        (click)="closeDrawer()"
+                      >
+                        <span class="font-semibold text-xs">👋 “แวะมาทักทายเฉยๆ ครับ/ค่ะ ไว้คุยกันใหม่นะ”</span>
+                        <span class="text-xs opacity-70 shrink-0">ปิด</span>
+                      </button>
+                    }
+                  </div>
                 }
 
-                <div class="space-y-2.5">
-                  <div class="font-bold text-[#ffebb8]">📜 ภารกิจจาก {{ dialog.npcName }}</div>
-
-                  <!-- Active Seasonal Story/Prosperity Mission owned by this NPC -->
-                  @if (store.seasonalMission(); as sm) {
-                    @if (sm.npcId === dialog.npcId && sm.status === 'active') {
-                      <div class="npc-parchment rounded-2xl p-3 space-y-2 border-2 border-amber-500 text-ink">
+                <!-- STEP B1: SEASONAL DELIVERY MISSION ITEM GRID -->
+                @case ('seasonal-mission') {
+                  @if (activeNpcSeasonalMission(); as sm) {
+                    <div class="space-y-2.5">
+                      <!-- Top Action & Confirm Bar -->
+                      <div class="npc-parchment rounded-2xl p-2.5 space-y-2 border-2 border-amber-500 text-ink">
                         <div class="flex items-center justify-between gap-2">
-                          <span class="font-extrabold text-xs sm:text-sm">{{ sm.icon }} {{ sm.title }}</span>
-                          <span class="px-2 py-0.5 rounded-full bg-amber-700 text-white text-[10px] font-bold">
-                            {{ sm.storyOrder ? 'เนื้อเรื่อง บทที่ ' + sm.storyOrder : 'ภารกิจประจำฤดู' }}
-                          </span>
-                        </div>
-                        <div class="text-[11px] text-ink-muted">{{ sm.desc }}</div>
-                        <div class="flex items-center justify-between text-[11px] font-bold">
-                          <span>
-                            @if (sm.objectiveType === 'deliver_items') {
-                              วางส่ง (ในกระเป๋ามี {{ store.seasonalMissionCurrentValue() }} ชิ้น)
-                            } @else if (sm.objectiveType === 'deliver_value') {
-                              วางส่ง (ในกระเป๋ามี {{ store.seasonalMissionCurrentValue() }}G)
-                            } @else {
-                              ทรัพย์สินรวมของฟาร์ม
-                            }
-                          </span>
-                          <span
+                          <button
+                            type="button"
+                            class="npc-close-pill px-2.5 py-1 rounded-xl text-[11px] font-bold cursor-pointer shrink-0"
+                            (click)="setNpcDialogView({ mode: 'choices' })"
+                          >
+                            ◀ กลับ
+                          </button>
+                          <div
+                            class="text-xs font-extrabold tabular-nums"
                             [class.text-emerald-700]="isDeliveryMission() ? canSubmitMissionDelivery() : store.isSeasonalMissionReady()"
                             [class.text-amber-900]="isDeliveryMission() ? !canSubmitMissionDelivery() : !store.isSeasonalMissionReady()"
                           >
-                            {{ isDeliveryMission() ? missionOfferSum() : store.assetBreakdown().total }}{{ store.seasonalMissionUnit() }} / {{ sm.targetAssets }}{{ store.seasonalMissionUnit() }}
-                          </span>
-                        </div>
-                        <div class="text-[11px] text-emerald-800 font-semibold">
-                          🎁 🪙 +{{ sm.baseGoldReward }}G · ❤️ +{{ sm.heartGain }}
-                          @if (sm.onTimeBonusGold > 0) {
-                            <span> · ⚡ โบนัสในฤดู: 🪙 +{{ sm.onTimeBonusGold }}G</span>
-                          }
+                            {{ isDeliveryMission() ? 'วางส่ง ' + missionOfferSum() : 'ทรัพย์สิน ' + store.assetBreakdown().total }}{{ store.seasonalMissionUnit() }} / {{ sm.targetAssets }}{{ store.seasonalMissionUnit() }}
+                          </div>
                         </div>
 
                         @if (isDeliveryMission()) {
-                          <div class="space-y-1.5 pt-1">
-                            @for (stack of store.eligibleMissionStacks(); track stack.key) {
-                              @let chosen = getMissionOfferQty(stack.key);
-                              <div class="rounded-xl p-2 bg-white/90 border border-wood-rim/60 flex items-center justify-between gap-2 text-xs">
-                                <div class="min-w-0">
-                                  <div class="font-bold text-ink truncate">
-                                    {{ getCard(stack.cardId).icon }} {{ getCard(stack.cardId).th }} (มี {{ stack.count }})
-                                  </div>
-                                  <div class="text-[11px] text-emerald-700 font-semibold">
-                                    {{ sm.objectiveType === 'deliver_items' ? 'นับจำนวน 1 ชิ้น / ใบ' : 'มูลค่าขาย ' + stack.unitSellValue + 'G / ใบ' }}
-                                  </div>
-                                </div>
-                                <div class="flex items-center gap-1.5 shrink-0">
-                                  <button
-                                    type="button"
-                                    class="w-7 h-7 rounded-lg bg-wood-mid/20 text-ink font-extrabold cursor-pointer disabled:opacity-35"
-                                    [disabled]="chosen <= 0"
-                                    (click)="adjustMissionOfferQty(stack, -1)"
-                                  >
-                                    -
-                                  </button>
-                                  <span class="w-5 text-center font-extrabold tabular-nums">{{ chosen }}</span>
-                                  <button
-                                    type="button"
-                                    class="w-7 h-7 rounded-lg bg-amber-600 text-white font-extrabold cursor-pointer disabled:opacity-35"
-                                    [disabled]="chosen >= stack.count"
-                                    (click)="adjustMissionOfferQty(stack, 1)"
-                                  >
-                                    +
-                                  </button>
-                                </div>
-                              </div>
-                            } @empty {
-                              <p class="text-[11px] text-ink-muted m-0">ยังไม่มีของที่ตรงเงื่อนไขในกระเป๋า</p>
-                            }
-                          </div>
-
                           <button
                             type="button"
                             class="w-full py-2 rounded-xl text-xs font-extrabold cursor-pointer disabled:opacity-45"
-                            [ngClass]="canSubmitMissionDelivery() ? 'bg-emerald-700 text-white shadow' : 'bg-wood-mid/30 text-ink-muted'"
+                            [ngClass]="canSubmitMissionDelivery() ? 'bg-emerald-700 text-white shadow' : 'bg-wood-mid/25 text-ink-muted'"
                             [disabled]="!canSubmitMissionDelivery()"
                             (click)="onClaimSeasonalMission()"
                           >
                             {{
                               canSubmitMissionDelivery()
-                                ? '🤝 ส่งของให้ ' + getNpc(sm.npcId).name + ' (' + missionOfferSum() + '/' + sm.targetAssets + store.seasonalMissionUnit() + ')'
-                                : 'เลือกของส่งให้ครบ ' + sm.targetAssets + store.seasonalMissionUnit() + ' (เลือกแล้ว ' + missionOfferSum() + store.seasonalMissionUnit() + ')'
+                                ? '✅ ยืนยันส่งของให้ ' + dialog.npcName + ' (' + missionOfferSum() + '/' + sm.targetAssets + store.seasonalMissionUnit() + ')'
+                                : 'เลือกไอเทมด้านล่างให้ครบ ' + sm.targetAssets + store.seasonalMissionUnit() + ' (เลือกแล้ว ' + missionOfferSum() + store.seasonalMissionUnit() + ')'
                             }}
                           </button>
                         } @else {
                           <button
                             type="button"
                             class="w-full py-2 rounded-xl text-xs font-extrabold cursor-pointer disabled:opacity-45"
-                            [ngClass]="store.isSeasonalMissionReady() ? 'bg-emerald-700 text-white shadow' : 'bg-wood-mid/30 text-ink-muted'"
+                            [ngClass]="store.isSeasonalMissionReady() ? 'bg-emerald-700 text-white shadow' : 'bg-wood-mid/25 text-ink-muted'"
                             [disabled]="!store.isSeasonalMissionReady()"
                             (click)="onClaimSeasonalMission()"
                           >
-                            {{ store.isSeasonalMissionReady() ? '🎁 ส่งภารกิจรับรางวัล!' : 'สะสมทรัพย์สินอีก ' + (sm.targetAssets - store.assetBreakdown().total) + 'G' }}
+                            {{ store.isSeasonalMissionReady() ? '✅ ยืนยันส่งภารกิจ!' : 'สะสมทรัพย์สินอีก ' + (sm.targetAssets - store.assetBreakdown().total) + 'G' }}
                           </button>
                         }
                       </div>
-                    }
+
+                      @if (isDeliveryMission()) {
+                        <div class="space-y-1.5">
+                          <div class="text-[11px] font-bold text-[#ffebb8]">
+                            🎒 เลือกไอเทมจากกระเป๋า (แตะที่ไอเทมหรือ + เพื่อเพิ่ม, กด - เพื่อลด)
+                          </div>
+                          <app-item-stack-grid
+                            [items]="missionDeliveryTiles()"
+                            emptyText="ยังไม่มีไอเทมที่ตรงเงื่อนไขในกระเป๋า"
+                            (adjust)="onAdjustMissionTile($event)"
+                            (infoClick)="onOpenItemInfo($event)"
+                          />
+                        </div>
+                      }
+                    </div>
                   }
+                }
 
-                  <!-- Active Story Chain Quest Steps -->
-                  @for (q of npcQuests.chainSteps; track q.chain.id) {
-                    <div
-                      class="npc-parchment rounded-2xl p-3 space-y-2 border-2 text-ink"
-                      [ngClass]="q.unlockedByHearts ? 'border-[#d49a3a]' : 'border-[#bfa88a] opacity-95'"
-                    >
+                <!-- STEP B2: BARTER SHOP ITEM GRID (Somsri) -->
+                @case ('shop') {
+                  <div class="space-y-3">
+                    <!-- Top Confirm Trade Bar -->
+                    <div class="npc-parchment rounded-2xl p-2.5 space-y-2 border-2 border-amber-500 text-ink">
                       <div class="flex items-center justify-between gap-2">
-                        <span class="font-bold text-xs sm:text-sm">{{ q.chain.icon }} {{ q.chain.title }}</span>
-                        <span class="npc-close-pill px-2 py-0.5 rounded-full text-[11px] font-mono">
-                          ขั้น {{ q.stepIdx + 1 }}/{{ q.totalSteps }}
-                        </span>
+                        <button
+                          type="button"
+                          class="npc-close-pill px-2.5 py-1 rounded-xl text-[11px] font-bold cursor-pointer shrink-0"
+                          (click)="setNpcDialogView({ mode: 'choices' })"
+                        >
+                          ◀ กลับ
+                        </button>
+                        <div class="text-xs font-extrabold tabular-nums">
+                          <span>วางแลก: <strong class="text-amber-800">{{ offerSum() }}G</strong></span>
+                          <span class="mx-1.5 opacity-45">|</span>
+                          <span>ตะกร้า: <strong class="text-emerald-700">{{ cartSum() }}G</strong></span>
+                        </div>
                       </div>
-                      <div class="font-bold text-xs text-[#59351a]">{{ q.step.title }}</div>
 
-                      @if (!q.unlockedByHearts) {
+                      <button
+                        id="modal-confirm-trade"
+                        type="button"
+                        class="w-full py-2 rounded-xl text-xs font-extrabold cursor-pointer disabled:opacity-45"
+                        [ngClass]="canConfirmTrade() ? 'bg-emerald-700 text-white shadow' : 'bg-wood-mid/25 text-ink-muted'"
+                        [disabled]="!canConfirmTrade()"
+                        (click)="onConfirmBarterTrade()"
+                      >
+                        {{
+                          canConfirmTrade()
+                            ? '🤝 ยืนยันแลกเปลี่ยน (' + offerSum() + 'G → ' + cartSum() + 'G)'
+                            : cartCount() === 0
+                              ? 'เลือกสินค้าในร้านและวางของแลกให้มูลค่าเพียงพอ'
+                              : 'วางของแลกเพิ่มอีก ' + (cartSum() - offerSum()) + 'G'
+                        }}
+                      </button>
+                    </div>
+
+                    <!-- Bag Offer Item Icon Grid -->
+                    <div class="space-y-1.5">
+                      <div class="text-[11px] font-bold text-[#ffebb8]">
+                        1. ของในกระเป๋าที่จะวางแลก (แตะหรือกด +/-)
+                      </div>
+                      <app-item-stack-grid
+                        [items]="tradeOfferTiles()"
+                        emptyText="ยังไม่มีสินค้าที่ขายได้ในกระเป๋า"
+                        (adjust)="onAdjustTradeOfferTile($event)"
+                        (infoClick)="onOpenItemInfo($event)"
+                      />
+                    </div>
+
+                    <!-- Shop Stock Item Icon Grid -->
+                    <div class="space-y-1.5">
+                      <div class="text-[11px] font-bold text-[#ffebb8]">
+                        2. สินค้าในร้านป้าสมศรี (แตะหรือกด +/- เพื่อใส่ตะกร้า)
+                      </div>
+                      <app-item-stack-grid
+                        [items]="tradeCartTiles()"
+                        emptyText="ไม่มีสินค้าในร้านขณะนี้"
+                        (adjust)="onAdjustTradeCartTile($event)"
+                        (infoClick)="onOpenItemInfo($event)"
+                      />
+                    </div>
+                  </div>
+                }
+
+                <!-- STEP B3: STORY CHAIN QUEST ITEM GRID (filtered to matching items, no reward spoiler) -->
+                @case ('chain-quest') {
+                  @if (selectedChainQuest(); as q) {
+                    @if (!q.unlockedByHearts) {
+                      <div class="npc-parchment rounded-2xl p-3 space-y-2.5 border-2 border-[#bfa88a] text-ink">
+                        <button
+                          type="button"
+                          class="npc-close-pill px-2.5 py-1 rounded-xl text-[11px] font-bold cursor-pointer"
+                          (click)="setNpcDialogView({ mode: 'choices' })"
+                        >
+                          ◀ กลับ
+                        </button>
                         <div class="rounded-xl p-2.5 bg-rose-50 border border-rose-300 text-rose-900 space-y-1">
                           <div class="font-bold text-xs">
-                            🔒 ต้องมีความสนิท ❤️ {{ q.currentHearts }}/{{ q.reqHearts }} เพื่อเปิดภารกิจนี้
+                            🔒 ต้องมีความสนิท ❤️ {{ q.currentHearts }}/{{ q.reqHearts }} กับ {{ dialog.npcName }} ก่อน
                           </div>
                           <div class="text-[11px] text-rose-800">
-                            ส่งคำขอสั้นหรือภารกิจก่อนหน้าเพื่อเพิ่มความสนิทกับ {{ dialog.npcName }}
+                            ลองช่วยส่งของตามคำขอให้ {{ dialog.npcName }} เพื่อเพิ่มความสนิทก่อนนะ
                           </div>
                         </div>
-                        <div class="text-xs bg-white/60 rounded-xl p-2 border border-[#d6bc96]">
-                          <strong>🎁 รางวัล &amp; สิทธิประโยชน์เมื่อส่ง:</strong> {{ q.step.reward.label }}
-                        </div>
-                      } @else {
-                        <div class="text-xs text-[#72543d]">{{ q.step.desc }}</div>
-
-                        <!-- Requirement Pills -->
-                        <div class="flex flex-wrap gap-1">
-                          @for (req of q.step.reqs; track req.cardId) {
-                            @let have = store.countInInventory(req.cardId);
-                            @let ok = have >= req.qty;
-                            <span
-                              class="px-2 py-0.5 rounded-lg border font-semibold text-xs"
-                              [ngClass]="ok ? 'bg-emerald-700/15 border-emerald-700/40 text-emerald-900' : 'bg-rose-700/15 border-rose-700/40 text-rose-900'"
+                      </div>
+                    } @else {
+                      <div class="space-y-2.5">
+                        <!-- Top Confirm Bar -->
+                        <div class="npc-parchment rounded-2xl p-2.5 space-y-2 border-2 border-amber-500 text-ink">
+                          <div class="flex items-center justify-between gap-2 flex-wrap">
+                            <button
+                              type="button"
+                              class="npc-close-pill px-2.5 py-1 rounded-xl text-[11px] font-bold cursor-pointer shrink-0"
+                              (click)="setNpcDialogView({ mode: 'choices' })"
                             >
-                              {{ getCard(req.cardId).icon }} {{ getCard(req.cardId).th }} ({{ have }}/{{ req.qty }})
-                            </span>
-                          }
+                              ◀ กลับ
+                            </button>
+                            <div class="flex flex-wrap items-center justify-end gap-1">
+                              @for (req of q.step.reqs; track req.cardId) {
+                                @let picked = getQuestSelectedForCard(req.cardId);
+                                @let ok = picked >= req.qty;
+                                <span
+                                  class="px-2 py-0.5 rounded-lg border font-bold text-[11px] tabular-nums"
+                                  [ngClass]="ok ? 'bg-emerald-700/15 border-emerald-700/40 text-emerald-900' : 'bg-amber-700/15 border-amber-700/40 text-amber-950'"
+                                >
+                                  {{ getCard(req.cardId).icon }} {{ getCard(req.cardId).th }} {{ picked }}/{{ req.qty }}
+                                </span>
+                              }
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            class="w-full py-2 rounded-xl text-xs font-extrabold cursor-pointer disabled:opacity-45"
+                            [ngClass]="canSubmitQuestDelivery() ? 'bg-emerald-700 text-white shadow' : 'bg-wood-mid/25 text-ink-muted'"
+                            [disabled]="!canSubmitQuestDelivery()"
+                            (click)="onCompleteChainStep(q.chain.id)"
+                          >
+                            {{ canSubmitQuestDelivery() ? '✅ ยืนยันส่งของให้ ' + dialog.npcName : 'เลือกไอเทมด้านล่างให้ครบตามที่ต้องการ' }}
+                          </button>
                         </div>
 
-                        <div class="text-xs space-y-0.5 bg-white/60 rounded-xl p-2 border border-[#d6bc96]">
-                          <div><strong>❤️ ความสนิท:</strong> {{ formatHeartsMap(q.step.hearts) }}</div>
-                          <div><strong>🎁 รางวัล &amp; สิทธิประโยชน์:</strong> {{ q.step.reward.label }}</div>
+                        <!-- Filtered Bag Item Icon Grid -->
+                        <div class="space-y-1.5">
+                          <div class="text-[11px] font-bold text-[#ffebb8]">
+                            🎒 ของในกระเป๋าที่ตรงกับที่ {{ dialog.npcName }} ต้องการ (แตะหรือกด +/-)
+                          </div>
+                          <app-item-stack-grid
+                            [items]="questDeliveryTiles()"
+                            emptyText="ยังไม่มีของที่ต้องการในกระเป๋า"
+                            (adjust)="onAdjustQuestTile($event)"
+                            (infoClick)="onOpenItemInfo($event)"
+                          />
+                        </div>
+                      </div>
+                    }
+                  }
+                }
+
+                <!-- STEP B4: SHORT QUEST ITEM GRID (filtered to matching items, no reward spoiler) -->
+                @case ('short-quest') {
+                  @if (activeNpcQuests().shortQuest; as sq) {
+                    <div class="space-y-2.5">
+                      <!-- Top Confirm Bar -->
+                      <div class="npc-parchment rounded-2xl p-2.5 space-y-2 border-2 border-amber-500 text-ink">
+                        <div class="flex items-center justify-between gap-2 flex-wrap">
+                          <button
+                            type="button"
+                            class="npc-close-pill px-2.5 py-1 rounded-xl text-[11px] font-bold cursor-pointer shrink-0"
+                            (click)="setNpcDialogView({ mode: 'choices' })"
+                          >
+                            ◀ กลับ
+                          </button>
+                          <div class="flex flex-wrap items-center justify-end gap-1">
+                            @for (req of sq.reqs; track req.cardId) {
+                              @let picked = getQuestSelectedForCard(req.cardId);
+                              @let ok = picked >= req.qty;
+                              <span
+                                class="px-2 py-0.5 rounded-lg border font-bold text-[11px] tabular-nums"
+                                [ngClass]="ok ? 'bg-emerald-700/15 border-emerald-700/40 text-emerald-900' : 'bg-amber-700/15 border-amber-700/40 text-amber-950'"
+                              >
+                                {{ getCard(req.cardId).icon }} {{ getCard(req.cardId).th }} {{ picked }}/{{ req.qty }}
+                              </span>
+                            }
+                          </div>
                         </div>
 
                         <button
                           type="button"
-                          class="w-full py-2 rounded-xl text-xs font-bold"
-                          [ngClass]="q.ready ? 'bg-emerald-700 text-white cursor-pointer' : 'bg-[#d8c7ab] text-[#7c664f] cursor-not-allowed'"
-                          [disabled]="!q.ready"
-                          (click)="onCompleteChainStep(q.chain.id)"
+                          class="w-full py-2 rounded-xl text-xs font-extrabold cursor-pointer disabled:opacity-45"
+                          [ngClass]="canSubmitQuestDelivery() ? 'bg-emerald-700 text-white shadow' : 'bg-wood-mid/25 text-ink-muted'"
+                          [disabled]="!canSubmitQuestDelivery()"
+                          (click)="onCompleteShortQuest($any(dialog.npcId))"
                         >
-                          {{ q.ready ? '✅ ส่งภารกิจต่อเนื่อง' : 'ยังไม่มีของในมือครบตามรายการ' }}
+                          {{ canSubmitQuestDelivery() ? '✅ ยืนยันส่งของให้ ' + dialog.npcName : 'เลือกไอเทมด้านล่างให้ครบตามที่ต้องการ' }}
                         </button>
-                      }
-                    </div>
-                  }
-
-                  <!-- Active Seasonal Short Quest -->
-                  @if (npcQuests.shortQuest; as sq) {
-                    <div class="npc-parchment rounded-2xl p-3 space-y-2 text-ink">
-                      <div class="flex items-center justify-between gap-2">
-                        <span class="font-bold text-xs sm:text-sm">📋 {{ sq.title }}</span>
-                        <span class="px-2 py-0.5 rounded-full bg-amber-800/15 text-amber-900 font-bold text-[11px]">
-                          {{ sq.isFirstTime ? '+1❤️ ครั้งแรก!' : 'วนซ้ำ (รับเฉพาะรางวัล)' }}
-                        </span>
                       </div>
 
-                      <div class="flex flex-wrap gap-1">
-                        @for (req of sq.reqs; track req.cardId) {
-                          @let have = store.countInInventory(req.cardId);
-                          @let ok = have >= req.qty;
-                          <span
-                            class="px-2 py-0.5 rounded-lg border font-semibold text-xs"
-                            [ngClass]="ok ? 'bg-emerald-700/15 border-emerald-700/40 text-emerald-900' : 'bg-rose-700/15 border-rose-700/40 text-rose-900'"
-                          >
-                            {{ getCard(req.cardId).icon }} {{ getCard(req.cardId).th }} ({{ have }}/{{ req.qty }})
-                          </span>
-                        }
+                      <!-- Filtered Bag Item Icon Grid -->
+                      <div class="space-y-1.5">
+                        <div class="text-[11px] font-bold text-[#ffebb8]">
+                          🎒 ของในกระเป๋าที่ตรงกับที่ {{ dialog.npcName }} ต้องการ (แตะหรือกด +/-)
+                        </div>
+                        <app-item-stack-grid
+                          [items]="questDeliveryTiles()"
+                          emptyText="ยังไม่มีของที่ต้องการในกระเป๋า"
+                          (adjust)="onAdjustQuestTile($event)"
+                            (infoClick)="onOpenItemInfo($event)"
+                        />
                       </div>
-
-                      <div class="text-xs text-[#72543d]">
-                        <strong>🎁 รางวัล:</strong> {{ sq.reward.label }}
-                      </div>
-
-                      <button
-                        type="button"
-                        class="w-full py-2 rounded-xl text-xs font-bold"
-                        [ngClass]="sq.ready ? 'bg-amber-600 text-white cursor-pointer' : 'bg-[#d8c7ab] text-[#7c664f] cursor-not-allowed'"
-                        [disabled]="!sq.ready"
-                        (click)="onCompleteShortQuest($any(dialog.npcId))"
-                      >
-                        {{ sq.ready ? '📦 ส่งของตามคำขอ' : 'ยังไม่มีของในมือครบ' }}
-                      </button>
                     </div>
                   }
-
-                  <!-- Empty Quests Notice -->
-                  @if (npcQuests.chainSteps.length === 0 && !npcQuests.shortQuest) {
-                    <div class="rounded-2xl p-3 text-center text-xs text-[#d6ba95] bg-black/25 border border-[#8c5c34]">
-                      ตอนนี้ยังไม่มีภารกิจใหม่จาก {{ dialog.npcName }} (คำขอสั้นจะรีเฟรชทุกต้นฤดูใหม่ และลองคุยกับชาวบ้านคนอื่นเพื่อเดินเรื่องภารกิจต่อเนื่อง!)
-                    </div>
-                  }
-                </div>
+                }
               }
             }
 
-            <!-- 2. SEASON-END NPC VISIT EVENT -->
+            <!-- 2. SEASON-END NPC VISIT EVENT (Natural choices first -> item stack icon grid) -->
             @case ('season-end') {
               @let endMission = dialog.mission;
-              <div class="npc-parchment rounded-2xl p-3 space-y-2 border-2 border-amber-500 text-ink">
-                <div class="flex items-center justify-between text-[11px] font-bold">
-                  <span>
-                    @if (endMission.objectiveType === 'deliver_items') {
-                      จำนวนของที่เลือกส่ง (ในกระเป๋ามี {{ store.seasonalMissionCurrentValue() }} ชิ้น)
-                    } @else if (endMission.objectiveType === 'deliver_value') {
-                      มูลค่าของที่เลือกส่ง (ในกระเป๋ามี {{ store.seasonalMissionCurrentValue() }}G)
-                    } @else {
-                      ทรัพย์สินรวมของฟาร์ม
-                    }
-                  </span>
-                  <span
-                    [class.text-emerald-700]="isDeliveryMission() ? canSubmitMissionDelivery() : store.isSeasonalMissionReady()"
-                    [class.text-amber-900]="isDeliveryMission() ? !canSubmitMissionDelivery() : !store.isSeasonalMissionReady()"
-                  >
-                    {{ isDeliveryMission() ? missionOfferSum() : store.assetBreakdown().total }}{{ store.seasonalMissionUnit() }} / {{ endMission.targetAssets }}{{ store.seasonalMissionUnit() }}
-                  </span>
-                </div>
+              @if (seasonEndView() === 'choices') {
+                <div class="space-y-2">
+                  <div class="text-[11px] font-bold text-[#ffebb8]">💬 เลือกคำตอบให้ {{ dialog.npcName }}</div>
 
-                <div class="text-[11px] text-emerald-800 font-semibold">
-                  🎁 รางวัลเมื่อสำเร็จ: 🪙 +{{ endMission.baseGoldReward + endMission.onTimeBonusGold }}G · ❤️ +{{ endMission.heartGain }} {{ dialog.npcName }}
-                </div>
-
-                @if (isDeliveryMission()) {
-                  <div class="space-y-1.5 pt-1 max-h-44 overflow-y-auto">
-                    @for (stack of store.eligibleMissionStacks(); track stack.key) {
-                      @let chosen = getMissionOfferQty(stack.key);
-                      <div class="rounded-xl p-2 bg-white/90 border border-wood-rim/60 flex items-center justify-between gap-2 text-xs">
-                        <div class="min-w-0">
-                          <div class="font-bold text-ink truncate">
-                            {{ getCard(stack.cardId).icon }} {{ getCard(stack.cardId).th }} (มี {{ stack.count }})
-                          </div>
-                          <div class="text-[11px] text-emerald-700 font-semibold">
-                            {{ endMission.objectiveType === 'deliver_items' ? 'นับจำนวน 1 ชิ้น / ใบ' : 'มูลค่าขาย ' + stack.unitSellValue + 'G / ใบ' }}
-                          </div>
-                        </div>
-                        <div class="flex items-center gap-1.5 shrink-0">
-                          <button
-                            type="button"
-                            class="w-7 h-7 rounded-lg bg-wood-mid/20 text-ink font-extrabold cursor-pointer disabled:opacity-35"
-                            [disabled]="chosen <= 0"
-                            (click)="adjustMissionOfferQty(stack, -1)"
-                          >
-                            -
-                          </button>
-                          <span class="w-5 text-center font-extrabold tabular-nums">{{ chosen }}</span>
-                          <button
-                            type="button"
-                            class="w-7 h-7 rounded-lg bg-amber-600 text-white font-extrabold cursor-pointer disabled:opacity-35"
-                            [disabled]="chosen >= stack.count"
-                            (click)="adjustMissionOfferQty(stack, 1)"
-                          >
-                            +
-                          </button>
-                        </div>
-                      </div>
-                    } @empty {
-                      <p class="text-[11px] text-ink-muted m-0">ยังไม่มีของที่ตรงเงื่อนไขในกระเป๋า</p>
-                    }
-                  </div>
-                }
-              </div>
-
-              <!-- Player Action Choices -->
-              @if (isDeliveryMission()) {
-                <button
-                  type="button"
-                  class="w-full py-2.5 rounded-xl text-xs sm:text-sm font-extrabold cursor-pointer disabled:opacity-45"
-                  [ngClass]="
-                    canSubmitMissionDelivery()
-                      ? 'bg-emerald-700 text-white shadow-lg'
-                      : canSubmitShortfall()
-                        ? 'bg-amber-700 text-white shadow-lg'
-                        : 'bg-black/30 text-[#d8c4a8]'
-                  "
-                  [disabled]="!canSubmitMissionDelivery() && !canSubmitShortfall()"
-                  (click)="onResolveSeasonEnd(canSubmitMissionDelivery())"
-                >
-                  @if (canSubmitMissionDelivery()) {
-                    🤝 ส่งของให้ {{ dialog.npcName }} ({{ missionOfferSum() }}/{{ endMission.targetAssets }}{{ store.seasonalMissionUnit() }})
-                  } @else if (canSubmitShortfall()) {
-                    🤝 ส่งของทั้งหมดเท่าที่มีให้ {{ dialog.npcName }} ({{ missionOfferSum() }}/{{ endMission.targetAssets }}{{ store.seasonalMissionUnit() }})
+                  @if (isDeliveryMission()) {
+                    <button
+                      type="button"
+                      data-dialog-choice="season-end-deliver"
+                      class="npc-choice-btn npc-choice-btn--amber w-full rounded-2xl px-3 py-2.5 text-left flex items-center justify-between gap-2 cursor-pointer"
+                      (click)="setSeasonEndView('deliver')"
+                    >
+                      <span class="font-extrabold text-xs sm:text-sm">🤝 “เลือกของในกระเป๋ามาส่งให้ครับ/ค่ะ”</span>
+                      <span class="text-xs opacity-85 shrink-0">▶</span>
+                    </button>
                   } @else {
-                    เลือกของส่งให้ครบ {{ endMission.targetAssets }}{{ store.seasonalMissionUnit() }} (เลือกแล้ว {{ missionOfferSum() }}{{ store.seasonalMissionUnit() }})
+                    <button
+                      type="button"
+                      class="w-full py-2.5 rounded-xl text-xs sm:text-sm font-extrabold cursor-pointer disabled:opacity-45"
+                      [ngClass]="store.isSeasonalMissionReady() ? 'bg-emerald-700 text-white shadow-lg' : 'bg-black/30 text-[#d8c4a8]'"
+                      [disabled]="!store.isSeasonalMissionReady()"
+                      (click)="onResolveSeasonEnd(true)"
+                    >
+                      {{
+                        store.isSeasonalMissionReady()
+                          ? '✅ “พร้อมส่งผลงานแล้วครับ/ค่ะ!”'
+                          : 'ทรัพย์สินยังไม่ถึงเป้า (' + store.assetBreakdown().total + '/' + endMission.targetAssets + 'G)'
+                      }}
+                    </button>
                   }
-                </button>
-              } @else {
-                <button
-                  type="button"
-                  class="w-full py-2.5 rounded-xl text-xs sm:text-sm font-extrabold cursor-pointer disabled:opacity-45"
-                  [ngClass]="store.isSeasonalMissionReady() ? 'bg-emerald-700 text-white shadow-lg' : 'bg-black/30 text-[#d8c4a8]'"
-                  [disabled]="!store.isSeasonalMissionReady()"
-                  (click)="onResolveSeasonEnd(true)"
-                >
-                  {{
-                    store.isSeasonalMissionReady()
-                      ? '🎉 ส่งผลงานรับรางวัล!'
-                      : 'ทรัพย์สินยังไม่ถึงเป้า (' + store.assetBreakdown().total + '/' + endMission.targetAssets + 'G)'
-                  }}
-                </button>
-              }
 
-              @if (showSeasonEndSkipButton()) {
-                <button
-                  type="button"
-                  class="w-full py-2 rounded-xl bg-rose-900/80 border border-rose-400/50 text-[#ffe6e6] text-xs font-bold cursor-pointer"
-                  (click)="onResolveSeasonEnd(false)"
-                >
-                  😔 ฤดูนี้ทำไม่สำเร็จ (จบภารกิจและเข้าสู่ฤดูถัดไป)
-                </button>
+                  @if (showSeasonEndSkipButton()) {
+                    <button
+                      type="button"
+                      class="w-full py-2 rounded-xl bg-rose-900/80 border border-rose-400/50 text-[#ffe6e6] text-xs font-bold cursor-pointer"
+                      (click)="onResolveSeasonEnd(false)"
+                    >
+                      😔 “ฤดูนี้ยังทำไม่สำเร็จครับ/ค่ะ”
+                    </button>
+                  }
+                </div>
+              } @else {
+                <!-- Season-End Delivery Item Grid -->
+                <div class="space-y-2.5">
+                  <div class="npc-parchment rounded-2xl p-2.5 space-y-2 border-2 border-amber-500 text-ink">
+                    <div class="flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        class="npc-close-pill px-2.5 py-1 rounded-xl text-[11px] font-bold cursor-pointer shrink-0"
+                        (click)="setSeasonEndView('choices')"
+                      >
+                        ◀ กลับ
+                      </button>
+                      <div
+                        class="text-xs font-extrabold tabular-nums"
+                        [class.text-emerald-700]="canSubmitMissionDelivery()"
+                        [class.text-amber-900]="!canSubmitMissionDelivery()"
+                      >
+                        วางส่ง {{ missionOfferSum() }}{{ store.seasonalMissionUnit() }} / {{ endMission.targetAssets }}{{ store.seasonalMissionUnit() }}
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      class="w-full py-2 rounded-xl text-xs font-extrabold cursor-pointer disabled:opacity-45"
+                      [ngClass]="
+                        canSubmitMissionDelivery()
+                          ? 'bg-emerald-700 text-white shadow'
+                          : canSubmitShortfall()
+                            ? 'bg-amber-700 text-white shadow'
+                            : 'bg-wood-mid/25 text-ink-muted'
+                      "
+                      [disabled]="!canSubmitMissionDelivery() && !canSubmitShortfall()"
+                      (click)="onResolveSeasonEnd(canSubmitMissionDelivery())"
+                    >
+                      @if (canSubmitMissionDelivery()) {
+                        ✅ ยืนยันส่งของให้ {{ dialog.npcName }} ({{ missionOfferSum() }}/{{ endMission.targetAssets }}{{ store.seasonalMissionUnit() }})
+                      } @else if (canSubmitShortfall()) {
+                        🤝 ยืนยันส่งของทั้งหมดเท่าที่มีให้ {{ dialog.npcName }} ({{ missionOfferSum() }}/{{ endMission.targetAssets }}{{ store.seasonalMissionUnit() }})
+                      } @else {
+                        เลือกไอเทมด้านล่างให้ครบ {{ endMission.targetAssets }}{{ store.seasonalMissionUnit() }} (เลือกแล้ว {{ missionOfferSum() }}{{ store.seasonalMissionUnit() }})
+                      }
+                    </button>
+                  </div>
+
+                  <div class="space-y-1.5">
+                    <div class="text-[11px] font-bold text-[#ffebb8]">
+                      🎒 เลือกไอเทมจากกระเป๋า (แตะที่ไอเทมหรือ + เพื่อเพิ่ม, กด - เพื่อลด)
+                    </div>
+                    <app-item-stack-grid
+                      [items]="missionDeliveryTiles()"
+                      emptyText="ยังไม่มีไอเทมที่ตรงเงื่อนไขในกระเป๋า"
+                      (adjust)="onAdjustMissionTile($event)"
+                            (infoClick)="onOpenItemInfo($event)"
+                    />
+                  </div>
+                </div>
               }
             }
 
@@ -1097,6 +1171,110 @@
             }
           }
         </app-npc-dialog-modal>
+      }
+
+      <!-- =================================================================== -->
+      <!-- ITEM DETAIL INFO POPUP (? button on item tiles)                     -->
+      <!-- =================================================================== -->
+      @if (inspectedCardInfo(); as info) {
+        <div
+          class="fixed inset-0 z-[70] bg-black/65 backdrop-blur-xs flex items-center justify-center p-4"
+          (click)="closeItemInfo()"
+        >
+          <div
+            data-item-info-modal="true"
+            class="drawer-sheet font-ui w-full max-w-[360px] rounded-3xl p-4 space-y-3 text-ink shadow-2xl"
+            (click)="$event.stopPropagation()"
+          >
+            <!-- Header: Icon + Name + Type + Close -->
+            <div class="flex items-start justify-between gap-2 border-b border-wood-rim/40 pb-2.5">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-12 h-12 rounded-2xl bg-white/90 border-2 border-wood-rim/60 flex items-center justify-center text-3xl shrink-0 shadow-xs">
+                  {{ info.card.icon }}
+                </div>
+                <div class="min-w-0">
+                  <h3 class="text-base font-extrabold text-ink leading-tight truncate m-0">
+                    {{ info.card.th }}
+                  </h3>
+                  <div class="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                    <span class="px-2 py-0.5 rounded-full bg-amber-900/10 text-amber-950 text-[10px] font-bold">
+                      {{ info.typeLabel }}
+                    </span>
+                    @if (info.ownedCount > 0) {
+                      <span class="px-2 py-0.5 rounded-full bg-wood-mid/15 text-ink-muted text-[10px] font-bold">
+                        ในกระเป๋า ×{{ info.ownedCount }}
+                      </span>
+                    }
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                class="px-2.5 py-1 rounded-xl bg-wood-mid text-white text-xs font-bold cursor-pointer shrink-0"
+                (click)="closeItemInfo()"
+              >
+                ปิด
+              </button>
+            </div>
+
+            <!-- Buy & Sell Prices -->
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <div class="rounded-xl p-2 bg-emerald-50 border border-emerald-400/70">
+                <div class="text-[10px] font-bold text-emerald-800">ราคาซื้อ</div>
+                <div class="text-sm font-extrabold text-emerald-900 tabular-nums mt-0.5">
+                  {{ info.buyPrice > 0 ? info.buyPrice + 'G' : 'ไม่มีขาย' }}
+                </div>
+              </div>
+              <div class="rounded-xl p-2 bg-amber-50 border border-amber-400/70">
+                <div class="text-[10px] font-bold text-amber-800">ราคาขาย</div>
+                <div class="text-sm font-extrabold text-amber-900 tabular-nums mt-0.5">
+                  {{ info.sellPrice > 0 ? info.sellPrice + 'G' : 'ขายไม่ได้ (0G)' }}
+                </div>
+              </div>
+            </div>
+
+            <!-- Growth / Production Duration & Recipe -->
+            @if (info.growRecipe; as rec) {
+              @let out = getCard(rec.outputCardId);
+              <div class="rounded-xl p-2.5 bg-white/85 border border-wood-rim/50 space-y-1 text-xs">
+                <div class="font-extrabold text-ink">
+                  🌱 ระยะเวลาปลูก: <span class="text-emerald-800">{{ rec.turns }} สัปดาห์</span>
+                </div>
+                <div class="text-[11px] text-ink-muted">
+                  ผลผลิตที่ได้: <strong>{{ out.icon }} {{ out.th }} ×{{ rec.qty }}</strong>
+                </div>
+                @if (info.seasonsLabel) {
+                  <div class="text-[11px] text-ink-muted">ฤดูที่เหมาะสม: {{ info.seasonsLabel }}</div>
+                }
+              </div>
+            } @else if (info.craftRecipe) {
+              @let rec = info.craftRecipe;
+              <div class="rounded-xl p-2.5 bg-white/85 border border-wood-rim/50 space-y-1 text-xs">
+                <div class="font-extrabold text-ink">
+                  ⏳ ระยะเวลา{{ info.card.subtype === 'crop' ? 'ปลูก' : 'ผลิต' }}: <span class="text-amber-800">{{ rec.turns }} สัปดาห์</span>
+                </div>
+                <div class="text-[11px] text-ink-muted">
+                  วัตถุดิบ:
+                  @for (inp of rec.inputs; track inp.cardId; let last = $last) {
+                    <span>{{ getCard(inp.cardId).icon }} {{ getCard(inp.cardId).th }} ×{{ inp.qty }}{{ last ? '' : ' + ' }}</span>
+                  }
+                </div>
+                @if (info.seasonsLabel) {
+                  <div class="text-[11px] text-ink-muted">ฤดูที่เหมาะสม: {{ info.seasonsLabel }}</div>
+                }
+              </div>
+            } @else if (info.seasonsLabel) {
+              <div class="rounded-xl p-2.5 bg-white/85 border border-wood-rim/50 text-xs text-ink-muted">
+                🗓️ ฤดูที่เหมาะสม: <strong>{{ info.seasonsLabel }}</strong>
+              </div>
+            }
+
+            <!-- Narrative Description -->
+            <div class="rounded-xl p-2.5 bg-white/75 border border-wood-rim/45 text-xs leading-relaxed text-ink">
+              {{ info.card.desc }}
+            </div>
+          </div>
+        </div>
       }
 
       <!-- Self-Contained Simulated Spotlight Tutorial Overlay (lazy-loaded, starts after Season 1 Intro) -->

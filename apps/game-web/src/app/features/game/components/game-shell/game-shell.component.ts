@@ -34,6 +34,10 @@ import { DioramaSceneComponent } from '../diorama-scene/diorama-scene.component'
 import { FarmingGridComponent } from '../farming-grid/farming-grid.component';
 import { HudOverlayComponent } from '../hud-overlay/hud-overlay.component';
 import {
+  ItemGridTile,
+  ItemStackGridComponent,
+} from '../item-stack-grid/item-stack-grid.component';
+import {
   NpcDialogBadge,
   NpcDialogConfig,
   NpcDialogModalComponent,
@@ -41,6 +45,13 @@ import {
 import { TutorialSpotlightComponent } from '../tutorial-spotlight/tutorial-spotlight.component';
 
 type ActiveDrawer = 'none' | 'bag' | 'plot' | 'quests' | 'recipes' | 'settings' | 'market' | 'npc';
+
+type NpcDialogView =
+  | { mode: 'choices' }
+  | { mode: 'seasonal-mission' }
+  | { mode: 'chain-quest'; chainId: string }
+  | { mode: 'short-quest' }
+  | { mode: 'shop' };
 
 interface StoryCompletionModal {
   title: string;
@@ -85,6 +96,7 @@ type ActiveNpcDialog =
     DioramaSceneComponent,
     FarmingGridComponent,
     BottomActionBarComponent,
+    ItemStackGridComponent,
     NpcDialogModalComponent,
     TutorialSpotlightComponent,
   ],
@@ -114,6 +126,8 @@ export class GameShellComponent implements OnInit {
   readonly activeDrawer = signal<ActiveDrawer>('none');
   readonly selectedPlot = signal<PlotSlot | null>(null);
   readonly selectedNpcId = signal<NpcId | null>(null);
+  readonly npcDialogView = signal<NpcDialogView>({ mode: 'choices' });
+  readonly seasonEndView = signal<'choices' | 'deliver'>('choices');
   readonly storyModal = signal<StoryCompletionModal | null>(null);
   readonly seasonIntroLineIdx = signal<number>(0);
 
@@ -125,6 +139,9 @@ export class GameShellComponent implements OnInit {
 
   // Value-Matching Seasonal Mission Delivery selection state
   readonly missionOfferQty = signal<Record<string, number>>({});
+
+  // Filtered Quest Turn-In (Chain Quest / Short Quest) selection state
+  readonly questOfferQty = signal<Record<string, number>>({});
 
   readonly tradeableStacks = computed(() =>
     this.store.inventoryStacks().filter((st) => st.unitSellValue > 0),
@@ -212,6 +229,193 @@ export class GameShellComponent implements OnInit {
     }
     return this.store.getNpcActiveQuests(id);
   });
+
+  readonly activeNpcSeasonalMission = computed(() => {
+    const id = this.selectedNpcId();
+    const sm = this.store.seasonalMission();
+    if (!id || !sm || sm.npcId !== id || sm.status !== 'active') return null;
+    return sm;
+  });
+
+  readonly selectedChainQuest = computed(() => {
+    const view = this.npcDialogView();
+    if (view.mode !== 'chain-quest') return null;
+    return this.activeNpcQuests().chainSteps.find((q) => q.chain.id === view.chainId) ?? null;
+  });
+
+  readonly activeQuestReqs = computed(() => {
+    const view = this.npcDialogView();
+    if (view.mode === 'chain-quest') {
+      const q = this.selectedChainQuest();
+      return q && q.unlockedByHearts ? q.step.reqs : [];
+    }
+    if (view.mode === 'short-quest') {
+      return this.activeNpcQuests().shortQuest?.reqs ?? [];
+    }
+    return [];
+  });
+
+  readonly eligibleQuestStacks = computed(() => {
+    const reqs = this.activeQuestReqs();
+    if (!reqs.length) return [];
+    const allowed = new Set(reqs.map((r) => r.cardId));
+    return this.store.inventoryStacks().filter((st) => allowed.has(st.cardId));
+  });
+
+  readonly questDeliveryTiles = computed<ItemGridTile[]>(() => {
+    const reqs = this.activeQuestReqs();
+    if (!reqs.length) return [];
+    const reqMap = new Map(reqs.map((r) => [r.cardId, r.qty]));
+    const qtyMap = this.questOfferQty();
+    const cards = this.store.content.cards();
+    return this.eligibleQuestStacks().map((st) => {
+      const card = cards[st.cardId];
+      const reqQty = reqMap.get(st.cardId) ?? st.count;
+      const selected = Math.min(st.count, qtyMap[st.key] ?? 0);
+      const totalSelectedForCard = this.getQuestSelectedForCard(st.cardId);
+      const remainingNeed = Math.max(0, reqQty - (totalSelectedForCard - selected));
+      const maxQty = Math.min(st.count, remainingNeed);
+      return {
+        key: st.key,
+        cardId: st.cardId,
+        icon: card?.icon ?? '📦',
+        name: card?.th ?? st.cardId,
+        maxQty,
+        selectedQty: Math.min(maxQty, selected),
+        ownedCount: st.count,
+        priceText: st.unitSellValue > 0 ? `${st.unitSellValue}G` : `เป้า ${reqQty}`,
+        priceKind: st.unitSellValue > 0 ? 'sell' : 'quest',
+        tone: 'amber',
+      };
+    });
+  });
+
+  readonly canSubmitQuestDelivery = computed(() => {
+    const reqs = this.activeQuestReqs();
+    if (!reqs.length) return false;
+    return reqs.every((r) => this.getQuestSelectedForCard(r.cardId) >= r.qty);
+  });
+
+  readonly missionDeliveryTiles = computed<ItemGridTile[]>(() => {
+    const m = this.store.seasonalMission();
+    const qtyMap = this.missionOfferQty();
+    const isItemCount = m?.objectiveType === 'deliver_items';
+    const cards = this.store.content.cards();
+    return this.store.eligibleMissionStacks().map((st) => {
+      const card = cards[st.cardId];
+      return {
+        key: st.key,
+        cardId: st.cardId,
+        icon: card?.icon ?? '📦',
+        name: card?.th ?? st.cardId,
+        maxQty: st.count,
+        selectedQty: Math.min(st.count, qtyMap[st.key] ?? 0),
+        ownedCount: st.count,
+        priceText: isItemCount ? '1 ชิ้น' : `${st.unitSellValue}G`,
+        priceKind: isItemCount ? 'quest' : 'sell',
+        tone: 'amber',
+      };
+    });
+  });
+
+  readonly tradeOfferTiles = computed<ItemGridTile[]>(() => {
+    const qtyMap = this.tradeOfferQty();
+    const cards = this.store.content.cards();
+    return this.tradeableStacks().map((st) => {
+      const card = cards[st.cardId];
+      return {
+        key: st.key,
+        cardId: st.cardId,
+        icon: card?.icon ?? '📦',
+        name: card?.th ?? st.cardId,
+        maxQty: st.count,
+        selectedQty: Math.min(st.count, qtyMap[st.key] ?? 0),
+        ownedCount: st.count,
+        priceText: `${st.unitSellValue}G`,
+        priceKind: 'sell',
+        tone: 'amber',
+      };
+    });
+  });
+
+  readonly tradeCartTiles = computed<ItemGridTile[]>(() => {
+    const qtyMap = this.tradeCartQty();
+    const cards = this.store.content.cards();
+    return this.store.marketStock().map((item) => {
+      const card = cards[item.cardId];
+      const maxQty = card?.type === 'tool' ? 1 : 99;
+      return {
+        key: item.cardId,
+        cardId: item.cardId,
+        icon: card?.icon ?? '📦',
+        name: card?.th ?? item.cardId,
+        maxQty,
+        selectedQty: Math.min(maxQty, qtyMap[item.cardId] ?? 0),
+        ownedCount: card?.type === 'tool' ? 1 : null,
+        priceText: `${this.store.getBuyValue(item.cardId)}G`,
+        priceKind: 'buy',
+        tone: 'emerald',
+      };
+    });
+  });
+
+  readonly inspectedCardId = signal<string | null>(null);
+
+  readonly inspectedCardInfo = computed(() => {
+    const id = this.inspectedCardId();
+    if (!id) return null;
+    const cards = this.store.content.cards();
+    const card = cards[id];
+    if (!card) return null;
+
+    const recipes = this.store.content.recipes();
+    const growRecipe =
+      card.subtype === 'seed'
+        ? recipes.find((r) => r.inputs.some((inp) => inp.cardId === card.id)) ?? null
+        : null;
+    const craftRecipe = recipes.find((r) => r.outputCardId === card.id) ?? null;
+
+    const seasonNames: Record<string, string> = {
+      spring: '🌸 ใบไม้ผลิ',
+      summer: '☀️ ฤดูร้อน',
+      autumn: '🍁 ใบไม้ร่วง',
+      winter: '❄️ ฤดูหนาว',
+    };
+    const seasonList = card.seasons ?? craftRecipe?.favSeasons ?? growRecipe?.favSeasons ?? [];
+    const seasonsLabel = seasonList.map((s) => seasonNames[s] ?? s).join(' · ');
+
+    const typeLabel =
+      card.type === 'currency'
+        ? 'สกุลเงิน'
+        : card.type === 'station'
+          ? 'พื้นที่ / เครื่องจักร'
+          : card.type === 'tool'
+            ? 'ทักษะ / อุปกรณ์'
+            : card.subtype === 'seed'
+              ? 'เมล็ดพันธุ์'
+              : card.subtype === 'processed'
+                ? 'สินค้าแปรรูป'
+                : 'ผลผลิต';
+
+    return {
+      card,
+      typeLabel,
+      buyPrice: card.buyValue > 0 ? this.store.getBuyValue(card.id) : 0,
+      sellPrice: card.sellValue,
+      ownedCount: this.store.countInInventory(card.id),
+      growRecipe,
+      craftRecipe,
+      seasonsLabel,
+    };
+  });
+
+  onOpenItemInfo(cardId: string): void {
+    this.inspectedCardId.set(cardId);
+  }
+
+  closeItemInfo(): void {
+    this.inspectedCardId.set(null);
+  }
 
   readonly presentVillageNpcs = computed<Array<Exclude<NpcId, 'grandpa'>>>(() => [
     'somsri',
@@ -314,18 +518,26 @@ export class GameShellComponent implements OnInit {
     if (this.activeDrawer() === 'npc' && npcId) {
       const npc = this.getNpc(npcId);
       const hearts = npcId !== 'grandpa' ? this.getNpcHearts(npcId) : null;
+      const view = this.npcDialogView();
       return {
         kind: 'npc',
         npcId,
         npcName: npc.name,
         config: this.buildNpcDialogConfig(npcId, {
-          scene: this.store.activeScene() === 'farm' ? 'farm' : undefined,
-          dialogue: this.getNpcDialogue(npcId),
-          title: npc.name,
+          scene:
+            view.mode === 'shop'
+              ? 'shop'
+              : this.store.activeScene() === 'farm'
+                ? 'farm'
+                : undefined,
+          dialogue: this.getActiveNpcDialogue(npcId),
+          title: view.mode === 'shop' ? 'ร้านแลกเปลี่ยนป้าสมศรี' : npc.name,
           subtitle:
-            npcId === 'grandpa'
-              ? `คำแนะนำประจำสัปดาห์ที่ ${this.store.week()}`
-              : npc.role,
+            view.mode === 'shop'
+              ? 'เลือกของจากกระเป๋าวางแลก แล้วเลือกสินค้าที่ต้องการ'
+              : npcId === 'grandpa'
+                ? `คำแนะนำประจำสัปดาห์ที่ ${this.store.week()}`
+                : npc.role,
           hearts,
           showClose: true,
           zIndex: 50,
@@ -336,6 +548,100 @@ export class GameShellComponent implements OnInit {
 
     return null;
   });
+
+  private getActiveNpcDialogue(npcId: NpcId): string {
+    const view = this.npcDialogView();
+    if (view.mode === 'shop') {
+      return '“เชิญเลือกของในกระเป๋ามาวางแลก แล้วเลือกสินค้าในร้านป้าได้เลยจ้ะ! แตะที่ไอเทมหรือปุ่ม +/- เพื่อปรับจำนวนนะ”';
+    }
+    if (view.mode === 'seasonal-mission') {
+      const sm = this.activeNpcSeasonalMission();
+      if (sm) {
+        return `“${sm.desc}”`;
+      }
+    }
+    if (view.mode === 'chain-quest') {
+      const q = this.selectedChainQuest();
+      if (q) {
+        if (!q.unlockedByHearts) {
+          return `“เรื่องนี้ไว้เราสนิทกันมากกว่านี้ก่อนนะ ค่อยมาคุยกันใหม่!”`;
+        }
+        const reqText = this.formatQuestReqsText(q.step.reqs);
+        return `“${q.step.desc} ถ้าหามาได้ช่วยวาง ${reqText} ให้หน่อยนะ!”`;
+      }
+    }
+    if (view.mode === 'short-quest') {
+      const sq = this.activeNpcQuests().shortQuest;
+      if (sq) {
+        const reqText = this.formatQuestReqsText(sq.reqs);
+        return `“ช่วงนี้กำลังอยากได้ ${reqText} อยู่พอดีเลย ถ้ามีในกระเป๋าช่วยวางส่งให้หน่อยนะ!”`;
+      }
+    }
+    return this.getNpcDialogue(npcId);
+  }
+
+  private formatQuestReqsText(reqs: Array<{ cardId: string; qty: number }>): string {
+    const cards = this.store.content.cards();
+    return reqs
+      .map((r) => {
+        const c = cards[r.cardId];
+        return `${c?.icon ?? ''} ${c?.th ?? r.cardId} ×${r.qty}`.trim();
+      })
+      .join(' และ ');
+  }
+
+  getQuestSelectedForCard(cardId: string): number {
+    const qtyMap = this.questOfferQty();
+    return this.eligibleQuestStacks()
+      .filter((st) => st.cardId === cardId)
+      .reduce((sum, st) => sum + Math.min(st.count, qtyMap[st.key] ?? 0), 0);
+  }
+
+  setNpcDialogView(view: NpcDialogView): void {
+    if (view.mode === 'shop') {
+      this.clearTradeSelection();
+    } else if (view.mode === 'seasonal-mission') {
+      this.missionOfferQty.set({});
+    } else if (view.mode === 'chain-quest' || view.mode === 'short-quest') {
+      this.questOfferQty.set({});
+    }
+    this.npcDialogView.set(view);
+  }
+
+  setSeasonEndView(view: 'choices' | 'deliver'): void {
+    if (view === 'deliver') {
+      this.missionOfferQty.set({});
+    }
+    this.seasonEndView.set(view);
+  }
+
+  onAdjustMissionTile(event: { key: string; delta: number }): void {
+    const stack = this.store.eligibleMissionStacks().find((st) => st.key === event.key);
+    if (!stack) return;
+    this.adjustMissionOfferQty(stack, event.delta);
+  }
+
+  onAdjustQuestTile(event: { key: string; delta: number }): void {
+    const stack = this.eligibleQuestStacks().find((st) => st.key === event.key);
+    if (!stack) return;
+    const req = this.activeQuestReqs().find((r) => r.cardId === stack.cardId);
+    if (!req) return;
+    const current = this.questOfferQty()[stack.key] ?? 0;
+    const otherSelected = this.getQuestSelectedForCard(stack.cardId) - current;
+    const maxAllowed = Math.min(stack.count, Math.max(0, req.qty - otherSelected));
+    const next = Math.max(0, Math.min(maxAllowed, current + event.delta));
+    this.questOfferQty.update((prev) => ({ ...prev, [stack.key]: next }));
+  }
+
+  onAdjustTradeOfferTile(event: { key: string; delta: number }): void {
+    const stack = this.tradeableStacks().find((st) => st.key === event.key);
+    if (!stack) return;
+    this.adjustOfferQty(stack, event.delta);
+  }
+
+  onAdjustTradeCartTile(event: { key: string; delta: number }): void {
+    this.adjustCartQty(event.key, event.delta);
+  }
 
   private buildNpcDialogConfig(
     npcId: NpcId,
@@ -422,7 +728,9 @@ export class GameShellComponent implements OnInit {
   }
 
   private closeTopmostPopup(): void {
-    if (this.storyModal()) {
+    if (this.inspectedCardId()) {
+      this.closeItemInfo();
+    } else if (this.storyModal()) {
       this.closeStoryModal();
     } else if (this.activeDrawer() !== 'none') {
       this.closeDrawer();
@@ -854,6 +1162,7 @@ export class GameShellComponent implements OnInit {
 
   async onEndWeek(): Promise<void> {
     this.closeDrawer();
+    this.seasonEndView.set('choices');
     await this.store.endWeek();
     this.syncRouteToActiveScene();
   }
@@ -891,6 +1200,11 @@ export class GameShellComponent implements OnInit {
     this.settingsNotice.set(null);
     if (drawer === 'market') {
       this.clearTradeSelection();
+      this.missionOfferQty.set({});
+      this.selectedNpcId.set('somsri');
+      this.npcDialogView.set({ mode: 'shop' });
+      this.activeDrawer.set('npc');
+      return;
     }
     if (drawer === 'quests') {
       this.missionOfferQty.set({});
@@ -900,7 +1214,10 @@ export class GameShellComponent implements OnInit {
 
   onNpcSelect(npcId: NpcId): void {
     this.missionOfferQty.set({});
+    this.questOfferQty.set({});
+    this.clearTradeSelection();
     this.selectedNpcId.set(npcId);
+    this.npcDialogView.set({ mode: 'choices' });
     this.activeDrawer.set('npc');
   }
 
@@ -926,8 +1243,10 @@ export class GameShellComponent implements OnInit {
     this.activeDrawer.set('none');
     this.selectedPlot.set(null);
     this.selectedNpcId.set(null);
+    this.npcDialogView.set({ mode: 'choices' });
     this.clearTradeSelection();
     this.missionOfferQty.set({});
+    this.questOfferQty.set({});
   }
 
   getCard(cardId: string) {
