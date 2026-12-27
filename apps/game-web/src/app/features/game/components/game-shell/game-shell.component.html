@@ -834,9 +834,9 @@
                           ◀ กลับ
                         </button>
                         <div class="text-xs font-extrabold tabular-nums">
-                          <span>วางแลก: <strong class="text-amber-800">{{ offerSum() }}G</strong></span>
+                          <span>ซื้อ: <strong class="text-emerald-700">{{ cartSum() }}G</strong></span>
                           <span class="mx-1.5 opacity-45">|</span>
-                          <span>ตะกร้า: <strong class="text-emerald-700">{{ cartSum() }}G</strong></span>
+                          <span>วางแลก: <strong class="text-amber-800">{{ offerSum() }}G</strong></span>
                         </div>
                       </div>
 
@@ -858,28 +858,28 @@
                       </button>
                     </div>
 
-                    <!-- Bag Offer Item Icon Grid -->
+                    <!-- 1. Shop Stock Item Icon Grid (Buy) -->
                     <div class="space-y-1.5">
                       <div class="text-[11px] font-bold text-[#ffebb8]">
-                        1. ของในกระเป๋าที่จะวางแลก (แตะหรือกด +/-)
-                      </div>
-                      <app-item-stack-grid
-                        [items]="tradeOfferTiles()"
-                        emptyText="ยังไม่มีสินค้าที่ขายได้ในกระเป๋า"
-                        (adjust)="onAdjustTradeOfferTile($event)"
-                        (infoClick)="onOpenItemInfo($event)"
-                      />
-                    </div>
-
-                    <!-- Shop Stock Item Icon Grid -->
-                    <div class="space-y-1.5">
-                      <div class="text-[11px] font-bold text-[#ffebb8]">
-                        2. สินค้าในร้านป้าสมศรี (แตะหรือกด +/- เพื่อใส่ตะกร้า)
+                        1. สินค้าในร้านป้าสมศรี (แตะหรือกด +/- เพื่อเลือกซื้อ)
                       </div>
                       <app-item-stack-grid
                         [items]="tradeCartTiles()"
                         emptyText="ไม่มีสินค้าในร้านขณะนี้"
                         (adjust)="onAdjustTradeCartTile($event)"
+                        (infoClick)="onOpenItemInfo($event)"
+                      />
+                    </div>
+
+                    <!-- 2. Bag Offer Item Icon Grid (Sell / Barter) -->
+                    <div class="space-y-1.5">
+                      <div class="text-[11px] font-bold text-[#ffebb8]">
+                        2. ของในกระเป๋าที่จะวางแลก (แตะหรือกด +/-)
+                      </div>
+                      <app-item-stack-grid
+                        [items]="tradeOfferTiles()"
+                        emptyText="ยังไม่มีสินค้าที่ขายได้ในกระเป๋า"
+                        (adjust)="onAdjustTradeOfferTile($event)"
                         (infoClick)="onOpenItemInfo($event)"
                       />
                     </div>
