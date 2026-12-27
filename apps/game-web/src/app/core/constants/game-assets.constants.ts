@@ -67,14 +67,62 @@ export const GAME_ASSETS = {
       mint: '/assets/banner-npc-mint.webp',
     } as Record<NpcId, string>,
 
+    /** Miniature model item icons (seeds, crops, processed goods, tools, stations) */
+    items: {
+      gold_coin: '/assets/sprites/items/gold_coin.webp',
+      turnip_seed: '/assets/sprites/items/turnip_seed.webp',
+      wheat_seed: '/assets/sprites/items/wheat_seed.webp',
+      strawberry_seed: '/assets/sprites/items/strawberry_seed.webp',
+      cotton_seed: '/assets/sprites/items/cotton_seed.webp',
+      pumpkin_seed: '/assets/sprites/items/pumpkin_seed.webp',
+      frostberry_seed: '/assets/sprites/items/frostberry_seed.webp',
+      wild_herb: '/assets/sprites/items/wild_herb.webp',
+      turnip: '/assets/sprites/items/turnip.webp',
+      wheat: '/assets/sprites/items/wheat.webp',
+      strawberry: '/assets/sprites/items/strawberry.webp',
+      cotton: '/assets/sprites/items/cotton.webp',
+      pumpkin: '/assets/sprites/items/pumpkin.webp',
+      frostberry: '/assets/sprites/items/frostberry.webp',
+      flour: '/assets/sprites/items/flour.webp',
+      berry_jam: '/assets/sprites/items/berry_jam.webp',
+      pumpkin_soup: '/assets/sprites/items/pumpkin_soup.webp',
+      cloth: '/assets/sprites/items/cloth.webp',
+      frost_jam: '/assets/sprites/items/frost_jam.webp',
+      winter_scarf: '/assets/sprites/items/winter_scarf.webp',
+      farm_plot: '/assets/station-plot.webp',
+      mill: '/assets/station-mill.webp',
+      loom: '/assets/station-loom.webp',
+      greenhouse: '/assets/station-greenhouse.webp',
+      juice_extractor: '/assets/sprites/items/juice_extractor.webp',
+      baking_station: '/assets/sprites/items/baking_station.webp',
+      spa_kit: '/assets/sprites/items/spa_kit.webp',
+      hoe: '/assets/sprites/items/hoe.webp',
+      milling: '/assets/sprites/items/milling.webp',
+      weaving: '/assets/sprites/items/weaving.webp',
+      soil_lore: '/assets/sprites/items/soil_lore.webp',
+      frost_craft: '/assets/sprites/items/frost_craft.webp',
+    } as Record<string, string>,
+
+    /** Realistic miniature plant sprites overlaid on farm plots */
+    plotPlants: {
+      sprout: '/assets/sprites/plots/sprout.webp',
+      turnip: '/assets/sprites/plots/turnip.webp',
+      wheat: '/assets/sprites/plots/wheat.webp',
+      strawberry: '/assets/sprites/plots/strawberry.webp',
+      cotton: '/assets/sprites/plots/cotton.webp',
+      pumpkin: '/assets/sprites/plots/pumpkin.webp',
+      frostberry: '/assets/sprites/plots/frostberry.webp',
+      wild_herb: '/assets/sprites/plots/wild_herb.webp',
+    } as Record<string, string>,
+
     crops: {
-      turnip: '/assets/sprites/crops/turnip.png',
-      wheat: '/assets/sprites/crops/wheat.png',
-      strawberry: '/assets/sprites/crops/strawberry.png',
-      cotton: '/assets/sprites/crops/cotton.png',
-      pumpkin: '/assets/sprites/crops/pumpkin.png',
-      frostberry: '/assets/sprites/crops/frostberry.png',
-      wild_herb: '/assets/sprites/crops/wild-herb.png',
+      turnip: '/assets/sprites/items/turnip.webp',
+      wheat: '/assets/sprites/items/wheat.webp',
+      strawberry: '/assets/sprites/items/strawberry.webp',
+      cotton: '/assets/sprites/items/cotton.webp',
+      pumpkin: '/assets/sprites/items/pumpkin.webp',
+      frostberry: '/assets/sprites/items/frostberry.webp',
+      wild_herb: '/assets/sprites/items/wild_herb.webp',
     } as Record<string, string>,
 
     /** Ground-placed plots & modular crafting stations */
@@ -83,11 +131,10 @@ export const GAME_ASSETS = {
       greenhouse: '/assets/station-greenhouse.webp',
       mill: '/assets/station-mill.webp',
       loom: '/assets/station-loom.webp',
-      // Modular tool slots prepared for future/extended assets (fallback to station-mill/loom)
       flour_mill: '/assets/station-mill.webp',
-      juice_extractor: '/assets/sprites/tools/juice-extractor.png',
-      baking_station: '/assets/sprites/tools/baking-station.png',
-      spa_kit: '/assets/sprites/tools/spa-kit.png',
+      juice_extractor: '/assets/sprites/items/juice_extractor.webp',
+      baking_station: '/assets/sprites/items/baking_station.webp',
+      spa_kit: '/assets/sprites/items/spa_kit.webp',
     } as Record<string, string>,
   },
 
@@ -128,4 +175,15 @@ export function getNpcBustSprite(npcId: NpcId): string {
 
 export function getStationSprite(stationId: string): string {
   return GAME_ASSETS.SPRITES.stations[stationId] ?? GAME_ASSETS.SPRITES.stations['farm_plot'];
+}
+
+export function getItemSprite(cardId: string): string | null {
+  return GAME_ASSETS.SPRITES.items[cardId] ?? null;
+}
+
+export function getPlotPlantSprite(cropCardId: string, remainingWeeks: number): string {
+  if (remainingWeeks >= 2) {
+    return GAME_ASSETS.SPRITES.plotPlants['sprout'];
+  }
+  return GAME_ASSETS.SPRITES.plotPlants[cropCardId] ?? GAME_ASSETS.SPRITES.plotPlants['sprout'];
 }

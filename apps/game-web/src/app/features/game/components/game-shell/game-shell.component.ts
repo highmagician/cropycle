@@ -14,6 +14,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import {
   GAME_ASSETS,
   getDialogSceneBackground,
+  getItemSprite,
   getNpcBustSprite,
   getNpcDefaultDialogScene,
 } from '../../../../core/constants/game-assets.constants';
@@ -359,6 +360,87 @@ export class GameShellComponent implements OnInit {
     });
   });
 
+  readonly plotSeedTiles = computed<ItemGridTile[]>(() => {
+    const cards = this.store.content.cards();
+    const recipes = this.store.content.recipes();
+    return this.store.availableSeeds().map((seed) => {
+      const card = cards[seed.cardId];
+      const growRecipe = recipes.find((r) => r.inputs.some((inp) => inp.cardId === seed.cardId));
+      const turns = growRecipe?.turns;
+      return {
+        key: seed.cardId,
+        cardId: seed.cardId,
+        icon: card?.icon ?? '🌱',
+        name: card?.th ?? seed.cardId,
+        maxQty: seed.count,
+        selectedQty: 0,
+        ownedCount: seed.count,
+        priceText: turns ? `⏳ ${turns}w` : `×${seed.count}`,
+        priceKind: 'buy',
+        tone: 'emerald',
+        actionLabel: 'ลงปลูก',
+        confirmLabel: '✓ ยืนยัน',
+        dataModalRecipe: growRecipe?.id ?? this.getSeedRecipeId(seed.cardId) ?? undefined,
+      };
+    });
+  });
+
+  readonly plotCraftTiles = computed<ItemGridTile[]>(() => {
+    const plot = this.selectedPlot();
+    if (!plot || plot.kind === 'crop') return [];
+    const cards = this.store.content.cards();
+    return this.store.getRecipesForStation(plot.stationId).map((recipe) => {
+      const outCard = cards[recipe.outputCardId];
+      return {
+        key: recipe.id,
+        cardId: recipe.outputCardId,
+        icon: outCard?.icon ?? '⚙️',
+        name: outCard?.th ?? recipe.outputCardId,
+        maxQty: 1,
+        selectedQty: 0,
+        priceText: `⏳ ${recipe.turns}w`,
+        priceKind: 'sell',
+        tone: 'amber',
+        actionLabel: 'ผลิต',
+        confirmLabel: '✓ ยืนยัน',
+        dataModalRecipe: recipe.id,
+      };
+    });
+  });
+
+  readonly bagTiles = computed<ItemGridTile[]>(() => {
+    const cards = this.store.content.cards();
+    return this.store.inventoryStacks().map((st) => {
+      const card = cards[st.cardId];
+      return {
+        key: st.key,
+        cardId: st.cardId,
+        icon: card?.icon ?? '📦',
+        name: card?.th ?? st.cardId,
+        maxQty: st.count,
+        selectedQty: 0,
+        ownedCount: st.count,
+        priceText: '',
+        priceKind: 'quest',
+        tone: 'amber',
+      };
+    });
+  });
+
+  readonly missionInfoOpen = signal<boolean>(false);
+
+  openMissionInfo(): void {
+    this.missionInfoOpen.set(true);
+  }
+
+  closeMissionInfo(): void {
+    this.missionInfoOpen.set(false);
+  }
+
+  getItemSpriteUrl(cardId: string): string | null {
+    return getItemSprite(cardId);
+  }
+
   readonly inspectedCardId = signal<string | null>(null);
 
   readonly inspectedCardInfo = computed(() => {
@@ -475,6 +557,7 @@ export class GameShellComponent implements OnInit {
               tone: 'amber',
             },
           ],
+          backLabel: this.seasonEndView() === 'deliver' ? 'กลับ' : undefined,
           zIndex: 55,
           backdropDismiss: false,
         }),
@@ -540,6 +623,7 @@ export class GameShellComponent implements OnInit {
                 : npc.role,
           hearts,
           showClose: true,
+          backLabel: view.mode !== 'choices' ? 'กลับ' : undefined,
           zIndex: 50,
           backdropDismiss: true,
         }),
@@ -684,6 +768,16 @@ export class GameShellComponent implements OnInit {
     }
   }
 
+  onNpcDialogBack(): void {
+    const dialog = this.activeNpcDialog();
+    if (!dialog) return;
+    if (dialog.kind === 'npc' && this.npcDialogView().mode !== 'choices') {
+      this.setNpcDialogView({ mode: 'choices' });
+    } else if (dialog.kind === 'season-end' && this.seasonEndView() === 'deliver') {
+      this.setSeasonEndView('choices');
+    }
+  }
+
   private allowExitNavigation = false;
   private hasVillageHistoryEntry = false;
 
@@ -730,6 +824,8 @@ export class GameShellComponent implements OnInit {
   private closeTopmostPopup(): void {
     if (this.inspectedCardId()) {
       this.closeItemInfo();
+    } else if (this.missionInfoOpen()) {
+      this.closeMissionInfo();
     } else if (this.storyModal()) {
       this.closeStoryModal();
     } else if (this.activeDrawer() !== 'none') {

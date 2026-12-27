@@ -12,14 +12,18 @@ export interface NpcDialogConfig {
   backgroundSrc: string;
   /** Transparent NPC bust sprite composited over backgroundSrc (omit for scene-only narration) */
   characterSrc?: string | null;
-  portraitSrc: string;
+  /** Optional portrait URL (retained for backwards compatibility; no longer rendered as a small frame) */
+  portraitSrc?: string;
   dialogue: string;
   title: string;
   eyebrow?: string;
   subtitle?: string;
   hearts?: number | null;
   badges?: NpcDialogBadge[];
+  /** Show a top-left Close button on the banner */
   showClose?: boolean;
+  /** Optional top-left Back button label (takes precedence over Close when set, e.g. 'กลับ') */
+  backLabel?: string;
   accentBorder?: 'default' | 'gold';
   zIndex?: number;
   backdropDismiss?: boolean;
@@ -37,6 +41,7 @@ export class NpcDialogModalComponent {
   readonly config = input.required<NpcDialogConfig>();
 
   readonly closeClick = output<void>();
+  readonly backClick = output<void>();
   readonly backdropClick = output<void>();
 
   get filledHearts(): string {
@@ -55,7 +60,11 @@ export class NpcDialogModalComponent {
     }
   }
 
-  onCloseClick(): void {
-    this.closeClick.emit();
+  onTopLeftAction(): void {
+    if (this.config().backLabel) {
+      this.backClick.emit();
+    } else {
+      this.closeClick.emit();
+    }
   }
 }

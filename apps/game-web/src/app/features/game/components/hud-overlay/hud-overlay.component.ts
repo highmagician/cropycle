@@ -1,5 +1,6 @@
 import { NgClass } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { GAME_ASSETS } from '../../../../core/constants/game-assets.constants';
 import {
   ActiveSeasonalMissionState,
   AssetBreakdown,
@@ -17,6 +18,8 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HudOverlayComponent {
+  readonly playerAvatarSrc = GAME_ASSETS.SPRITES.characters.player;
+
   readonly year = input.required<number>();
   readonly week = input.required<number>();
   readonly season = input.required<SeasonDefinition>();

@@ -4,6 +4,25 @@
   gap: 0.5rem;
 }
 
+/* Single horizontal scrollable row for Barter Shop (both portrait and landscape) */
+.item-stack-grid--shop {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  gap: 0.5rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 0.25rem;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity;
+
+  .item-tile {
+    flex: 0 0 104px;
+    width: 104px;
+    scroll-snap-align: start;
+  }
+}
+
 .item-tile {
   background: linear-gradient(180deg, #fffdf8 0%, #f5ead4 100%);
   border: 2px solid rgba(181, 130, 80, 0.65);
@@ -57,6 +76,16 @@
   background: rgba(120, 68, 30, 0.14);
   border: 1.5px solid rgba(146, 64, 14, 0.35);
   color: #6b3410;
+}
+
+.tile-price--confirm {
+  background: linear-gradient(180deg, #ea580c 0%, #c2410c 100%);
+  border: 1.5px solid #9a3412;
+  color: #ffffff;
+}
+
+.tile-action--confirm {
+  background: linear-gradient(180deg, #ea580c 0%, #c2410c 100%);
 }
 
 .tile-step-minus {

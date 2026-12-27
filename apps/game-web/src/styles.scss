@@ -39,3 +39,17 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* Barter Shop layout: stacked top-bottom horizontal scroll rows across all viewports */
+.shop-columns {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.shop-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}

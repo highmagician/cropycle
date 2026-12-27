@@ -29,7 +29,7 @@
               [activeScene]="store.activeScene()"
               (settingsClick)="onOpenDrawer('settings')"
               (journalClick)="onOpenDrawer('recipes')"
-              (missionClick)="onOpenDrawer('quests')"
+              (missionClick)="openMissionInfo()"
               (sceneToggle)="onSwitchScene($event)"
             />
           </div>
@@ -157,86 +157,61 @@
           (click)="closeDrawer()"
         >
           <div
-            class="drawer-sheet font-ui w-full max-w-[460px] max-h-[82dvh] rounded-3xl p-4 overflow-y-auto space-y-3"
+            class="drawer-sheet font-ui w-full max-w-[460px] max-h-[82dvh] rounded-3xl flex flex-col overflow-hidden"
             (click)="$event.stopPropagation()"
           >
-            <div class="flex items-center justify-between border-b border-wood-rim/40 pb-2">
-              <h2 class="text-sm font-extrabold text-ink m-0">
+            <div class="shrink-0 flex items-center gap-2.5 border-b border-wood-rim/40 px-4 pt-3.5 pb-2.5">
+              <button
+                type="button"
+                class="px-2.5 py-1 rounded-lg bg-wood-mid text-white text-xs font-bold cursor-pointer shrink-0"
+                (click)="closeDrawer()"
+              >
+                ✕ ปิด
+              </button>
+              <h2 class="text-sm font-extrabold text-ink m-0 truncate">
                 @switch (activeDrawer()) {
                   @case ('plot') { 🌱 เลือกเมล็ดหรือสูตรผลิต }
                   @case ('bag') { 🎒 กระเป๋าการ์ด ({{ store.bagCount() }}) }
                   @case ('market') { 🏪 ร้านแลกเปลี่ยนหมู่บ้าน (Barter Shop) }
                   @case ('quests') { 📜 สมุดภารกิจหมู่บ้าน (Quest Journal) }
                   @case ('recipes') { 📖 สมุดสูตรปลูกและแปรรูป }
-                  @case ('settings') { ⚙️ ตั้งค่า &amp; Cloud Sync }
+                  @case ('settings') { ☰ เมนูหลัก }
                 }
               </h2>
-              <button
-                type="button"
-                class="px-2.5 py-1 rounded-lg bg-wood-mid text-white text-xs font-bold cursor-pointer"
-                (click)="closeDrawer()"
-              >
-                ปิด
-              </button>
             </div>
 
+            <div class="flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-3">
             <!-- PLOT / STATION PICKER -->
             @if (activeDrawer() === 'plot' && selectedPlot(); as plot) {
               @if (plot.kind === 'crop') {
-                <div class="space-y-2">
-                  @for (seed of store.availableSeeds(); track seed.key) {
-                    <button
-                      type="button"
-                      [attr.data-modal-recipe]="getSeedRecipeId(seed.cardId)"
-                      class="w-full rounded-xl p-2.5 bg-white/85 border border-wood-rim/60 flex items-center justify-between text-left cursor-pointer hover:bg-amber-50"
-                      (click)="onPlantSeed(seed.cardId)"
-                    >
-                      <span class="text-xs font-bold text-ink">
-                        {{ getCard(seed.cardId).icon }} {{ getCard(seed.cardId).th }} (×{{ seed.count }})
-                      </span>
-                      <span class="text-xs font-bold text-emerald-700">ลงปลูก ▶</span>
-                    </button>
-                  } @empty {
-                    <p class="text-xs text-ink-muted m-0">
-                      ยังไม่มีเมล็ดพันธุ์ในกระเป๋า ลองไปแลกเมล็ดที่ร้านป้าสมศรีในหมู่บ้าน!
-                    </p>
-                  }
-                </div>
+                <app-item-stack-grid
+                  mode="action"
+                  [confirmTwoStep]="true"
+                  [items]="plotSeedTiles()"
+                  emptyText="ยังไม่มีเมล็ดพันธุ์ในกระเป๋า ลองไปแลกเมล็ดที่ร้านป้าสมศรีในหมู่บ้าน!"
+                  (tileSelect)="onPlantSeed($event.cardId)"
+                  (infoClick)="onOpenItemInfo($event)"
+                />
               } @else {
-                <div class="space-y-2">
-                  @for (recipe of store.getRecipesForStation(plot.stationId); track recipe.id) {
-                    <button
-                      type="button"
-                      [attr.data-modal-recipe]="recipe.id"
-                      class="w-full rounded-xl p-2.5 bg-white/85 border border-wood-rim/60 flex items-center justify-between text-left cursor-pointer hover:bg-amber-50"
-                      (click)="onCraftRecipe(recipe.id)"
-                    >
-                      <span class="text-xs font-bold text-ink">
-                        {{ getCard(recipe.outputCardId).icon }} {{ getCard(recipe.outputCardId).th }} (⏳ {{ recipe.turns }}w)
-                      </span>
-                      <span class="text-xs font-bold text-amber-700">ผลิต ▶</span>
-                    </button>
-                  }
-                </div>
+                <app-item-stack-grid
+                  mode="action"
+                  [confirmTwoStep]="true"
+                  [items]="plotCraftTiles()"
+                  emptyText="ยังไม่มีสูตรผลิตที่ปลดล็อกสำหรับสถานีนี้"
+                  (tileSelect)="onCraftRecipe($event.key)"
+                  (infoClick)="onOpenItemInfo($event)"
+                />
               }
             }
 
             <!-- BAG -->
             @if (activeDrawer() === 'bag') {
-              <div class="grid grid-cols-2 gap-2">
-                @for (stack of store.inventoryStacks(); track stack.key) {
-                  <div class="rounded-xl p-2.5 bg-white/85 border border-wood-rim/60 text-xs">
-                    <div class="font-bold text-ink">
-                      {{ getCard(stack.cardId).icon }} {{ getCard(stack.cardId).th }} ×{{ stack.count }}
-                    </div>
-                    <div class="text-[11px] text-ink-muted">
-                      Tier {{ stack.tier }} · ขายได้ {{ stack.unitSellValue }}G
-                    </div>
-                  </div>
-                } @empty {
-                  <p class="col-span-2 text-xs text-ink-muted m-0">กระเป๋ายังว่างอยู่</p>
-                }
-              </div>
+              <app-item-stack-grid
+                mode="view"
+                [items]="bagTiles()"
+                emptyText="กระเป๋ายังว่างอยู่"
+                (infoClick)="onOpenItemInfo($event)"
+              />
             }
 
             <!-- VALUE-MATCHING BARTER SHOP -->
@@ -603,23 +578,6 @@
                   }
                 </div>
 
-                <!-- Seasonal Mission Target Summary -->
-                <div class="rounded-xl p-2.5 bg-white/85 border border-wood-rim/60">
-                  <div class="font-bold">
-                    {{ store.seasonalMission()?.icon || '🎯' }} ภารกิจประจำฤดู: {{ store.seasonalMission()?.title || 'พัฒนาฟาร์มคุณปู่' }}
-                  </div>
-                  <div class="text-ink-muted mt-0.5">
-                    @if (store.seasonalMission()?.objectiveType === 'deliver_items') {
-                      ของในกระเป๋าที่ตรงเงื่อนไข:
-                    } @else if (store.seasonalMission()?.objectiveType === 'deliver_value') {
-                      มูลค่าของในกระเป๋าที่ส่งได้:
-                    } @else {
-                      ทรัพย์สินปัจจุบัน:
-                    }
-                    <strong>{{ store.seasonalMissionCurrentValue() }}{{ store.seasonalMissionUnit() }}</strong> / {{ store.debtTarget() }}{{ store.seasonalMissionUnit() }}
-                  </div>
-                </div>
-
                 <button
                   type="button"
                   class="w-full py-2 rounded-xl bg-amber-600 text-white text-xs font-bold cursor-pointer"
@@ -643,6 +601,7 @@
                 </button>
               </div>
             }
+            </div>
           </div>
         </div>
       }
@@ -655,6 +614,7 @@
           [config]="dialog.config"
           (backdropClick)="onNpcDialogBackdrop()"
           (closeClick)="onNpcDialogClose()"
+          (backClick)="onNpcDialogBack()"
         >
           @switch (dialog.kind) {
             <!-- 1. NPC DIALOGUE & QUESTS (Natural choices first -> filtered item grid, no reward spoilers) -->
@@ -760,13 +720,7 @@
                       <!-- Top Action & Confirm Bar -->
                       <div class="npc-parchment rounded-2xl p-2.5 space-y-2 border-2 border-amber-500 text-ink">
                         <div class="flex items-center justify-between gap-2">
-                          <button
-                            type="button"
-                            class="npc-close-pill px-2.5 py-1 rounded-xl text-[11px] font-bold cursor-pointer shrink-0"
-                            (click)="setNpcDialogView({ mode: 'choices' })"
-                          >
-                            ◀ กลับ
-                          </button>
+                          <span class="text-[11px] font-bold text-ink-muted">ความคืบหน้าส่งของ</span>
                           <div
                             class="text-xs font-extrabold tabular-nums"
                             [class.text-emerald-700]="isDeliveryMission() ? canSubmitMissionDelivery() : store.isSeasonalMissionReady()"
@@ -825,19 +779,9 @@
                   <div class="space-y-3">
                     <!-- Top Confirm Trade Bar -->
                     <div class="npc-parchment rounded-2xl p-2.5 space-y-2 border-2 border-amber-500 text-ink">
-                      <div class="flex items-center justify-between gap-2">
-                        <button
-                          type="button"
-                          class="npc-close-pill px-2.5 py-1 rounded-xl text-[11px] font-bold cursor-pointer shrink-0"
-                          (click)="setNpcDialogView({ mode: 'choices' })"
-                        >
-                          ◀ กลับ
-                        </button>
-                        <div class="text-xs font-extrabold tabular-nums">
-                          <span>วางแลก: <strong class="text-amber-800">{{ offerSum() }}G</strong></span>
-                          <span class="mx-1.5 opacity-45">|</span>
-                          <span>ตะกร้า: <strong class="text-emerald-700">{{ cartSum() }}G</strong></span>
-                        </div>
+                      <div class="flex items-center justify-between gap-2 text-xs font-extrabold tabular-nums">
+                        <span>ซื้อ: <strong class="text-emerald-700">{{ cartSum() }}G</strong></span>
+                        <span>วางแลก: <strong class="text-amber-800">{{ offerSum() }}G</strong></span>
                       </div>
 
                       <button
@@ -858,30 +802,39 @@
                       </button>
                     </div>
 
-                    <!-- Bag Offer Item Icon Grid -->
-                    <div class="space-y-1.5">
-                      <div class="text-[11px] font-bold text-[#ffebb8]">
-                        1. ของในกระเป๋าที่จะวางแลก (แตะหรือกด +/-)
+                    <!-- Shop Sections: Stacked top-bottom horizontal scroll rows across all viewports -->
+                    <div class="shop-columns">
+                      <!-- Left / Top: Shop Stock (Buy) -->
+                      <div class="shop-col">
+                        <div class="text-[11px] font-bold text-[#ffebb8] shrink-0 pb-1.5">
+                          1. สินค้าในร้านป้าสมศรี (ซื้อ)
+                        </div>
+                        <div class="shop-col-scroll">
+                          <app-item-stack-grid
+                            layout="shop-responsive"
+                            [items]="tradeCartTiles()"
+                            emptyText="ไม่มีสินค้าในร้านขณะนี้"
+                            (adjust)="onAdjustTradeCartTile($event)"
+                            (infoClick)="onOpenItemInfo($event)"
+                          />
+                        </div>
                       </div>
-                      <app-item-stack-grid
-                        [items]="tradeOfferTiles()"
-                        emptyText="ยังไม่มีสินค้าที่ขายได้ในกระเป๋า"
-                        (adjust)="onAdjustTradeOfferTile($event)"
-                        (infoClick)="onOpenItemInfo($event)"
-                      />
-                    </div>
 
-                    <!-- Shop Stock Item Icon Grid -->
-                    <div class="space-y-1.5">
-                      <div class="text-[11px] font-bold text-[#ffebb8]">
-                        2. สินค้าในร้านป้าสมศรี (แตะหรือกด +/- เพื่อใส่ตะกร้า)
+                      <!-- Right / Bottom: Bag Offer (Sell / Barter) -->
+                      <div class="shop-col">
+                        <div class="text-[11px] font-bold text-[#ffebb8] shrink-0 pb-1.5">
+                          2. ของในกระเป๋า (วางแลก)
+                        </div>
+                        <div class="shop-col-scroll">
+                          <app-item-stack-grid
+                            layout="shop-responsive"
+                            [items]="tradeOfferTiles()"
+                            emptyText="ยังไม่มีสินค้าที่ขายได้ในกระเป๋า"
+                            (adjust)="onAdjustTradeOfferTile($event)"
+                            (infoClick)="onOpenItemInfo($event)"
+                          />
+                        </div>
                       </div>
-                      <app-item-stack-grid
-                        [items]="tradeCartTiles()"
-                        emptyText="ไม่มีสินค้าในร้านขณะนี้"
-                        (adjust)="onAdjustTradeCartTile($event)"
-                        (infoClick)="onOpenItemInfo($event)"
-                      />
                     </div>
                   </div>
                 }
@@ -891,13 +844,6 @@
                   @if (selectedChainQuest(); as q) {
                     @if (!q.unlockedByHearts) {
                       <div class="npc-parchment rounded-2xl p-3 space-y-2.5 border-2 border-[#bfa88a] text-ink">
-                        <button
-                          type="button"
-                          class="npc-close-pill px-2.5 py-1 rounded-xl text-[11px] font-bold cursor-pointer"
-                          (click)="setNpcDialogView({ mode: 'choices' })"
-                        >
-                          ◀ กลับ
-                        </button>
                         <div class="rounded-xl p-2.5 bg-rose-50 border border-rose-300 text-rose-900 space-y-1">
                           <div class="font-bold text-xs">
                             🔒 ต้องมีความสนิท ❤️ {{ q.currentHearts }}/{{ q.reqHearts }} กับ {{ dialog.npcName }} ก่อน
@@ -911,26 +857,17 @@
                       <div class="space-y-2.5">
                         <!-- Top Confirm Bar -->
                         <div class="npc-parchment rounded-2xl p-2.5 space-y-2 border-2 border-amber-500 text-ink">
-                          <div class="flex items-center justify-between gap-2 flex-wrap">
-                            <button
-                              type="button"
-                              class="npc-close-pill px-2.5 py-1 rounded-xl text-[11px] font-bold cursor-pointer shrink-0"
-                              (click)="setNpcDialogView({ mode: 'choices' })"
-                            >
-                              ◀ กลับ
-                            </button>
-                            <div class="flex flex-wrap items-center justify-end gap-1">
-                              @for (req of q.step.reqs; track req.cardId) {
-                                @let picked = getQuestSelectedForCard(req.cardId);
-                                @let ok = picked >= req.qty;
-                                <span
-                                  class="px-2 py-0.5 rounded-lg border font-bold text-[11px] tabular-nums"
-                                  [ngClass]="ok ? 'bg-emerald-700/15 border-emerald-700/40 text-emerald-900' : 'bg-amber-700/15 border-amber-700/40 text-amber-950'"
-                                >
-                                  {{ getCard(req.cardId).icon }} {{ getCard(req.cardId).th }} {{ picked }}/{{ req.qty }}
-                                </span>
-                              }
-                            </div>
+                          <div class="flex flex-wrap items-center gap-1">
+                            @for (req of q.step.reqs; track req.cardId) {
+                              @let picked = getQuestSelectedForCard(req.cardId);
+                              @let ok = picked >= req.qty;
+                              <span
+                                class="px-2 py-0.5 rounded-lg border font-bold text-[11px] tabular-nums"
+                                [ngClass]="ok ? 'bg-emerald-700/15 border-emerald-700/40 text-emerald-900' : 'bg-amber-700/15 border-amber-700/40 text-amber-950'"
+                              >
+                                {{ getCard(req.cardId).icon }} {{ getCard(req.cardId).th }} {{ picked }}/{{ req.qty }}
+                              </span>
+                            }
                           </div>
 
                           <button
@@ -967,26 +904,17 @@
                     <div class="space-y-2.5">
                       <!-- Top Confirm Bar -->
                       <div class="npc-parchment rounded-2xl p-2.5 space-y-2 border-2 border-amber-500 text-ink">
-                        <div class="flex items-center justify-between gap-2 flex-wrap">
-                          <button
-                            type="button"
-                            class="npc-close-pill px-2.5 py-1 rounded-xl text-[11px] font-bold cursor-pointer shrink-0"
-                            (click)="setNpcDialogView({ mode: 'choices' })"
-                          >
-                            ◀ กลับ
-                          </button>
-                          <div class="flex flex-wrap items-center justify-end gap-1">
-                            @for (req of sq.reqs; track req.cardId) {
-                              @let picked = getQuestSelectedForCard(req.cardId);
-                              @let ok = picked >= req.qty;
-                              <span
-                                class="px-2 py-0.5 rounded-lg border font-bold text-[11px] tabular-nums"
-                                [ngClass]="ok ? 'bg-emerald-700/15 border-emerald-700/40 text-emerald-900' : 'bg-amber-700/15 border-amber-700/40 text-amber-950'"
-                              >
-                                {{ getCard(req.cardId).icon }} {{ getCard(req.cardId).th }} {{ picked }}/{{ req.qty }}
-                              </span>
-                            }
-                          </div>
+                        <div class="flex flex-wrap items-center gap-1">
+                          @for (req of sq.reqs; track req.cardId) {
+                            @let picked = getQuestSelectedForCard(req.cardId);
+                            @let ok = picked >= req.qty;
+                            <span
+                              class="px-2 py-0.5 rounded-lg border font-bold text-[11px] tabular-nums"
+                              [ngClass]="ok ? 'bg-emerald-700/15 border-emerald-700/40 text-emerald-900' : 'bg-amber-700/15 border-amber-700/40 text-amber-950'"
+                            >
+                              {{ getCard(req.cardId).icon }} {{ getCard(req.cardId).th }} {{ picked }}/{{ req.qty }}
+                            </span>
+                          }
                         </div>
 
                         <button
@@ -1009,7 +937,7 @@
                           [items]="questDeliveryTiles()"
                           emptyText="ยังไม่มีของที่ต้องการในกระเป๋า"
                           (adjust)="onAdjustQuestTile($event)"
-                            (infoClick)="onOpenItemInfo($event)"
+                          (infoClick)="onOpenItemInfo($event)"
                         />
                       </div>
                     </div>
@@ -1066,13 +994,7 @@
                 <div class="space-y-2.5">
                   <div class="npc-parchment rounded-2xl p-2.5 space-y-2 border-2 border-amber-500 text-ink">
                     <div class="flex items-center justify-between gap-2">
-                      <button
-                        type="button"
-                        class="npc-close-pill px-2.5 py-1 rounded-xl text-[11px] font-bold cursor-pointer shrink-0"
-                        (click)="setSeasonEndView('choices')"
-                      >
-                        ◀ กลับ
-                      </button>
+                      <span class="text-[11px] font-bold text-ink-muted">ความคืบหน้าส่งของ</span>
                       <div
                         class="text-xs font-extrabold tabular-nums"
                         [class.text-emerald-700]="canSubmitMissionDelivery()"
@@ -1174,104 +1096,200 @@
       }
 
       <!-- =================================================================== -->
+      <!-- SEASONAL MISSION DESCRIPTION POPUP (tap mission title in top HUD)   -->
+      <!-- =================================================================== -->
+      @if (missionInfoOpen()) {
+        <div
+          class="fixed inset-0 z-[65] bg-black/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
+          (click)="closeMissionInfo()"
+        >
+          <div
+            data-mission-info-modal="true"
+            class="drawer-sheet font-ui w-full max-w-[380px] max-h-[88dvh] rounded-3xl flex flex-col overflow-hidden text-ink shadow-2xl"
+            (click)="$event.stopPropagation()"
+          >
+            <!-- Fixed Top Header: Top-Left Close + Season Badge -->
+            <div class="shrink-0 flex items-center justify-between gap-2 border-b border-wood-rim/40 px-4 pt-3 pb-2">
+              <button
+                type="button"
+                class="px-2.5 py-1 rounded-xl bg-wood-mid text-white text-xs font-bold cursor-pointer shrink-0"
+                (click)="closeMissionInfo()"
+              >
+                ✕ ปิด
+              </button>
+              <span class="px-2 py-0.5 rounded-full bg-amber-900/10 text-amber-950 text-[10px] font-bold">
+                {{ store.season().icon }} {{ store.season().th }} · เหลือ {{ store.weeksUntilNextSeason() }}w
+              </span>
+            </div>
+
+            <!-- Scrollable Mission Description Body -->
+            <div class="flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-3 text-xs">
+              @if (store.seasonalMission(); as mission) {
+                <div class="flex items-center gap-2.5">
+                  <div class="w-11 h-11 rounded-2xl bg-amber-100 border-2 border-amber-400/70 flex items-center justify-center text-2xl shrink-0">
+                    {{ mission.icon }}
+                  </div>
+                  <div class="min-w-0">
+                    <h3 class="text-base font-extrabold text-ink leading-tight m-0">
+                      {{ mission.title }}
+                    </h3>
+                    <div class="text-[11px] text-ink-muted mt-0.5">
+                      ผู้มอบหมาย: <strong>{{ getNpc(mission.npcId).avatar }} {{ getNpc(mission.npcId).name }}</strong>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Description -->
+                <div class="rounded-xl p-3 bg-white/85 border border-wood-rim/50 text-xs leading-relaxed text-ink">
+                  {{ mission.desc }}
+                </div>
+
+                <!-- Progress Summary -->
+                <div class="rounded-xl p-2.5 bg-amber-50 border border-amber-400/70 space-y-1.5">
+                  <div class="flex items-center justify-between gap-2 font-bold">
+                    <span>ความคืบหน้าเป้าหมาย</span>
+                    <span class="tabular-nums text-amber-900">
+                      {{ store.seasonalMissionCurrentValue() }}{{ store.seasonalMissionUnit() }} / {{ mission.targetAssets }}{{ store.seasonalMissionUnit() }}
+                    </span>
+                  </div>
+                  <div class="w-full h-2 rounded-full bg-amber-950/15 overflow-hidden">
+                    <div
+                      class="h-full rounded-full transition-all duration-300"
+                      [ngClass]="mission.status === 'completed' || store.isSeasonalMissionReady() ? 'bg-emerald-600' : 'bg-amber-600'"
+                      [style.width.%]="getSeasonalMissionProgressPct()"
+                    ></div>
+                  </div>
+                  @if (mission.status === 'completed') {
+                    <div class="text-[11px] font-bold text-emerald-800">✅ สำเร็จเป้าหมายประจำฤดูนี้แล้ว!</div>
+                  } @else if (mission.status === 'failed') {
+                    <div class="text-[11px] font-bold text-rose-700">❌ สิ้นสุดเป้าหมายประจำฤดูนี้แล้ว</div>
+                  } @else {
+                    <div class="text-[11px] text-ink-muted">
+                      ไปคุยกับ <strong>{{ getNpc(mission.npcId).name }}</strong> เพื่อส่งของหรือเช็กความคืบหน้าได้ตลอดฤดู
+                    </div>
+                  }
+                </div>
+              } @else {
+                <p class="text-xs text-ink-muted m-0">ยังไม่มีเป้าหมายประจำฤดูในขณะนี้</p>
+              }
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- =================================================================== -->
       <!-- ITEM DETAIL INFO POPUP (? button on item tiles)                     -->
       <!-- =================================================================== -->
       @if (inspectedCardInfo(); as info) {
         <div
-          class="fixed inset-0 z-[70] bg-black/65 backdrop-blur-xs flex items-center justify-center p-4"
+          class="fixed inset-0 z-[70] bg-black/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
           (click)="closeItemInfo()"
         >
           <div
             data-item-info-modal="true"
-            class="drawer-sheet font-ui w-full max-w-[360px] rounded-3xl p-4 space-y-3 text-ink shadow-2xl"
+            class="drawer-sheet font-ui w-full max-w-[360px] max-h-[88dvh] rounded-3xl flex flex-col overflow-hidden text-ink shadow-2xl"
             (click)="$event.stopPropagation()"
           >
-            <!-- Header: Icon + Name + Type + Close -->
-            <div class="flex items-start justify-between gap-2 border-b border-wood-rim/40 pb-2.5">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-12 h-12 rounded-2xl bg-white/90 border-2 border-wood-rim/60 flex items-center justify-center text-3xl shrink-0 shadow-xs">
-                  {{ info.card.icon }}
-                </div>
-                <div class="min-w-0">
-                  <h3 class="text-base font-extrabold text-ink leading-tight truncate m-0">
-                    {{ info.card.th }}
-                  </h3>
-                  <div class="flex items-center gap-1.5 mt-0.5 flex-wrap">
-                    <span class="px-2 py-0.5 rounded-full bg-amber-900/10 text-amber-950 text-[10px] font-bold">
-                      {{ info.typeLabel }}
-                    </span>
-                    @if (info.ownedCount > 0) {
-                      <span class="px-2 py-0.5 rounded-full bg-wood-mid/15 text-ink-muted text-[10px] font-bold">
-                        ในกระเป๋า ×{{ info.ownedCount }}
-                      </span>
-                    }
-                  </div>
-                </div>
-              </div>
+            <!-- Fixed Top Header: Top-Left Close + Type Badge (never scrolls away) -->
+            <div class="shrink-0 flex items-center justify-between gap-2 border-b border-wood-rim/40 px-4 pt-3 pb-2">
               <button
                 type="button"
                 class="px-2.5 py-1 rounded-xl bg-wood-mid text-white text-xs font-bold cursor-pointer shrink-0"
                 (click)="closeItemInfo()"
               >
-                ปิด
+                ✕ ปิด
               </button>
+              <span class="px-2 py-0.5 rounded-full bg-amber-900/10 text-amber-950 text-[10px] font-bold">
+                {{ info.typeLabel }}
+              </span>
             </div>
 
-            <!-- Buy & Sell Prices -->
-            <div class="grid grid-cols-2 gap-2 text-xs">
-              <div class="rounded-xl p-2 bg-emerald-50 border border-emerald-400/70">
-                <div class="text-[10px] font-bold text-emerald-800">ราคาซื้อ</div>
-                <div class="text-sm font-extrabold text-emerald-900 tabular-nums mt-0.5">
-                  {{ info.buyPrice > 0 ? info.buyPrice + 'G' : 'ไม่มีขาย' }}
-                </div>
-              </div>
-              <div class="rounded-xl p-2 bg-amber-50 border border-amber-400/70">
-                <div class="text-[10px] font-bold text-amber-800">ราคาขาย</div>
-                <div class="text-sm font-extrabold text-amber-900 tabular-nums mt-0.5">
-                  {{ info.sellPrice > 0 ? info.sellPrice + 'G' : 'ขายไม่ได้ (0G)' }}
-                </div>
-              </div>
-            </div>
-
-            <!-- Growth / Production Duration & Recipe -->
-            @if (info.growRecipe; as rec) {
-              @let out = getCard(rec.outputCardId);
-              <div class="rounded-xl p-2.5 bg-white/85 border border-wood-rim/50 space-y-1 text-xs">
-                <div class="font-extrabold text-ink">
-                  🌱 ระยะเวลาปลูก: <span class="text-emerald-800">{{ rec.turns }} สัปดาห์</span>
-                </div>
-                <div class="text-[11px] text-ink-muted">
-                  ผลผลิตที่ได้: <strong>{{ out.icon }} {{ out.th }} ×{{ rec.qty }}</strong>
-                </div>
-                @if (info.seasonsLabel) {
-                  <div class="text-[11px] text-ink-muted">ฤดูที่เหมาะสม: {{ info.seasonsLabel }}</div>
-                }
-              </div>
-            } @else if (info.craftRecipe) {
-              @let rec = info.craftRecipe;
-              <div class="rounded-xl p-2.5 bg-white/85 border border-wood-rim/50 space-y-1 text-xs">
-                <div class="font-extrabold text-ink">
-                  ⏳ ระยะเวลา{{ info.card.subtype === 'crop' ? 'ปลูก' : 'ผลิต' }}: <span class="text-amber-800">{{ rec.turns }} สัปดาห์</span>
-                </div>
-                <div class="text-[11px] text-ink-muted">
-                  วัตถุดิบ:
-                  @for (inp of rec.inputs; track inp.cardId; let last = $last) {
-                    <span>{{ getCard(inp.cardId).icon }} {{ getCard(inp.cardId).th }} ×{{ inp.qty }}{{ last ? '' : ' + ' }}</span>
+            <!-- Scrollable Item Detail Body -->
+            <div class="flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-3">
+              <!-- Icon + Name + Owned -->
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-14 h-14 rounded-2xl bg-white/90 border-2 border-wood-rim/60 flex items-center justify-center text-3xl shrink-0 shadow-xs p-1">
+                  @if (getItemSpriteUrl(info.card.id); as itemSprite) {
+                    <img
+                      [src]="itemSprite"
+                      [alt]="info.card.th"
+                      decoding="async"
+                      class="w-full h-full object-contain drop-shadow-xs"
+                    />
+                  } @else {
+                    {{ info.card.icon }}
                   }
                 </div>
-                @if (info.seasonsLabel) {
-                  <div class="text-[11px] text-ink-muted">ฤดูที่เหมาะสม: {{ info.seasonsLabel }}</div>
-                }
+                <div class="min-w-0">
+                  <h3 class="text-base font-extrabold text-ink leading-tight truncate m-0">
+                    {{ info.card.th }}
+                  </h3>
+                  @if (info.ownedCount > 0) {
+                    <div class="mt-0.5">
+                      <span class="px-2 py-0.5 rounded-full bg-wood-mid/15 text-ink-muted text-[10px] font-bold">
+                        ในกระเป๋า ×{{ info.ownedCount }}
+                      </span>
+                    </div>
+                  }
+                </div>
               </div>
-            } @else if (info.seasonsLabel) {
-              <div class="rounded-xl p-2.5 bg-white/85 border border-wood-rim/50 text-xs text-ink-muted">
-                🗓️ ฤดูที่เหมาะสม: <strong>{{ info.seasonsLabel }}</strong>
-              </div>
-            }
 
-            <!-- Narrative Description -->
-            <div class="rounded-xl p-2.5 bg-white/75 border border-wood-rim/45 text-xs leading-relaxed text-ink">
-              {{ info.card.desc }}
+              <!-- Buy & Sell Prices -->
+              <div class="grid grid-cols-2 gap-2 text-xs">
+                <div class="rounded-xl p-2 bg-emerald-50 border border-emerald-400/70">
+                  <div class="text-[10px] font-bold text-emerald-800">ราคาซื้อ</div>
+                  <div class="text-sm font-extrabold text-emerald-900 tabular-nums mt-0.5">
+                    {{ info.buyPrice > 0 ? info.buyPrice + 'G' : 'ไม่มีขาย' }}
+                  </div>
+                </div>
+                <div class="rounded-xl p-2 bg-amber-50 border border-amber-400/70">
+                  <div class="text-[10px] font-bold text-amber-800">ราคาขาย</div>
+                  <div class="text-sm font-extrabold text-amber-900 tabular-nums mt-0.5">
+                    {{ info.sellPrice > 0 ? info.sellPrice + 'G' : 'ขายไม่ได้ (0G)' }}
+                  </div>
+                </div>
+              </div>
+
+              <!-- Growth / Production Duration & Recipe -->
+              @if (info.growRecipe; as rec) {
+                @let out = getCard(rec.outputCardId);
+                <div class="rounded-xl p-2.5 bg-white/85 border border-wood-rim/50 space-y-1 text-xs">
+                  <div class="font-extrabold text-ink">
+                    🌱 ระยะเวลาปลูก: <span class="text-emerald-800">{{ rec.turns }} สัปดาห์</span>
+                  </div>
+                  <div class="text-[11px] text-ink-muted">
+                    ผลผลิตที่ได้: <strong>{{ out.icon }} {{ out.th }} ×{{ rec.qty }}</strong>
+                  </div>
+                  @if (info.seasonsLabel) {
+                    <div class="text-[11px] text-ink-muted">ฤดูที่เหมาะสม: {{ info.seasonsLabel }}</div>
+                  }
+                </div>
+              } @else if (info.craftRecipe) {
+                @let rec = info.craftRecipe;
+                <div class="rounded-xl p-2.5 bg-white/85 border border-wood-rim/50 space-y-1 text-xs">
+                  <div class="font-extrabold text-ink">
+                    ⏳ ระยะเวลา{{ info.card.subtype === 'crop' ? 'ปลูก' : 'ผลิต' }}: <span class="text-amber-800">{{ rec.turns }} สัปดาห์</span>
+                  </div>
+                  <div class="text-[11px] text-ink-muted">
+                    วัตถุดิบ:
+                    @for (inp of rec.inputs; track inp.cardId; let last = $last) {
+                      <span>{{ getCard(inp.cardId).icon }} {{ getCard(inp.cardId).th }} ×{{ inp.qty }}{{ last ? '' : ' + ' }}</span>
+                    }
+                  </div>
+                  @if (info.seasonsLabel) {
+                    <div class="text-[11px] text-ink-muted">ฤดูที่เหมาะสม: {{ info.seasonsLabel }}</div>
+                  }
+                </div>
+              } @else if (info.seasonsLabel) {
+                <div class="rounded-xl p-2.5 bg-white/85 border border-wood-rim/50 text-xs text-ink-muted">
+                  🗓️ ฤดูที่เหมาะสม: <strong>{{ info.seasonsLabel }}</strong>
+                </div>
+              }
+
+              <!-- Narrative Description -->
+              <div class="rounded-xl p-2.5 bg-white/75 border border-wood-rim/45 text-xs leading-relaxed text-ink">
+                {{ info.card.desc }}
+              </div>
             </div>
           </div>
         </div>

@@ -1,5 +1,9 @@
 import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
-import { getStationSprite } from '../../../../core/constants/game-assets.constants';
+import {
+  getItemSprite,
+  getPlotPlantSprite,
+  getStationSprite,
+} from '../../../../core/constants/game-assets.constants';
 import { GameContentStore } from '../../../../core/content/game-content.store';
 import { PlotSlot } from '../../../../core/models/game-save.models';
 
@@ -20,7 +24,13 @@ export class FarmingGridComponent {
   readonly plotSelect = output<PlotSlot>();
   readonly harvestClick = output<string>();
 
-  readonly cropGridPreview = [0, 1, 2, 3, 4, 5];
+  /** Staggered isometric plant positions matching the diagonal soil furrows of station-plot.webp */
+  readonly plotPlantLayers = [
+    { id: 'back', cls: 'plant-cluster--back' },
+    { id: 'left', cls: 'plant-cluster--left' },
+    { id: 'right', cls: 'plant-cluster--right' },
+    { id: 'front', cls: 'plant-cluster--front' },
+  ];
 
   getStationName(stationId: string): string {
     return this.content.cards()[stationId]?.th ?? stationId;
@@ -28,6 +38,14 @@ export class FarmingGridComponent {
 
   getStationSpriteUrl(stationId: string): string {
     return getStationSprite(stationId);
+  }
+
+  getPlotPlantSpriteUrl(outputId: string, remainingWeeks: number): string {
+    return getPlotPlantSprite(outputId, remainingWeeks);
+  }
+
+  getOutputSpriteUrl(cardId: string): string | null {
+    return getItemSprite(cardId);
   }
 
   getOutputIcon(cardId: string): string {

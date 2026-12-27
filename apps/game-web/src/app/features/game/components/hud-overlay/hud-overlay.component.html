@@ -1,88 +1,80 @@
 <header class="hud-header font-ui px-3 pt-3 pb-1 flex items-start justify-between gap-2 relative z-30 pointer-events-none">
-  <!-- Top-Left: Stacked Wooden Status Pills -->
+  <!-- Top-Left: Player Avatar Main Menu Button -->
+  <button
+    type="button"
+    class="player-menu-btn wood-panel wood-panel-gold relative w-[56px] h-[56px] rounded-2xl overflow-hidden shrink-0 cursor-pointer pointer-events-auto"
+    title="เมนูหลัก (Main Menu)"
+    aria-label="เมนูหลัก"
+    (click)="settingsClick.emit()"
+  >
+    <img
+      [src]="playerAvatarSrc"
+      alt="เมนูหลัก"
+      class="player-avatar-face w-full h-full object-cover object-top select-none pointer-events-none"
+    />
+    <span
+      class="absolute bottom-0.5 right-0.5 w-4 h-4 rounded-md bg-[#3d2312]/90 border border-[#f4c864]/80 text-[#fff6e5] text-[9px] font-extrabold flex items-center justify-center leading-none shadow"
+      aria-hidden="true"
+    >
+      ☰
+    </span>
+  </button>
+
+  <!-- Center: Compact 2-Row Wooden Status Pills -->
   <div class="flex-1 min-w-0 flex flex-col gap-1.5 pointer-events-auto">
-    <!-- Row 1: Year / Season / Week -->
-    <div class="wood-pill rounded-xl px-2.5 py-1 flex items-center justify-between gap-2 text-xs font-bold">
+    <!-- Row 1: Season Icon, Week 1-48, Year -->
+    <div class="wood-pill rounded-xl px-2.5 py-1 flex items-center justify-between gap-2 text-xs font-bold tabular-nums">
       <span class="flex items-center gap-1.5 truncate">
         <span aria-hidden="true">{{ season().icon }}</span>
-        <span class="truncate">ปี {{ year() }} / {{ season().th }} / สัปดาห์ {{ week() }}</span>
+        <span>สัปดาห์ {{ week() }}/48</span>
       </span>
-      <span class="text-wood-gold shrink-0 tabular-nums">🪙 {{ goldCount() }}G</span>
+      <span class="text-[#ffebb8] shrink-0">ปี {{ year() }}</span>
     </div>
 
-    <!-- Row 2: Seasonal Countdown + Seasonal Mission Target + Bag Count -->
-    <div class="wood-pill rounded-xl px-2.5 py-1 flex items-center justify-between gap-2 text-xs font-semibold">
-      <span class="truncate">📅 {{ countdownText() }}</span>
-      <div class="flex items-center gap-2 shrink-0 tabular-nums">
-        <button
-          type="button"
-          class="cursor-pointer rounded-md px-1 -mx-1 transition"
-          [ngClass]="
-            isMissionReady()
-              ? 'bg-emerald-600/90 text-white font-extrabold animate-pulse'
-              : seasonalMission()?.status === 'completed'
-                ? 'text-emerald-300 font-bold'
-                : 'text-[#ffd89b]'
-          "
-          [title]="seasonalMission()?.title || 'ภารกิจประจำฤดู'"
-          (click)="missionClick.emit()"
-        >
-          @if (seasonalMission(); as m) {
-            @if (m.status === 'completed') {
-              ✅ สำเร็จฤดูนี้
-            } @else if (m.status === 'failed') {
-              ❌ จบภารกิจฤดูนี้
-            } @else if (isMissionReady()) {
-              🎁 {{ m.icon }} ส่งภารกิจ!
-            } @else {
-              {{ m.icon }} {{ missionCurrentValue() }}/{{ m.targetAssets }}{{ missionUnit() }}
-            }
-          } @else {
-            🎯 {{ missionCurrentValue() }}/{{ debtTarget() }}G
-          }
-        </button>
-        <span class="text-wood-gold" title="จำนวนการ์ดในกระเป๋า">
-          🎒 {{ bagCount() }}
-        </span>
-      </div>
-    </div>
-  </div>
-
-  <!-- Top-Right: Quick Menu + Village Scene Switcher -->
-  <div class="w-[104px] shrink-0 flex flex-col gap-1.5 pointer-events-auto">
-    <div class="wood-panel rounded-2xl p-1.5 text-center space-y-1">
-      <div class="text-[11px] font-bold tracking-wide text-[#fff3dc]">เมนูหลัก</div>
-      <div class="flex items-center justify-center gap-1.5">
-        <button
-          type="button"
-          class="quick-btn w-8 h-8 rounded-xl flex items-center justify-center text-base cursor-pointer"
-          title="ตั้งค่าและบันทึกเกม"
-          aria-label="ตั้งค่า"
-          (click)="settingsClick.emit()"
-        >
-          ⚙️
-        </button>
-        <button
-          type="button"
-          class="quick-btn w-8 h-8 rounded-xl flex items-center justify-center text-base cursor-pointer"
-          title="สมุดบันทึกคุณปู่และสูตรผลิต"
-          aria-label="สมุดบันทึกคุณปู่"
-          (click)="journalClick.emit()"
-        >
-          📖
-        </button>
-      </div>
-    </div>
-
+    <!-- Row 2: Seasonal Mission Title (tap to open description) -->
     <button
       type="button"
-      [attr.data-tab]="nextScene()"
-      class="scene-switch-btn w-full wood-panel wood-panel-gold rounded-2xl p-1.5 text-center cursor-pointer"
-      (click)="onToggleScene()"
+      class="wood-pill rounded-xl px-2.5 py-1 w-full flex items-center justify-between gap-2 text-xs font-bold text-left cursor-pointer transition active:scale-[0.98]"
+      [ngClass]="
+        isMissionReady()
+          ? 'ring-1 ring-emerald-400/80'
+          : ''
+      "
+      [title]="seasonalMission()?.title || 'เป้าหมายประจำฤดู'"
+      (click)="missionClick.emit()"
     >
-      <div class="text-[11px] font-bold text-[#ffebb8] truncate">{{ nextSceneLabel() }}</div>
-      <div class="text-2xl leading-tight my-0.5">{{ nextSceneIcon() }}</div>
-      <div class="text-[11px] font-semibold text-[#f5d59c]">◀ เปลี่ยนฉาก</div>
+      @if (seasonalMission(); as m) {
+        <span class="flex items-center gap-1.5 min-w-0 truncate">
+          <span aria-hidden="true" class="shrink-0">{{ m.icon }}</span>
+          <span class="truncate">{{ m.title }}</span>
+        </span>
+        <span class="shrink-0 text-[11px] font-extrabold text-[#ffd89b]">
+          @if (m.status === 'completed') {
+            ✅
+          } @else if (m.status === 'failed') {
+            ❌
+          } @else if (isMissionReady()) {
+            🎁
+          } @else {
+            ?
+          }
+        </span>
+      } @else {
+        <span class="truncate">🎯 เป้าหมายประจำฤดู</span>
+        <span class="shrink-0 text-[11px] font-extrabold text-[#ffd89b]">?</span>
+      }
     </button>
   </div>
+
+  <!-- Top-Right: Village / Farm Scene Switcher (mobile portrait only) -->
+  <button
+    type="button"
+    [attr.data-tab]="nextScene()"
+    class="scene-switch-btn w-[88px] shrink-0 wood-panel wood-panel-gold rounded-2xl p-1.5 text-center cursor-pointer pointer-events-auto"
+    (click)="onToggleScene()"
+  >
+    <div class="text-[11px] font-bold text-[#ffebb8] truncate">{{ nextSceneLabel() }}</div>
+    <div class="text-xl leading-tight my-0.5">{{ nextSceneIcon() }}</div>
+    <div class="text-[10px] font-semibold text-[#f5d59c]">◀ เปลี่ยนฉาก</div>
+  </button>
 </header>
