@@ -1,0 +1,101 @@
+import { MetaUpgradeDefinition, StartingDeckDefinition } from '../models/game-save.models';
+
+export const GAME_CONSTANTS = {
+  SAVE_VERSION: 2,
+  STORAGE_PREFIX: 'cropycle_ng_save_',
+  WEEKS_PER_SEASON: 12,
+  MAX_WEEKS: 48,
+  BASE_DEBT_TARGET: 120,
+  CREDITOR_FAVOR_DISCOUNT_HEARTS: 3,
+  CREDITOR_FAVOR_DISCOUNT_AMOUNT: 10,
+  GOLD_CARD_ID: 'gold_coin',
+} as const;
+
+export const META_UPGRADES: readonly MetaUpgradeDefinition[] = [
+  {
+    id: 'extra_plot',
+    name: 'Heirloom Plot',
+    th: 'แปลงมรดก (+1 แปลงปลูกเริ่มต้น)',
+    icon: '🟫',
+    cost: 8,
+    desc: 'เริ่มทุกรอบด้วย Farm Plot เพิ่มอีก 1 แปลง (รวมเป็น 3)',
+  },
+  {
+    id: 'extra_hand',
+    name: 'Forager Basket',
+    th: 'ตะกร้าเก็บของป่า (Forage +1)',
+    icon: '🧺',
+    cost: 10,
+    desc: 'กดเก็บของป่า (🌿) ได้สมุนไพรป่าเพิ่มเป็น 2 ชิ้นต่อสัปดาห์',
+  },
+  {
+    id: 'quick_hoe',
+    name: 'Golden Hoe',
+    th: 'จอบทองคำ (ปลูกพืชเร็วขึ้น)',
+    icon: '✨',
+    cost: 12,
+    desc: 'พืชที่ปลูกในแปลงใช้เวลาโตน้อยลง 1 สัปดาห์ (ขั้นต่ำ 1)',
+  },
+  {
+    id: 'artisan_seal',
+    name: 'Artisan Seal',
+    th: 'ตราช่างฝีมือ (+1 มูลค่าสินค้าแปรรูป)',
+    icon: '🏅',
+    cost: 14,
+    desc: 'สินค้าแปรรูปทุกชนิดมี Sell Value เพิ่มขึ้น +1 ถาวร',
+  },
+  {
+    id: 'winter_glass',
+    name: 'Frost Shield',
+    th: 'โดมกันหนาว (ปลูกในฤดูหนาวได้)',
+    icon: '❄️',
+    cost: 16,
+    desc: 'แปลงปลูกธรรมดาสามารถปลูกพืชทุกชนิดในฤดูหนาวได้',
+  },
+];
+
+export const STARTING_DECKS: readonly StartingDeckDefinition[] = [
+  {
+    id: 'classic',
+    name: 'Grandpa’s Farm',
+    th: 'เด็คไร่คุณปู่ (มาตรฐาน)',
+    icon: '🌱',
+    unlockedByDefault: true,
+    unlockHint: 'ปลดล็อกตั้งแต่เริ่มต้น',
+    stations: ['farm_plot', 'farm_plot'],
+    tools: ['hoe'],
+    deck: [],
+  },
+  {
+    id: 'miller',
+    name: 'Artisan Miller',
+    th: 'เด็คโรงสีแปรรูป',
+    icon: '⚙️',
+    unlockedByDefault: false,
+    unlockCost: 10,
+    unlockHint: 'ปลดล็อกด้วย 10 Legacy หรือ ป้าสมศรี ♥3',
+    stations: ['farm_plot', 'mill'],
+    tools: ['hoe', 'milling'],
+    deck: [
+      'wheat_seed',
+      'wheat_seed',
+      'wheat_seed',
+      'strawberry_seed',
+      'wheat',
+      'wheat',
+      'strawberry',
+    ],
+  },
+  {
+    id: 'weaver',
+    name: 'Cozy Tailor',
+    th: 'เด็คช่างทอผ้า',
+    icon: '🧵',
+    unlockedByDefault: false,
+    unlockCost: 14,
+    unlockHint: 'ปลดล็อกด้วย 14 Legacy หรือ ช่างต้อม ♥4',
+    stations: ['farm_plot', 'loom'],
+    tools: ['hoe', 'weaving'],
+    deck: ['cotton_seed', 'cotton_seed', 'cotton_seed', 'turnip_seed', 'cotton', 'cotton'],
+  },
+];

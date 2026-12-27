@@ -249,10 +249,56 @@ export interface FestivalDefinition {
   desc: string;
 }
 
+export interface NpcPlacement {
+  /** Home scene where this NPC appears (or 'village' when visiting) */
+  scene: SceneId;
+  /** 'fixed' uses static left/bottom coordinates; 'stroll' uses animated path */
+  mode: 'fixed' | 'stroll';
+  left?: string;
+  bottom?: string;
+  strollClass?: string;
+  /** Primary tap interaction on the diorama figurine */
+  interaction: 'dialogue' | 'shop';
+}
+
 export interface NpcDefinition {
   id: NpcId;
   name: string;
   role: string;
   avatar: string;
   dialogues: string[];
+  placement: NpcPlacement;
+}
+
+export interface QuestPerkDefinition {
+  id: string;
+  icon: string;
+  label: string;
+}
+
+export type ShortQuestPool = Record<
+  Exclude<NpcId, 'grandpa'>,
+  Array<Omit<ShortQuestState, 'completed'>>
+>;
+
+export interface MetaUpgradeDefinition {
+  id: string;
+  name: string;
+  th: string;
+  icon: string;
+  cost: number;
+  desc: string;
+}
+
+export interface StartingDeckDefinition {
+  id: string;
+  name: string;
+  th: string;
+  icon: string;
+  unlockedByDefault: boolean;
+  unlockCost?: number;
+  unlockHint: string;
+  stations: string[];
+  tools: string[];
+  deck: string[];
 }

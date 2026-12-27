@@ -15,6 +15,7 @@
           <img
             [src]="getStationSpriteUrl(plot.stationId)"
             [alt]="getStationName(plot.stationId)"
+            decoding="async"
             class="ground-station-img"
             [class.opacity-65]="!unlocked"
             [class.grayscale]="!unlocked"

@@ -1,5 +1,17 @@
 {
   "projects": {
     "default": "cropycle"
+  },
+  "targets": {
+    "cropycle": {
+      "hosting": {
+        "prod": [
+          "cropycle"
+        ],
+        "stg": [
+          "cropycle-stg"
+        ]
+      }
+    }
   }
 }

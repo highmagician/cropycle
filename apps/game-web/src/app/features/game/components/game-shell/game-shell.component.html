@@ -897,13 +897,15 @@
         </div>
       }
 
-      <!-- Self-Contained Simulated Spotlight Tutorial Overlay -->
-      <app-tutorial-spotlight
-        [active]="store.tutorialStep() !== null"
-        [isReplay]="store.isTutorialReplay()"
-        (skipClick)="onSkipTutorial()"
-        (completeClick)="onCompleteTutorial()"
-      />
+      <!-- Self-Contained Simulated Spotlight Tutorial Overlay (lazy-loaded only when active) -->
+      @defer (when store.tutorialStep() !== null) {
+        <app-tutorial-spotlight
+          [active]="store.tutorialStep() !== null"
+          [isReplay]="store.isTutorialReplay()"
+          (skipClick)="onSkipTutorial()"
+          (completeClick)="onCompleteTutorial()"
+        />
+      }
     }
   }
   </div>
