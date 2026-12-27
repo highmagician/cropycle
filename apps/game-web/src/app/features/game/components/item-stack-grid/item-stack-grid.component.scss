@@ -4,7 +4,7 @@
   gap: 0.5rem;
 }
 
-/* Portrait: single horizontal scrollable row for Barter Shop */
+/* Single horizontal scrollable row for Barter Shop (both portrait and landscape) */
 .item-stack-grid--shop {
   display: flex;
   flex-direction: row;
@@ -20,23 +20,6 @@
     flex: 0 0 104px;
     width: 104px;
     scroll-snap-align: start;
-  }
-}
-
-/* Landscape & Desktop: vertical grid inside each independent shop column */
-@media (orientation: landscape) and (min-width: 560px), (min-width: 1024px) {
-  .item-stack-grid--shop {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
-    overflow-x: visible;
-    overflow-y: visible;
-    padding-bottom: 0;
-    scroll-snap-type: none;
-
-    .item-tile {
-      flex: initial;
-      width: auto;
-    }
   }
 }
 

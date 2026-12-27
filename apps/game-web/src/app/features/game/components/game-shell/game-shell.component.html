@@ -160,8 +160,15 @@
             class="drawer-sheet font-ui w-full max-w-[460px] max-h-[82dvh] rounded-3xl p-4 overflow-y-auto space-y-3"
             (click)="$event.stopPropagation()"
           >
-            <div class="flex items-center justify-between border-b border-wood-rim/40 pb-2">
-              <h2 class="text-sm font-extrabold text-ink m-0">
+            <div class="flex items-center gap-2.5 border-b border-wood-rim/40 pb-2">
+              <button
+                type="button"
+                class="px-2.5 py-1 rounded-lg bg-wood-mid text-white text-xs font-bold cursor-pointer shrink-0"
+                (click)="closeDrawer()"
+              >
+                ✕ ปิด
+              </button>
+              <h2 class="text-sm font-extrabold text-ink m-0 truncate">
                 @switch (activeDrawer()) {
                   @case ('plot') { 🌱 เลือกเมล็ดหรือสูตรผลิต }
                   @case ('bag') { 🎒 กระเป๋าการ์ด ({{ store.bagCount() }}) }
@@ -171,13 +178,6 @@
                   @case ('settings') { ⚙️ ตั้งค่า &amp; Cloud Sync }
                 }
               </h2>
-              <button
-                type="button"
-                class="px-2.5 py-1 rounded-lg bg-wood-mid text-white text-xs font-bold cursor-pointer"
-                (click)="closeDrawer()"
-              >
-                ปิด
-              </button>
             </div>
 
             <!-- PLOT / STATION PICKER -->
@@ -655,6 +655,7 @@
           [config]="dialog.config"
           (backdropClick)="onNpcDialogBackdrop()"
           (closeClick)="onNpcDialogClose()"
+          (backClick)="onNpcDialogBack()"
         >
           @switch (dialog.kind) {
             <!-- 1. NPC DIALOGUE & QUESTS (Natural choices first -> filtered item grid, no reward spoilers) -->
@@ -760,13 +761,7 @@
                       <!-- Top Action & Confirm Bar -->
                       <div class="npc-parchment rounded-2xl p-2.5 space-y-2 border-2 border-amber-500 text-ink">
                         <div class="flex items-center justify-between gap-2">
-                          <button
-                            type="button"
-                            class="npc-close-pill px-2.5 py-1 rounded-xl text-[11px] font-bold cursor-pointer shrink-0"
-                            (click)="setNpcDialogView({ mode: 'choices' })"
-                          >
-                            ◀ กลับ
-                          </button>
+                          <span class="text-[11px] font-bold text-ink-muted">ความคืบหน้าส่งของ</span>
                           <div
                             class="text-xs font-extrabold tabular-nums"
                             [class.text-emerald-700]="isDeliveryMission() ? canSubmitMissionDelivery() : store.isSeasonalMissionReady()"
@@ -825,19 +820,9 @@
                   <div class="space-y-3">
                     <!-- Top Confirm Trade Bar -->
                     <div class="npc-parchment rounded-2xl p-2.5 space-y-2 border-2 border-amber-500 text-ink">
-                      <div class="flex items-center justify-between gap-2">
-                        <button
-                          type="button"
-                          class="npc-close-pill px-2.5 py-1 rounded-xl text-[11px] font-bold cursor-pointer shrink-0"
-                          (click)="setNpcDialogView({ mode: 'choices' })"
-                        >
-                          ◀ กลับ
-                        </button>
-                        <div class="text-xs font-extrabold tabular-nums">
-                          <span>ซื้อ: <strong class="text-emerald-700">{{ cartSum() }}G</strong></span>
-                          <span class="mx-1.5 opacity-45">|</span>
-                          <span>วางแลก: <strong class="text-amber-800">{{ offerSum() }}G</strong></span>
-                        </div>
+                      <div class="flex items-center justify-between gap-2 text-xs font-extrabold tabular-nums">
+                        <span>ซื้อ: <strong class="text-emerald-700">{{ cartSum() }}G</strong></span>
+                        <span>วางแลก: <strong class="text-amber-800">{{ offerSum() }}G</strong></span>
                       </div>
 
                       <button
@@ -858,7 +843,7 @@
                       </button>
                     </div>
 
-                    <!-- Shop Columns: Portrait = 2 stacked horizontal rows, Landscape/Desktop = 2 independent vertical columns -->
+                    <!-- Shop Sections: Stacked top-bottom horizontal scroll rows across all viewports -->
                     <div class="shop-columns">
                       <!-- Left / Top: Shop Stock (Buy) -->
                       <div class="shop-col">
@@ -900,13 +885,6 @@
                   @if (selectedChainQuest(); as q) {
                     @if (!q.unlockedByHearts) {
                       <div class="npc-parchment rounded-2xl p-3 space-y-2.5 border-2 border-[#bfa88a] text-ink">
-                        <button
-                          type="button"
-                          class="npc-close-pill px-2.5 py-1 rounded-xl text-[11px] font-bold cursor-pointer"
-                          (click)="setNpcDialogView({ mode: 'choices' })"
-                        >
-                          ◀ กลับ
-                        </button>
                         <div class="rounded-xl p-2.5 bg-rose-50 border border-rose-300 text-rose-900 space-y-1">
                           <div class="font-bold text-xs">
                             🔒 ต้องมีความสนิท ❤️ {{ q.currentHearts }}/{{ q.reqHearts }} กับ {{ dialog.npcName }} ก่อน
@@ -920,26 +898,17 @@
                       <div class="space-y-2.5">
                         <!-- Top Confirm Bar -->
                         <div class="npc-parchment rounded-2xl p-2.5 space-y-2 border-2 border-amber-500 text-ink">
-                          <div class="flex items-center justify-between gap-2 flex-wrap">
-                            <button
-                              type="button"
-                              class="npc-close-pill px-2.5 py-1 rounded-xl text-[11px] font-bold cursor-pointer shrink-0"
-                              (click)="setNpcDialogView({ mode: 'choices' })"
-                            >
-                              ◀ กลับ
-                            </button>
-                            <div class="flex flex-wrap items-center justify-end gap-1">
-                              @for (req of q.step.reqs; track req.cardId) {
-                                @let picked = getQuestSelectedForCard(req.cardId);
-                                @let ok = picked >= req.qty;
-                                <span
-                                  class="px-2 py-0.5 rounded-lg border font-bold text-[11px] tabular-nums"
-                                  [ngClass]="ok ? 'bg-emerald-700/15 border-emerald-700/40 text-emerald-900' : 'bg-amber-700/15 border-amber-700/40 text-amber-950'"
-                                >
-                                  {{ getCard(req.cardId).icon }} {{ getCard(req.cardId).th }} {{ picked }}/{{ req.qty }}
-                                </span>
-                              }
-                            </div>
+                          <div class="flex flex-wrap items-center gap-1">
+                            @for (req of q.step.reqs; track req.cardId) {
+                              @let picked = getQuestSelectedForCard(req.cardId);
+                              @let ok = picked >= req.qty;
+                              <span
+                                class="px-2 py-0.5 rounded-lg border font-bold text-[11px] tabular-nums"
+                                [ngClass]="ok ? 'bg-emerald-700/15 border-emerald-700/40 text-emerald-900' : 'bg-amber-700/15 border-amber-700/40 text-amber-950'"
+                              >
+                                {{ getCard(req.cardId).icon }} {{ getCard(req.cardId).th }} {{ picked }}/{{ req.qty }}
+                              </span>
+                            }
                           </div>
 
                           <button
@@ -976,26 +945,17 @@
                     <div class="space-y-2.5">
                       <!-- Top Confirm Bar -->
                       <div class="npc-parchment rounded-2xl p-2.5 space-y-2 border-2 border-amber-500 text-ink">
-                        <div class="flex items-center justify-between gap-2 flex-wrap">
-                          <button
-                            type="button"
-                            class="npc-close-pill px-2.5 py-1 rounded-xl text-[11px] font-bold cursor-pointer shrink-0"
-                            (click)="setNpcDialogView({ mode: 'choices' })"
-                          >
-                            ◀ กลับ
-                          </button>
-                          <div class="flex flex-wrap items-center justify-end gap-1">
-                            @for (req of sq.reqs; track req.cardId) {
-                              @let picked = getQuestSelectedForCard(req.cardId);
-                              @let ok = picked >= req.qty;
-                              <span
-                                class="px-2 py-0.5 rounded-lg border font-bold text-[11px] tabular-nums"
-                                [ngClass]="ok ? 'bg-emerald-700/15 border-emerald-700/40 text-emerald-900' : 'bg-amber-700/15 border-amber-700/40 text-amber-950'"
-                              >
-                                {{ getCard(req.cardId).icon }} {{ getCard(req.cardId).th }} {{ picked }}/{{ req.qty }}
-                              </span>
-                            }
-                          </div>
+                        <div class="flex flex-wrap items-center gap-1">
+                          @for (req of sq.reqs; track req.cardId) {
+                            @let picked = getQuestSelectedForCard(req.cardId);
+                            @let ok = picked >= req.qty;
+                            <span
+                              class="px-2 py-0.5 rounded-lg border font-bold text-[11px] tabular-nums"
+                              [ngClass]="ok ? 'bg-emerald-700/15 border-emerald-700/40 text-emerald-900' : 'bg-amber-700/15 border-amber-700/40 text-amber-950'"
+                            >
+                              {{ getCard(req.cardId).icon }} {{ getCard(req.cardId).th }} {{ picked }}/{{ req.qty }}
+                            </span>
+                          }
                         </div>
 
                         <button
@@ -1018,7 +978,7 @@
                           [items]="questDeliveryTiles()"
                           emptyText="ยังไม่มีของที่ต้องการในกระเป๋า"
                           (adjust)="onAdjustQuestTile($event)"
-                            (infoClick)="onOpenItemInfo($event)"
+                          (infoClick)="onOpenItemInfo($event)"
                         />
                       </div>
                     </div>
@@ -1075,13 +1035,7 @@
                 <div class="space-y-2.5">
                   <div class="npc-parchment rounded-2xl p-2.5 space-y-2 border-2 border-amber-500 text-ink">
                     <div class="flex items-center justify-between gap-2">
-                      <button
-                        type="button"
-                        class="npc-close-pill px-2.5 py-1 rounded-xl text-[11px] font-bold cursor-pointer shrink-0"
-                        (click)="setSeasonEndView('choices')"
-                      >
-                        ◀ กลับ
-                      </button>
+                      <span class="text-[11px] font-bold text-ink-muted">ความคืบหน้าส่งของ</span>
                       <div
                         class="text-xs font-extrabold tabular-nums"
                         [class.text-emerald-700]="canSubmitMissionDelivery()"
@@ -1195,8 +1149,20 @@
             class="drawer-sheet font-ui w-full max-w-[360px] rounded-3xl p-4 space-y-3 text-ink shadow-2xl"
             (click)="$event.stopPropagation()"
           >
-            <!-- Header: Icon + Name + Type + Close -->
-            <div class="flex items-start justify-between gap-2 border-b border-wood-rim/40 pb-2.5">
+            <!-- Header: Top-Left Close + Icon + Name + Type -->
+            <div class="space-y-2 border-b border-wood-rim/40 pb-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  class="px-2.5 py-1 rounded-xl bg-wood-mid text-white text-xs font-bold cursor-pointer shrink-0"
+                  (click)="closeItemInfo()"
+                >
+                  ✕ ปิด
+                </button>
+                <span class="px-2 py-0.5 rounded-full bg-amber-900/10 text-amber-950 text-[10px] font-bold">
+                  {{ info.typeLabel }}
+                </span>
+              </div>
               <div class="flex items-center gap-2.5 min-w-0">
                 <div class="w-12 h-12 rounded-2xl bg-white/90 border-2 border-wood-rim/60 flex items-center justify-center text-3xl shrink-0 shadow-xs">
                   {{ info.card.icon }}
@@ -1205,25 +1171,15 @@
                   <h3 class="text-base font-extrabold text-ink leading-tight truncate m-0">
                     {{ info.card.th }}
                   </h3>
-                  <div class="flex items-center gap-1.5 mt-0.5 flex-wrap">
-                    <span class="px-2 py-0.5 rounded-full bg-amber-900/10 text-amber-950 text-[10px] font-bold">
-                      {{ info.typeLabel }}
-                    </span>
-                    @if (info.ownedCount > 0) {
+                  @if (info.ownedCount > 0) {
+                    <div class="mt-0.5">
                       <span class="px-2 py-0.5 rounded-full bg-wood-mid/15 text-ink-muted text-[10px] font-bold">
                         ในกระเป๋า ×{{ info.ownedCount }}
                       </span>
-                    }
-                  </div>
+                    </div>
+                  }
                 </div>
               </div>
-              <button
-                type="button"
-                class="px-2.5 py-1 rounded-xl bg-wood-mid text-white text-xs font-bold cursor-pointer shrink-0"
-                (click)="closeItemInfo()"
-              >
-                ปิด
-              </button>
             </div>
 
             <!-- Buy & Sell Prices -->

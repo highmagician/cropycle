@@ -8,9 +8,9 @@
     [class.npc-dialog-card--gold]="config().accentBorder === 'gold'"
     (click)="$event.stopPropagation()"
   >
-    <!-- LEFT (landscape/desktop) / TOP (mobile portrait): NPC Banner + Dialogue -->
+    <!-- LEFT (landscape/desktop) / TOP (mobile portrait): NPC Banner (with top-left Close/Back & bottom Name/Hearts overlay) + Dialogue -->
     <div class="npc-dialog-speaker shrink-0">
-      <div class="npc-dialog-banner-stage overflow-hidden bg-[#3a2212]">
+      <div class="npc-dialog-banner-stage relative overflow-hidden bg-[#3a2212]">
         <img
           [src]="config().backgroundSrc"
           [alt]="config().speakerName + ' scene'"
@@ -23,77 +23,79 @@
             class="npc-dialog-character-img pointer-events-none select-none"
           />
         }
+
+        <!-- Dark bottom fade scrim for crisp contrast on overlaid name & hearts -->
         <div class="npc-dialog-banner-scrim absolute inset-0 pointer-events-none"></div>
+
+        <!-- Top-left Back or Close button (standard top-left convention) -->
+        @if (config().backLabel || config().showClose) {
+          <button
+            type="button"
+            class="npc-banner-action-pill absolute top-2.5 left-2.5 z-10 px-2.5 py-1 rounded-xl text-xs font-extrabold cursor-pointer flex items-center gap-1"
+            [attr.data-dialog-topleft]="config().backLabel ? 'back' : 'close'"
+            (click)="onTopLeftAction()"
+          >
+            @if (config().backLabel; as backLbl) {
+              <span>◀ {{ backLbl }}</span>
+            } @else {
+              <span>✕ ปิด</span>
+            }
+          </button>
+        }
+
+        <!-- Top-right optional badges (e.g. page 1/3, chapter) -->
+        @if ((config().badges?.length ?? 0) > 0) {
+          <div class="absolute top-2.5 right-2.5 z-10 flex items-center gap-1.5">
+            @for (badge of config().badges ?? []; track badge.label) {
+              <span
+                class="px-2 py-0.5 rounded-full text-[10px] font-bold tabular-nums shadow"
+                [ngClass]="
+                  badge.tone === 'amber'
+                    ? 'bg-amber-600 text-white'
+                    : 'bg-black/55 border border-[#a97648]/75 text-[#ffebb8]'
+                "
+              >
+                {{ badge.label }}
+              </span>
+            }
+          </div>
+        }
+
+        <!-- Bottom-left overlaid NPC Name, Subtitle/Eyebrow & Hearts (no small portrait box) -->
+        <div class="npc-banner-identity absolute inset-x-0 bottom-0 z-10 px-3 pb-2 pt-7 pointer-events-none">
+          @if (config().eyebrow; as eyebrow) {
+            <div class="text-[11px] font-bold text-[#ffd89b] drop-shadow truncate max-w-[66%]">
+              {{ eyebrow }}
+            </div>
+          }
+          <h3 class="font-extrabold text-base sm:text-lg text-[#fffaf0] leading-tight drop-shadow truncate max-w-[66%] m-0">
+            {{ config().title }}
+          </h3>
+          @if (config().subtitle; as subtitle) {
+            <p class="text-[11px] text-[#f0dbc0] drop-shadow truncate max-w-[66%] m-0">
+              {{ subtitle }}
+            </p>
+          }
+          @if (config().hearts !== undefined && config().hearts !== null) {
+            <div class="text-xs mt-0.5 leading-none drop-shadow">
+              {{ filledHearts }}{{ emptyHearts }}
+            </div>
+          }
+        </div>
       </div>
 
+      <!-- Dialogue Speech Box cleanly below the banner -->
       <div class="npc-dialog-speech-slot">
         <div
-          class="npc-dialog-speech-box w-full max-h-full overflow-y-auto rounded-2xl p-2.5 sm:p-3 shadow-lg font-dialogue text-xs sm:text-sm leading-relaxed text-ink font-semibold whitespace-pre-line"
+          class="npc-dialog-speech-box w-full max-h-full overflow-y-auto rounded-2xl p-2.5 sm:p-3 shadow-md font-dialogue text-xs sm:text-sm leading-relaxed text-ink font-semibold whitespace-pre-line"
         >
           {{ config().dialogue }}
         </div>
       </div>
     </div>
 
-    <!-- RIGHT (landscape/desktop) / BOTTOM (mobile portrait): Header + Player Choices / Item Selection -->
+    <!-- RIGHT (landscape/desktop) / BOTTOM (mobile portrait): Choices / Quests / Shop Panel (full height!) -->
     <div class="npc-dialog-panel flex flex-col min-h-0 flex-1">
-      <div class="npc-dialog-header p-3 border-b border-[#a97648]/60 flex items-center justify-between gap-2 shrink-0">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-11 h-11 rounded-2xl border-2 border-[#f5c969] overflow-hidden bg-parchment shrink-0 shadow">
-            <img
-              [src]="config().portraitSrc"
-              [alt]="config().speakerName"
-              class="w-full h-full object-cover object-top"
-            />
-          </div>
-          <div class="min-w-0">
-            @if (config().eyebrow; as eyebrow) {
-              <div class="text-[11px] font-bold text-[#ffd89b] truncate">
-                {{ eyebrow }}
-              </div>
-            }
-            <h3 class="font-extrabold text-sm sm:text-base text-[#fff6e5] leading-tight truncate m-0">
-              {{ config().title }}
-            </h3>
-            @if (config().subtitle; as subtitle) {
-              <p class="text-xs text-[#e5caa5] truncate m-0">
-                {{ subtitle }}
-              </p>
-            }
-            @if (config().hearts !== undefined && config().hearts !== null) {
-              <div class="text-xs mt-0.5 leading-none">
-                {{ filledHearts }}{{ emptyHearts }}
-              </div>
-            }
-          </div>
-        </div>
-
-        <div class="flex items-center gap-1.5 shrink-0">
-          @for (badge of config().badges ?? []; track badge.label) {
-            <span
-              class="px-2 py-0.5 rounded-full text-[10px] font-bold tabular-nums"
-              [ngClass]="
-                badge.tone === 'amber'
-                  ? 'bg-amber-600 text-white'
-                  : 'bg-black/35 border border-[#a97648]/70 text-[#ffebb8]'
-              "
-            >
-              {{ badge.label }}
-            </span>
-          }
-
-          @if (config().showClose) {
-            <button
-              type="button"
-              class="npc-close-pill px-3 py-1 rounded-xl text-xs font-bold cursor-pointer shrink-0"
-              (click)="onCloseClick()"
-            >
-              ปิด
-            </button>
-          }
-        </div>
-      </div>
-
       <div class="npc-dialog-body p-3 pb-4 overflow-y-auto space-y-2.5 text-xs flex-1 min-h-0">
         <ng-content />
       </div>

@@ -475,6 +475,7 @@ export class GameShellComponent implements OnInit {
               tone: 'amber',
             },
           ],
+          backLabel: this.seasonEndView() === 'deliver' ? 'กลับ' : undefined,
           zIndex: 55,
           backdropDismiss: false,
         }),
@@ -540,6 +541,7 @@ export class GameShellComponent implements OnInit {
                 : npc.role,
           hearts,
           showClose: true,
+          backLabel: view.mode !== 'choices' ? 'กลับ' : undefined,
           zIndex: 50,
           backdropDismiss: true,
         }),
@@ -681,6 +683,16 @@ export class GameShellComponent implements OnInit {
       this.closeDrawer();
     } else if (dialog.kind === 'story') {
       this.closeStoryModal();
+    }
+  }
+
+  onNpcDialogBack(): void {
+    const dialog = this.activeNpcDialog();
+    if (!dialog) return;
+    if (dialog.kind === 'npc' && this.npcDialogView().mode !== 'choices') {
+      this.setNpcDialogView({ mode: 'choices' });
+    } else if (dialog.kind === 'season-end' && this.seasonEndView() === 'deliver') {
+      this.setSeasonEndView('choices');
     }
   }
 
