@@ -24,60 +24,63 @@
           />
         }
 
-        <!-- Dark bottom fade scrim for crisp contrast on overlaid name & hearts -->
+        <!-- Dark top & bottom fade scrim for crisp contrast on top bar & bottom speech -->
         <div class="npc-dialog-banner-scrim absolute inset-0 pointer-events-none"></div>
 
-        <!-- Top-left Back or Close button (standard top-left convention) -->
-        @if (config().backLabel || config().showClose) {
-          <button
-            type="button"
-            class="npc-banner-action-pill absolute top-2.5 left-2.5 z-10 px-2.5 py-1 rounded-xl text-xs font-extrabold cursor-pointer flex items-center gap-1"
-            [attr.data-dialog-topleft]="config().backLabel ? 'back' : 'close'"
-            (click)="onTopLeftAction()"
-          >
-            @if (config().backLabel; as backLbl) {
-              <span>◀ {{ backLbl }}</span>
-            } @else {
-              <span>✕ ปิด</span>
-            }
-          </button>
-        }
-
-        <!-- Top-right optional badges (e.g. page 1/3, chapter) -->
-        @if ((config().badges?.length ?? 0) > 0) {
-          <div class="absolute top-2.5 right-2.5 z-10 flex items-center gap-1.5">
-            @for (badge of config().badges ?? []; track badge.label) {
-              <span
-                class="px-2 py-0.5 rounded-full text-[10px] font-bold tabular-nums shadow"
-                [ngClass]="
-                  badge.tone === 'amber'
-                    ? 'bg-amber-600 text-white'
-                    : 'bg-black/55 border border-[#a97648]/75 text-[#ffebb8]'
-                "
-              >
-                {{ badge.label }}
-              </span>
-            }
-          </div>
-        }
-
-        <!-- Bottom overlaid NPC Name + right-aligned Hearts + Speech Box (leaving right side clear for NPC) -->
-        <div class="npc-banner-overlay absolute inset-x-0 bottom-0 z-10 px-2.5 pb-2.5 pt-8 flex flex-col gap-1.5 pointer-events-none">
-          @if (config().eyebrow; as eyebrow) {
-            <div class="text-[11px] font-bold text-[#ffd89b] drop-shadow truncate max-w-[66%]">
-              {{ eyebrow }}
-            </div>
+        <!-- Top edge bar: Top-left Back/Close + NPC Name + right-aligned Hearts / Badges -->
+        <div class="npc-banner-topbar absolute inset-x-0 top-0 z-10 px-2.5 pt-2.5 pb-6 flex items-center gap-2 pointer-events-none">
+          @if (config().backLabel || config().showClose) {
+            <button
+              type="button"
+              class="npc-banner-action-pill pointer-events-auto shrink-0 px-2.5 py-1 rounded-xl text-xs font-extrabold cursor-pointer flex items-center gap-1"
+              [attr.data-dialog-topleft]="config().backLabel ? 'back' : 'close'"
+              (click)="onTopLeftAction()"
+            >
+              @if (config().backLabel; as backLbl) {
+                <span>◀ {{ backLbl }}</span>
+              } @else {
+                <span>✕ ปิด</span>
+              }
+            </button>
           }
-          <div class="npc-banner-title-row flex items-center justify-between gap-2">
-            <h3 class="font-extrabold text-sm sm:text-base text-[#fffaf0] leading-tight drop-shadow truncate min-w-0 m-0">
-              {{ config().title }}
-            </h3>
-            @if (config().hearts !== undefined && config().hearts !== null) {
-              <div class="text-xs leading-none drop-shadow shrink-0 whitespace-nowrap">
-                {{ filledHearts }}{{ emptyHearts }}
+
+          <div class="min-w-0 flex-1">
+            @if (config().eyebrow; as eyebrow) {
+              <div class="text-[10px] font-bold text-[#ffd89b] leading-tight drop-shadow truncate">
+                {{ eyebrow }}
               </div>
             }
+            <h3 class="font-extrabold text-sm sm:text-base text-[#fffaf0] leading-tight drop-shadow truncate m-0">
+              {{ config().title }}
+            </h3>
           </div>
+
+          @if (config().hearts !== undefined && config().hearts !== null) {
+            <div class="text-xs leading-none drop-shadow shrink-0 whitespace-nowrap">
+              {{ filledHearts }}{{ emptyHearts }}
+            </div>
+          }
+
+          @if ((config().badges?.length ?? 0) > 0) {
+            <div class="shrink-0 flex items-center gap-1">
+              @for (badge of config().badges ?? []; track badge.label) {
+                <span
+                  class="px-2 py-0.5 rounded-full text-[10px] font-bold tabular-nums shadow"
+                  [ngClass]="
+                    badge.tone === 'amber'
+                      ? 'bg-amber-600 text-white'
+                      : 'bg-black/55 border border-[#a97648]/75 text-[#ffebb8]'
+                  "
+                >
+                  {{ badge.label }}
+                </span>
+              }
+            </div>
+          }
+        </div>
+
+        <!-- Bottom-left Speech Box (spans ~72-74% width, leaving right ~2/3 of NPC clear) -->
+        <div class="npc-banner-speech-anchor absolute inset-x-0 bottom-0 z-10 px-2.5 pb-2.5 pointer-events-none">
           <div class="npc-dialog-speech-wrap pointer-events-auto">
             <div
               class="npc-dialog-speech-box w-full overflow-y-auto rounded-2xl px-2.5 py-2 shadow-md font-dialogue text-xs sm:text-[13px] leading-snug text-ink font-semibold whitespace-pre-line"
