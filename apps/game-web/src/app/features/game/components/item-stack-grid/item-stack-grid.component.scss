@@ -78,6 +78,16 @@
   color: #6b3410;
 }
 
+.tile-price--confirm {
+  background: linear-gradient(180deg, #ea580c 0%, #c2410c 100%);
+  border: 1.5px solid #9a3412;
+  color: #ffffff;
+}
+
+.tile-action--confirm {
+  background: linear-gradient(180deg, #ea580c 0%, #c2410c 100%);
+}
+
 .tile-step-minus {
   background: rgba(107, 66, 38, 0.16);
   color: #382213;

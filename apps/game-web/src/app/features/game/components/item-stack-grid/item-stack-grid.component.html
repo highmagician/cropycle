@@ -3,13 +3,14 @@
     @for (tile of items(); track tile.key) {
       @let active = tile.selectedQty > 0;
       @let atMax = tile.selectedQty >= tile.maxQty;
+      @let isConfirming = mode() === 'action' && confirmTwoStep() && pendingConfirmKey() === tile.key;
       <div
         role="button"
         tabindex="0"
         class="item-tile rounded-2xl p-2 flex flex-col justify-between gap-1.5 select-none transition cursor-pointer"
         [ngClass]="{
-          'item-tile--active-amber': active && (tile.tone ?? 'amber') === 'amber',
-          'item-tile--active-emerald': active && tile.tone === 'emerald',
+          'item-tile--active-amber': (active || isConfirming) && (tile.tone ?? 'amber') === 'amber',
+          'item-tile--active-emerald': (active || isConfirming) && tile.tone === 'emerald',
           'item-tile--at-max': atMax && active
         }"
         [attr.data-item-tile]="tile.key"
@@ -18,7 +19,7 @@
         (keydown.enter)="onTileClick(tile)"
         (keydown.space)="$event.preventDefault(); onTileClick(tile)"
       >
-        <!-- Top Row: ? Info Button (top-left) + Prominent Sell/Buy/Count/Duration Badge (top-right) -->
+        <!-- Top Row: ? Info Button (top-left) + Prominent Price / Duration Badge (top-right) -->
         <div class="flex items-center justify-between gap-1">
           <button
             type="button"
@@ -31,11 +32,12 @@
           </button>
 
           <span
-            class="tile-price-badge px-1.5 py-0.5 rounded-lg text-xs font-extrabold leading-none shrink-0 tabular-nums"
+            class="tile-price-badge px-1.5 py-0.5 rounded-lg text-xs font-extrabold leading-none shrink-0 tabular-nums transition-colors"
             [ngClass]="{
-              'tile-price--sell': tile.priceKind === 'sell',
-              'tile-price--buy': tile.priceKind === 'buy',
-              'tile-price--quest': tile.priceKind === 'quest'
+              'tile-price--confirm': isConfirming,
+              'tile-price--sell': !isConfirming && tile.priceKind === 'sell',
+              'tile-price--buy': !isConfirming && tile.priceKind === 'buy',
+              'tile-price--quest': !isConfirming && tile.priceKind === 'quest'
             }"
           >
             {{ tile.priceText }}
@@ -48,15 +50,26 @@
           <span class="mt-1 text-[11px] font-extrabold text-ink leading-tight line-clamp-1 w-full">
             {{ tile.name }}
           </span>
+          @if (mode() === 'action' && tile.ownedCount !== undefined && tile.ownedCount !== null) {
+            <span class="text-[10px] font-bold text-ink-muted leading-tight tabular-nums">
+              มี ×{{ tile.ownedCount }}
+            </span>
+          }
         </div>
 
         <!-- Bottom Row: Action Pill (action mode) OR Stepper - | selected/owned | + (stepper mode) -->
         @if (mode() === 'action') {
           <div
-            class="w-full py-1 rounded-lg text-white text-[11px] font-extrabold text-center leading-none"
-            [ngClass]="tile.tone === 'emerald' ? 'bg-emerald-700' : 'bg-amber-600'"
+            class="w-full py-1 rounded-lg text-white text-[11px] font-extrabold text-center leading-none transition-colors"
+            [ngClass]="
+              isConfirming
+                ? 'tile-action--confirm shadow-xs'
+                : tile.tone === 'emerald'
+                  ? 'bg-emerald-700'
+                  : 'bg-amber-600'
+            "
           >
-            {{ tile.actionLabel ?? 'เลือก' }}
+            {{ isConfirming ? (tile.confirmLabel ?? '✓ ยืนยัน') : (tile.actionLabel ?? 'เลือก') }}
           </div>
         } @else {
           <div class="flex items-center justify-between gap-1 pt-0.5">

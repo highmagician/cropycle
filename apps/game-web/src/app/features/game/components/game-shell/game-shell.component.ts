@@ -361,8 +361,11 @@ export class GameShellComponent implements OnInit {
 
   readonly plotSeedTiles = computed<ItemGridTile[]>(() => {
     const cards = this.store.content.cards();
+    const recipes = this.store.content.recipes();
     return this.store.availableSeeds().map((seed) => {
       const card = cards[seed.cardId];
+      const growRecipe = recipes.find((r) => r.inputs.some((inp) => inp.cardId === seed.cardId));
+      const turns = growRecipe?.turns;
       return {
         key: seed.cardId,
         cardId: seed.cardId,
@@ -370,11 +373,13 @@ export class GameShellComponent implements OnInit {
         name: card?.th ?? seed.cardId,
         maxQty: seed.count,
         selectedQty: 0,
-        priceText: `×${seed.count}`,
+        ownedCount: seed.count,
+        priceText: turns ? `⏳ ${turns}w` : `×${seed.count}`,
         priceKind: 'buy',
         tone: 'emerald',
         actionLabel: 'ลงปลูก',
-        dataModalRecipe: this.getSeedRecipeId(seed.cardId) ?? undefined,
+        confirmLabel: '✓ ยืนยัน',
+        dataModalRecipe: growRecipe?.id ?? this.getSeedRecipeId(seed.cardId) ?? undefined,
       };
     });
   });
@@ -396,6 +401,7 @@ export class GameShellComponent implements OnInit {
         priceKind: 'sell',
         tone: 'amber',
         actionLabel: 'ผลิต',
+        confirmLabel: '✓ ยืนยัน',
         dataModalRecipe: recipe.id,
       };
     });
