@@ -27,8 +27,19 @@
 .npc-dialog-banner-stage {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 16 / 10;
+  min-height: 205px;
   flex-shrink: 0;
+}
+
+.npc-dialog-bg-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  z-index: 0;
 }
 
 .npc-dialog-character-img {
@@ -44,14 +55,14 @@
   filter: drop-shadow(0 4px 10px rgba(24, 12, 4, 0.42));
 }
 
-/* Bottom dark fade for high contrast on overlaid name & hearts + subtle top-left vignette for button */
+/* Bottom dark fade for high contrast on overlaid name, hearts & speech + subtle top-left vignette for button */
 .npc-dialog-banner-scrim {
   background:
     linear-gradient(
       to top,
-      rgba(20, 10, 4, 0.86) 0%,
-      rgba(20, 10, 4, 0.5) 36%,
-      rgba(20, 10, 4, 0.12) 62%,
+      rgba(20, 10, 4, 0.88) 0%,
+      rgba(20, 10, 4, 0.56) 44%,
+      rgba(20, 10, 4, 0.14) 70%,
       transparent 100%
     ),
     radial-gradient(ellipse at top left, rgba(20, 10, 4, 0.48) 0%, transparent 45%);
@@ -75,20 +86,20 @@
   }
 }
 
-.npc-banner-identity {
+.npc-banner-overlay {
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
 }
 
-.npc-dialog-speech-slot {
-  padding: 0.5rem 0.75rem;
-  max-height: 22dvh;
-  display: flex;
-  overflow: hidden;
+.npc-dialog-speech-wrap {
+  width: 65%;
+  max-width: 65%;
 }
 
 .npc-dialog-speech-box {
-  background: rgba(251, 244, 228, 0.96);
+  background: rgba(251, 244, 228, 0.94);
   border: 2px solid #b98552;
+  max-height: 86px;
+  text-shadow: none;
 }
 
 .npc-dialog-panel {
@@ -98,7 +109,7 @@
   color: #fff6e5;
 }
 
-/* Mobile Landscape & Large Desktop: 2-column layout (Left: Banner + Speech, Right: Choices/Items) */
+/* Mobile Landscape & Large Desktop: 2-column layout (Left: Full-height Banner + NPC + Speech, Right: Choices/Items) */
 @media (orientation: landscape) and (min-width: 560px), (min-width: 1024px) {
   .npc-dialog-card {
     max-width: min(94vw, 860px);
@@ -109,19 +120,30 @@
 
   .npc-dialog-speaker {
     width: 44%;
+    min-height: 0;
   }
 
-  .npc-dialog-speech-slot {
-    flex: 1 1 0%;
-    min-height: 0;
-    max-height: none;
-    padding: 0.625rem 0.75rem;
-    align-items: stretch;
+  .npc-dialog-banner-stage {
+    flex: 1 1 auto;
+    height: 100%;
+    aspect-ratio: auto;
+    min-height: 260px;
+  }
+
+  .npc-dialog-character-img {
+    right: -2%;
+    bottom: 0;
+    height: 94%;
+    max-width: 78%;
+  }
+
+  .npc-dialog-speech-wrap {
+    width: 66%;
+    max-width: 66%;
   }
 
   .npc-dialog-speech-box {
-    height: auto;
-    align-self: flex-start;
+    max-height: 132px;
   }
 
   .npc-dialog-panel {
@@ -145,18 +167,16 @@
   }
 
   .npc-dialog-banner-stage {
+    flex: 1 1 100%;
+    height: 100%;
     aspect-ratio: auto;
-    flex: 0 0 54%;
-    min-height: 132px;
-  }
-
-  .npc-dialog-speech-slot {
-    padding: 0.45rem 0.625rem;
+    min-height: 0;
   }
 
   .npc-dialog-speech-box {
-    padding: 0.45rem 0.625rem;
-    font-size: 0.75rem;
-    line-height: 1.4;
+    max-height: 96px;
+    padding: 0.4rem 0.55rem;
+    font-size: 0.72rem;
+    line-height: 1.38;
   }
 }

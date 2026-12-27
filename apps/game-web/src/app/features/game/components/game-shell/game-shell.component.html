@@ -157,10 +157,10 @@
           (click)="closeDrawer()"
         >
           <div
-            class="drawer-sheet font-ui w-full max-w-[460px] max-h-[82dvh] rounded-3xl p-4 overflow-y-auto space-y-3"
+            class="drawer-sheet font-ui w-full max-w-[460px] max-h-[82dvh] rounded-3xl flex flex-col overflow-hidden"
             (click)="$event.stopPropagation()"
           >
-            <div class="flex items-center gap-2.5 border-b border-wood-rim/40 pb-2">
+            <div class="shrink-0 flex items-center gap-2.5 border-b border-wood-rim/40 px-4 pt-3.5 pb-2.5">
               <button
                 type="button"
                 class="px-2.5 py-1 rounded-lg bg-wood-mid text-white text-xs font-bold cursor-pointer shrink-0"
@@ -180,6 +180,7 @@
               </h2>
             </div>
 
+            <div class="flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-3">
             <!-- PLOT / STATION PICKER -->
             @if (activeDrawer() === 'plot' && selectedPlot(); as plot) {
               @if (plot.kind === 'crop') {
@@ -643,6 +644,7 @@
                 </button>
               </div>
             }
+            </div>
           </div>
         </div>
       }
@@ -1141,28 +1143,31 @@
       <!-- =================================================================== -->
       @if (inspectedCardInfo(); as info) {
         <div
-          class="fixed inset-0 z-[70] bg-black/65 backdrop-blur-xs flex items-center justify-center p-4"
+          class="fixed inset-0 z-[70] bg-black/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
           (click)="closeItemInfo()"
         >
           <div
             data-item-info-modal="true"
-            class="drawer-sheet font-ui w-full max-w-[360px] rounded-3xl p-4 space-y-3 text-ink shadow-2xl"
+            class="drawer-sheet font-ui w-full max-w-[360px] max-h-[88dvh] rounded-3xl flex flex-col overflow-hidden text-ink shadow-2xl"
             (click)="$event.stopPropagation()"
           >
-            <!-- Header: Top-Left Close + Icon + Name + Type -->
-            <div class="space-y-2 border-b border-wood-rim/40 pb-2.5">
-              <div class="flex items-center justify-between gap-2">
-                <button
-                  type="button"
-                  class="px-2.5 py-1 rounded-xl bg-wood-mid text-white text-xs font-bold cursor-pointer shrink-0"
-                  (click)="closeItemInfo()"
-                >
-                  ✕ ปิด
-                </button>
-                <span class="px-2 py-0.5 rounded-full bg-amber-900/10 text-amber-950 text-[10px] font-bold">
-                  {{ info.typeLabel }}
-                </span>
-              </div>
+            <!-- Fixed Top Header: Top-Left Close + Type Badge (never scrolls away) -->
+            <div class="shrink-0 flex items-center justify-between gap-2 border-b border-wood-rim/40 px-4 pt-3 pb-2">
+              <button
+                type="button"
+                class="px-2.5 py-1 rounded-xl bg-wood-mid text-white text-xs font-bold cursor-pointer shrink-0"
+                (click)="closeItemInfo()"
+              >
+                ✕ ปิด
+              </button>
+              <span class="px-2 py-0.5 rounded-full bg-amber-900/10 text-amber-950 text-[10px] font-bold">
+                {{ info.typeLabel }}
+              </span>
+            </div>
+
+            <!-- Scrollable Item Detail Body -->
+            <div class="flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-3">
+              <!-- Icon + Name + Owned -->
               <div class="flex items-center gap-2.5 min-w-0">
                 <div class="w-12 h-12 rounded-2xl bg-white/90 border-2 border-wood-rim/60 flex items-center justify-center text-3xl shrink-0 shadow-xs">
                   {{ info.card.icon }}
@@ -1180,63 +1185,63 @@
                   }
                 </div>
               </div>
-            </div>
 
-            <!-- Buy & Sell Prices -->
-            <div class="grid grid-cols-2 gap-2 text-xs">
-              <div class="rounded-xl p-2 bg-emerald-50 border border-emerald-400/70">
-                <div class="text-[10px] font-bold text-emerald-800">ราคาซื้อ</div>
-                <div class="text-sm font-extrabold text-emerald-900 tabular-nums mt-0.5">
-                  {{ info.buyPrice > 0 ? info.buyPrice + 'G' : 'ไม่มีขาย' }}
+              <!-- Buy & Sell Prices -->
+              <div class="grid grid-cols-2 gap-2 text-xs">
+                <div class="rounded-xl p-2 bg-emerald-50 border border-emerald-400/70">
+                  <div class="text-[10px] font-bold text-emerald-800">ราคาซื้อ</div>
+                  <div class="text-sm font-extrabold text-emerald-900 tabular-nums mt-0.5">
+                    {{ info.buyPrice > 0 ? info.buyPrice + 'G' : 'ไม่มีขาย' }}
+                  </div>
+                </div>
+                <div class="rounded-xl p-2 bg-amber-50 border border-amber-400/70">
+                  <div class="text-[10px] font-bold text-amber-800">ราคาขาย</div>
+                  <div class="text-sm font-extrabold text-amber-900 tabular-nums mt-0.5">
+                    {{ info.sellPrice > 0 ? info.sellPrice + 'G' : 'ขายไม่ได้ (0G)' }}
+                  </div>
                 </div>
               </div>
-              <div class="rounded-xl p-2 bg-amber-50 border border-amber-400/70">
-                <div class="text-[10px] font-bold text-amber-800">ราคาขาย</div>
-                <div class="text-sm font-extrabold text-amber-900 tabular-nums mt-0.5">
-                  {{ info.sellPrice > 0 ? info.sellPrice + 'G' : 'ขายไม่ได้ (0G)' }}
-                </div>
-              </div>
-            </div>
 
-            <!-- Growth / Production Duration & Recipe -->
-            @if (info.growRecipe; as rec) {
-              @let out = getCard(rec.outputCardId);
-              <div class="rounded-xl p-2.5 bg-white/85 border border-wood-rim/50 space-y-1 text-xs">
-                <div class="font-extrabold text-ink">
-                  🌱 ระยะเวลาปลูก: <span class="text-emerald-800">{{ rec.turns }} สัปดาห์</span>
-                </div>
-                <div class="text-[11px] text-ink-muted">
-                  ผลผลิตที่ได้: <strong>{{ out.icon }} {{ out.th }} ×{{ rec.qty }}</strong>
-                </div>
-                @if (info.seasonsLabel) {
-                  <div class="text-[11px] text-ink-muted">ฤดูที่เหมาะสม: {{ info.seasonsLabel }}</div>
-                }
-              </div>
-            } @else if (info.craftRecipe) {
-              @let rec = info.craftRecipe;
-              <div class="rounded-xl p-2.5 bg-white/85 border border-wood-rim/50 space-y-1 text-xs">
-                <div class="font-extrabold text-ink">
-                  ⏳ ระยะเวลา{{ info.card.subtype === 'crop' ? 'ปลูก' : 'ผลิต' }}: <span class="text-amber-800">{{ rec.turns }} สัปดาห์</span>
-                </div>
-                <div class="text-[11px] text-ink-muted">
-                  วัตถุดิบ:
-                  @for (inp of rec.inputs; track inp.cardId; let last = $last) {
-                    <span>{{ getCard(inp.cardId).icon }} {{ getCard(inp.cardId).th }} ×{{ inp.qty }}{{ last ? '' : ' + ' }}</span>
+              <!-- Growth / Production Duration & Recipe -->
+              @if (info.growRecipe; as rec) {
+                @let out = getCard(rec.outputCardId);
+                <div class="rounded-xl p-2.5 bg-white/85 border border-wood-rim/50 space-y-1 text-xs">
+                  <div class="font-extrabold text-ink">
+                    🌱 ระยะเวลาปลูก: <span class="text-emerald-800">{{ rec.turns }} สัปดาห์</span>
+                  </div>
+                  <div class="text-[11px] text-ink-muted">
+                    ผลผลิตที่ได้: <strong>{{ out.icon }} {{ out.th }} ×{{ rec.qty }}</strong>
+                  </div>
+                  @if (info.seasonsLabel) {
+                    <div class="text-[11px] text-ink-muted">ฤดูที่เหมาะสม: {{ info.seasonsLabel }}</div>
                   }
                 </div>
-                @if (info.seasonsLabel) {
-                  <div class="text-[11px] text-ink-muted">ฤดูที่เหมาะสม: {{ info.seasonsLabel }}</div>
-                }
-              </div>
-            } @else if (info.seasonsLabel) {
-              <div class="rounded-xl p-2.5 bg-white/85 border border-wood-rim/50 text-xs text-ink-muted">
-                🗓️ ฤดูที่เหมาะสม: <strong>{{ info.seasonsLabel }}</strong>
-              </div>
-            }
+              } @else if (info.craftRecipe) {
+                @let rec = info.craftRecipe;
+                <div class="rounded-xl p-2.5 bg-white/85 border border-wood-rim/50 space-y-1 text-xs">
+                  <div class="font-extrabold text-ink">
+                    ⏳ ระยะเวลา{{ info.card.subtype === 'crop' ? 'ปลูก' : 'ผลิต' }}: <span class="text-amber-800">{{ rec.turns }} สัปดาห์</span>
+                  </div>
+                  <div class="text-[11px] text-ink-muted">
+                    วัตถุดิบ:
+                    @for (inp of rec.inputs; track inp.cardId; let last = $last) {
+                      <span>{{ getCard(inp.cardId).icon }} {{ getCard(inp.cardId).th }} ×{{ inp.qty }}{{ last ? '' : ' + ' }}</span>
+                    }
+                  </div>
+                  @if (info.seasonsLabel) {
+                    <div class="text-[11px] text-ink-muted">ฤดูที่เหมาะสม: {{ info.seasonsLabel }}</div>
+                  }
+                </div>
+              } @else if (info.seasonsLabel) {
+                <div class="rounded-xl p-2.5 bg-white/85 border border-wood-rim/50 text-xs text-ink-muted">
+                  🗓️ ฤดูที่เหมาะสม: <strong>{{ info.seasonsLabel }}</strong>
+                </div>
+              }
 
-            <!-- Narrative Description -->
-            <div class="rounded-xl p-2.5 bg-white/75 border border-wood-rim/45 text-xs leading-relaxed text-ink">
-              {{ info.card.desc }}
+              <!-- Narrative Description -->
+              <div class="rounded-xl p-2.5 bg-white/75 border border-wood-rim/45 text-xs leading-relaxed text-ink">
+                {{ info.card.desc }}
+              </div>
             </div>
           </div>
         </div>

@@ -61,35 +61,30 @@
           </div>
         }
 
-        <!-- Bottom-left overlaid NPC Name, Subtitle/Eyebrow & Hearts (no small portrait box) -->
-        <div class="npc-banner-identity absolute inset-x-0 bottom-0 z-10 px-3 pb-2 pt-7 pointer-events-none">
+        <!-- Bottom overlaid NPC Name + right-aligned Hearts + Speech Box (leaving right side clear for NPC) -->
+        <div class="npc-banner-overlay absolute inset-x-0 bottom-0 z-10 px-2.5 pb-2.5 pt-8 flex flex-col gap-1.5 pointer-events-none">
           @if (config().eyebrow; as eyebrow) {
             <div class="text-[11px] font-bold text-[#ffd89b] drop-shadow truncate max-w-[66%]">
               {{ eyebrow }}
             </div>
           }
-          <h3 class="font-extrabold text-base sm:text-lg text-[#fffaf0] leading-tight drop-shadow truncate max-w-[66%] m-0">
-            {{ config().title }}
-          </h3>
-          @if (config().subtitle; as subtitle) {
-            <p class="text-[11px] text-[#f0dbc0] drop-shadow truncate max-w-[66%] m-0">
-              {{ subtitle }}
-            </p>
-          }
-          @if (config().hearts !== undefined && config().hearts !== null) {
-            <div class="text-xs mt-0.5 leading-none drop-shadow">
-              {{ filledHearts }}{{ emptyHearts }}
+          <div class="npc-banner-title-row flex items-center justify-between gap-2">
+            <h3 class="font-extrabold text-sm sm:text-base text-[#fffaf0] leading-tight drop-shadow truncate min-w-0 m-0">
+              {{ config().title }}
+            </h3>
+            @if (config().hearts !== undefined && config().hearts !== null) {
+              <div class="text-xs leading-none drop-shadow shrink-0 whitespace-nowrap">
+                {{ filledHearts }}{{ emptyHearts }}
+              </div>
+            }
+          </div>
+          <div class="npc-dialog-speech-wrap pointer-events-auto">
+            <div
+              class="npc-dialog-speech-box w-full overflow-y-auto rounded-2xl px-2.5 py-2 shadow-md font-dialogue text-xs sm:text-[13px] leading-snug text-ink font-semibold whitespace-pre-line"
+            >
+              {{ config().dialogue }}
             </div>
-          }
-        </div>
-      </div>
-
-      <!-- Dialogue Speech Box cleanly below the banner -->
-      <div class="npc-dialog-speech-slot">
-        <div
-          class="npc-dialog-speech-box w-full max-h-full overflow-y-auto rounded-2xl p-2.5 sm:p-3 shadow-md font-dialogue text-xs sm:text-sm leading-relaxed text-ink font-semibold whitespace-pre-line"
-        >
-          {{ config().dialogue }}
+          </div>
         </div>
       </div>
     </div>
