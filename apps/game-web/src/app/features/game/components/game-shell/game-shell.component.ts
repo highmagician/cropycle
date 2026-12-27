@@ -14,6 +14,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import {
   GAME_ASSETS,
   getDialogSceneBackground,
+  getItemSprite,
   getNpcBustSprite,
   getNpcDefaultDialogScene,
 } from '../../../../core/constants/game-assets.constants';
@@ -434,6 +435,10 @@ export class GameShellComponent implements OnInit {
 
   closeMissionInfo(): void {
     this.missionInfoOpen.set(false);
+  }
+
+  getItemSpriteUrl(cardId: string): string | null {
+    return getItemSprite(cardId);
   }
 
   readonly inspectedCardId = signal<string | null>(null);

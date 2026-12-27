@@ -1208,8 +1208,17 @@
             <div class="flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-3">
               <!-- Icon + Name + Owned -->
               <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-12 h-12 rounded-2xl bg-white/90 border-2 border-wood-rim/60 flex items-center justify-center text-3xl shrink-0 shadow-xs">
-                  {{ info.card.icon }}
+                <div class="w-14 h-14 rounded-2xl bg-white/90 border-2 border-wood-rim/60 flex items-center justify-center text-3xl shrink-0 shadow-xs p-1">
+                  @if (getItemSpriteUrl(info.card.id); as itemSprite) {
+                    <img
+                      [src]="itemSprite"
+                      [alt]="info.card.th"
+                      decoding="async"
+                      class="w-full h-full object-contain drop-shadow-xs"
+                    />
+                  } @else {
+                    {{ info.card.icon }}
+                  }
                 </div>
                 <div class="min-w-0">
                   <h3 class="text-base font-extrabold text-ink leading-tight truncate m-0">
