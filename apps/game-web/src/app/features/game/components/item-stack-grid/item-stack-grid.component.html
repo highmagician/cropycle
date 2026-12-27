@@ -1,5 +1,5 @@
 @if (items().length > 0) {
-  <div class="item-stack-grid">
+  <div class="item-stack-grid" [class.item-stack-grid--shop]="layout() === 'shop-responsive'">
     @for (tile of items(); track tile.key) {
       @let active = tile.selectedQty > 0;
       @let atMax = tile.selectedQty >= tile.maxQty;

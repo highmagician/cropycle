@@ -39,3 +39,39 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* Responsive Barter Shop layout: stacked horizontal rows on portrait, 2 independent vertical columns on landscape/desktop */
+.shop-columns {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.shop-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+@media (orientation: landscape) and (min-width: 560px), (min-width: 1024px) {
+  .shop-columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.625rem;
+    align-items: stretch;
+  }
+
+  .shop-col-scroll {
+    max-height: min(46dvh, 380px);
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .shop-col-scroll {
+    max-height: calc(90dvh - 200px);
+    min-height: 120px;
+  }
+}

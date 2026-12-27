@@ -858,30 +858,39 @@
                       </button>
                     </div>
 
-                    <!-- 1. Shop Stock Item Icon Grid (Buy) -->
-                    <div class="space-y-1.5">
-                      <div class="text-[11px] font-bold text-[#ffebb8]">
-                        1. สินค้าในร้านป้าสมศรี (แตะหรือกด +/- เพื่อเลือกซื้อ)
+                    <!-- Shop Columns: Portrait = 2 stacked horizontal rows, Landscape/Desktop = 2 independent vertical columns -->
+                    <div class="shop-columns">
+                      <!-- Left / Top: Shop Stock (Buy) -->
+                      <div class="shop-col">
+                        <div class="text-[11px] font-bold text-[#ffebb8] shrink-0 pb-1.5">
+                          1. สินค้าในร้านป้าสมศรี (ซื้อ)
+                        </div>
+                        <div class="shop-col-scroll">
+                          <app-item-stack-grid
+                            layout="shop-responsive"
+                            [items]="tradeCartTiles()"
+                            emptyText="ไม่มีสินค้าในร้านขณะนี้"
+                            (adjust)="onAdjustTradeCartTile($event)"
+                            (infoClick)="onOpenItemInfo($event)"
+                          />
+                        </div>
                       </div>
-                      <app-item-stack-grid
-                        [items]="tradeCartTiles()"
-                        emptyText="ไม่มีสินค้าในร้านขณะนี้"
-                        (adjust)="onAdjustTradeCartTile($event)"
-                        (infoClick)="onOpenItemInfo($event)"
-                      />
-                    </div>
 
-                    <!-- 2. Bag Offer Item Icon Grid (Sell / Barter) -->
-                    <div class="space-y-1.5">
-                      <div class="text-[11px] font-bold text-[#ffebb8]">
-                        2. ของในกระเป๋าที่จะวางแลก (แตะหรือกด +/-)
+                      <!-- Right / Bottom: Bag Offer (Sell / Barter) -->
+                      <div class="shop-col">
+                        <div class="text-[11px] font-bold text-[#ffebb8] shrink-0 pb-1.5">
+                          2. ของในกระเป๋า (วางแลก)
+                        </div>
+                        <div class="shop-col-scroll">
+                          <app-item-stack-grid
+                            layout="shop-responsive"
+                            [items]="tradeOfferTiles()"
+                            emptyText="ยังไม่มีสินค้าที่ขายได้ในกระเป๋า"
+                            (adjust)="onAdjustTradeOfferTile($event)"
+                            (infoClick)="onOpenItemInfo($event)"
+                          />
+                        </div>
                       </div>
-                      <app-item-stack-grid
-                        [items]="tradeOfferTiles()"
-                        emptyText="ยังไม่มีสินค้าที่ขายได้ในกระเป๋า"
-                        (adjust)="onAdjustTradeOfferTile($event)"
-                        (infoClick)="onOpenItemInfo($event)"
-                      />
                     </div>
                   </div>
                 }

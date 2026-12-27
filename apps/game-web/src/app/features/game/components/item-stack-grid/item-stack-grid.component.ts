@@ -28,6 +28,7 @@ export interface ItemGridTile {
 export class ItemStackGridComponent {
   readonly items = input.required<ItemGridTile[]>();
   readonly emptyText = input<string>('ยังไม่มีไอเทมที่เลือกได้ในกระเป๋า');
+  readonly layout = input<'grid' | 'shop-responsive'>('grid');
 
   readonly adjust = output<{ key: string; delta: number }>();
   readonly infoClick = output<string>();
