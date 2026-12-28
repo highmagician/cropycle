@@ -6,7 +6,7 @@
   },
   "newProjectRoot": "projects",
   "projects": {
-    "content-editor": {
+    "admin-web": {
       "projectType": "application",
       "schematics": {
         "@schematics/angular:component": {
@@ -42,7 +42,7 @@
         "build": {
           "builder": "@angular-devkit/build-angular:application",
           "options": {
-            "outputPath": "dist/content-editor",
+            "outputPath": "dist/admin-web",
             "index": "src/index.html",
             "browser": "src/main.ts",
             "polyfills": [
@@ -89,10 +89,10 @@
           "builder": "@angular-devkit/build-angular:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "content-editor:build:production"
+              "buildTarget": "admin-web:build:production"
             },
             "development": {
-              "buildTarget": "content-editor:build:development"
+              "buildTarget": "admin-web:build:development"
             }
           },
           "defaultConfiguration": "development"

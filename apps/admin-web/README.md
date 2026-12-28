@@ -1,4 +1,4 @@
-# Cropycle Content Editor
+# Cropycle Admin Web
 
 Angular app for editing NPC scripts (profiles + dialogues), items/cards, and seasonal mission scripts.
 It imports the game's data directly from `apps/game-web`, keeps edits in `localStorage`, and exports

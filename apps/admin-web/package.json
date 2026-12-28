@@ -1,5 +1,5 @@
 {
-  "name": "@cropycle/content-editor",
+  "name": "@cropycle/admin-web",
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
