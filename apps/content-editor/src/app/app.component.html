@@ -1,0 +1,175 @@
+<header>
+  <h1>🌾 Cropycle Content Editor</h1>
+  <nav>
+    <button [class.active]="tab() === 'npcs'" (click)="tab.set('npcs')">👥 NPC Script</button>
+    <button [class.active]="tab() === 'items'" (click)="tab.set('items')">🎒 ไอเทม</button>
+    <button [class.active]="tab() === 'missions'" (click)="tab.set('missions')">📜 สคริปต์ภารกิจ</button>
+    <button [class.active]="tab() === 'export'" (click)="tab.set('export')">⬇️ Export</button>
+  </nav>
+  <span class="spacer"></span>
+  @if (store.dirty()) { <span class="badge">มีการแก้ไข</span> }
+  @if (message()) { <span class="msg">{{ message() }}</span> }
+</header>
+
+@if (store.issues().length) {
+  <details class="issues"><summary>⚠️ พบ {{ store.issues().length }} ข้อควรตรวจสอบ</summary>
+    <ul>@for (i of store.issues(); track $index) { <li>{{ i }}</li> }</ul>
+  </details>
+}
+
+<main (input)="store.save()" (change)="store.save()">
+@switch (tab()) {
+  @case ('npcs') {
+    <div class="split">
+      <aside>
+        @for (n of store.npcs(); track n.id) {
+          <button class="row" [class.sel]="n.id === npcSel()?.id" (click)="selNpc.set(n.id)">{{ n.avatar }} {{ n.name }} <small>{{ n.id }}</small></button>
+        }
+        <button class="primary" (click)="addNpc()">+ เพิ่ม NPC</button>
+      </aside>
+      @if (npcSel(); as n) {
+        <section class="panel">
+          <div class="grid">
+            <label>ID (แก้ ID อาจกระทบ type NpcId ในเกม)<input [(ngModel)]="n.id" /></label>
+            <label>ชื่อ<input [(ngModel)]="n.name" /></label>
+            <label>บทบาท<input [(ngModel)]="n.role" /></label>
+            <label>Avatar (emoji)<input [(ngModel)]="n.avatar" /></label>
+            <label>ฉาก<select [(ngModel)]="n.placement.scene"><option>farm</option><option>village</option></select></label>
+            <label>โหมด<select [(ngModel)]="n.placement.mode"><option>stroll</option><option>fixed</option></select></label>
+            <label>ปฏิสัมพันธ์<select [(ngModel)]="n.placement.interaction"><option>dialogue</option><option>shop</option></select></label>
+            @if (n.placement.mode === 'stroll') {
+              <label>strollClass<input [ngModel]="n.placement.strollClass" (ngModelChange)="n.placement.strollClass = $event" /></label>
+            } @else {
+              <label>left<input [ngModel]="n.placement.left" (ngModelChange)="n.placement.left = $event" /></label>
+              <label>bottom<input [ngModel]="n.placement.bottom" (ngModelChange)="n.placement.bottom = $event" /></label>
+            }
+          </div>
+          <h3>บทสนทนา ({{ n.dialogues.length }})</h3>
+          @for (d of n.dialogues; track $index) {
+            <div class="line">
+              <textarea [ngModel]="d" (ngModelChange)="setDialogue(n, $index, $event)"></textarea>
+              <div class="btns">
+                <button (click)="moveDialogue(n, $index, -1)">↑</button>
+                <button (click)="moveDialogue(n, $index, 1)">↓</button>
+                <button class="danger" (click)="removeDialogue(n, $index)">✕</button>
+              </div>
+            </div>
+          }
+          <button (click)="addDialogue(n)">+ เพิ่มบทสนทนา</button>
+          <hr />
+          <button class="danger" (click)="removeNpc(n)">ลบ NPC นี้</button>
+        </section>
+      }
+    </div>
+  }
+
+  @case ('items') {
+    <div class="split">
+      <aside>
+        <input placeholder="ค้นหา id / ชื่อ" [ngModel]="search()" (ngModelChange)="search.set($event)" />
+        <select [ngModel]="groupFilter()" (ngModelChange)="groupFilter.set($event)">
+          <option value="">ทุกหมวด</option>
+          @for (g of groups; track g.id) { <option [value]="g.id">{{ g.label }}</option> }
+        </select>
+        <div class="list">
+        @for (c of filteredCards(); track c.card.id) {
+          <button class="row" [class.sel]="c.card.id === cardSel()?.card?.id" (click)="selCard.set(c.card.id)">{{ c.card.icon }} {{ c.card.th }} <small>{{ c.card.id }}</small></button>
+        }
+        </div>
+        <select #g (change)="addCard($any(g.value)); g.value = ''"><option value="">+ เพิ่มไอเทมในหมวด...</option>
+          @for (g of groups; track g.id) { <option [value]="g.id">{{ g.label }}</option> }
+        </select>
+      </aside>
+      @if (cardSel(); as e) {
+        <section class="panel">
+          <div class="grid">
+            <label>ID<input [(ngModel)]="e.card.id" /></label>
+            <label>ไอคอน<input [(ngModel)]="e.card.icon" /></label>
+            <label>ชื่อ (EN)<input [(ngModel)]="e.card.name" /></label>
+            <label>ชื่อ (TH)<input [(ngModel)]="e.card.th" /></label>
+            <label>หมวด (ไฟล์ปลายทาง)<select [(ngModel)]="e.group">@for (g of groups; track g.id) { <option [value]="g.id">{{ g.label }}</option> }</select></label>
+            <label>type<select [(ngModel)]="e.card.type">@for (c of categories; track c) { <option>{{ c }}</option> }</select></label>
+            <label>subtype<select [ngModel]="e.card.subtype ?? ''" (ngModelChange)="optional(e.card, 'subtype', $event)">@for (s of subtypes; track s) { <option [value]="s">{{ s || '—' }}</option> }</select></label>
+            <label>tier<select [(ngModel)]="e.card.tier">@for (t of tiers; track t) { <option [ngValue]="t">{{ t }}</option> }</select></label>
+            <label>sellValue<input type="number" min="0" [(ngModel)]="e.card.sellValue" /></label>
+            <label>buyValue<input type="number" min="0" [(ngModel)]="e.card.buyValue" /></label>
+            <label>assetValue (ถ้ามี)<input type="number" [ngModel]="e.card.assetValue" (ngModelChange)="e.card.assetValue = $event === null || $event === '' ? undefined : $event" /></label>
+            <label>reqTool<input [ngModel]="e.card.reqTool ?? ''" (ngModelChange)="optional(e.card, 'reqTool', $event)" /></label>
+          </div>
+          <div class="checks">ฤดูกาล:
+            @for (s of seasons; track s) {
+              <label class="chk"><input type="checkbox" [checked]="seasonsHas(e.card.seasons, s)" (change)="toggleSeason(e.card, s)" /> {{ s }}</label>
+            }
+            <label class="chk"><input type="checkbox" [(ngModel)]="e.card.rare" /> rare</label>
+          </div>
+          <label>คำอธิบาย<textarea [(ngModel)]="e.card.desc"></textarea></label>
+          <hr />
+          <button class="danger" (click)="removeCard(e.card.id)">ลบไอเทมนี้</button>
+        </section>
+      }
+    </div>
+  }
+
+  @case ('missions') {
+    <div class="split">
+      <aside>
+        @for (m of store.missions(); track m.mission.id) {
+          <button class="row" [class.sel]="m.mission.id === missionSel()?.mission?.id" (click)="selMission.set(m.mission.id)">{{ m.mission.icon }} {{ m.mission.title }} <small>{{ m.kind === 'story' ? 'เนื้อเรื่อง #' + m.mission.storyOrder : 'ซ้ำได้: ' + m.key }}</small></button>
+        }
+      </aside>
+      @if (missionSel(); as ms) {
+        <section class="panel">
+          @let m = ms.mission;
+          <div class="grid">
+            <label>ID<input [(ngModel)]="m.id" /></label>
+            <label>ไอคอน<input [(ngModel)]="m.icon" /></label>
+            <label>ชื่อภารกิจ<input [(ngModel)]="m.title" /></label>
+            <label>NPC เจ้าของภารกิจ<select [(ngModel)]="m.npcId">@for (id of npcIds(); track id) { <option [value]="id">{{ id }}</option> }</select></label>
+            <label>baseGoldReward<input type="number" [(ngModel)]="m.baseGoldReward" /></label>
+            <label>heartGain<input type="number" [(ngModel)]="m.heartGain" /></label>
+            <label>onTimeBonusGold<input type="number" [(ngModel)]="m.onTimeBonusGold" /></label>
+          </div>
+          <label>คำอธิบายภารกิจ<textarea [(ngModel)]="m.desc"></textarea></label>
+          <label>ข้อความตอนสิ้นฤดู (seasonEndPrompt)<textarea [(ngModel)]="m.seasonEndPrompt"></textarea></label>
+          @for (sec of [['introLines','เปิดภารกิจ'],['doneLines','สำเร็จ'],['failLines','ล้มเหลว']]; track sec[0]) {
+            <h3>{{ sec[1] }}</h3>
+            @for (l of lines(m, $any(sec[0])); track $index) {
+              <div class="line">
+                <div class="who">
+                  <select [(ngModel)]="l.npcId">@for (id of npcIds(); track id) { <option [value]="id">{{ id }}</option> }</select>
+                  <select [ngModel]="l.scene ?? ''" (ngModelChange)="setScene(l, $event)">@for (s of scenes; track s) { <option [value]="s">{{ s || 'ฉากอัตโนมัติ' }}</option> }</select>
+                </div>
+                <textarea [(ngModel)]="l.text"></textarea>
+                <div class="btns"><button class="danger" (click)="removeLine(m, $any(sec[0]), $index)">✕</button></div>
+              </div>
+            }
+            <button (click)="addLine(m, $any(sec[0]))">+ เพิ่มบรรทัด</button>
+          }
+          <p class="hint">เงื่อนไขการส่งของ (objectiveType / deliveryRule) ยังคงค่าเดิม แก้ได้ที่ไฟล์ TS หรือผ่าน JSON</p>
+        </section>
+      }
+    </div>
+  }
+
+  @case ('export') {
+    <section class="panel">
+      <p>แก้ไขเสร็จแล้ว ดาวน์โหลดไฟล์ <code>.ts</code> ไปวางทับใน <code>apps/game-web/src/app/core/data</code> (หรือ <code>constants</code> สำหรับสคริปต์ภารกิจ) เกมจะใช้ข้อมูลใหม่ทันที</p>
+      <div class="bar">
+        <select [ngModel]="exportKind()" (ngModelChange)="exportKind.set($event)">
+          <option value="npcs">npcs.data.ts</option>
+          <option value="items">items.data.ts</option>
+          <option value="stations">stations-tools.data.ts</option>
+          <option value="missions">seasonal-missions.script.ts</option>
+        </select>
+        <button class="primary" (click)="downloadTs()">ดาวน์โหลด {{ exportFile() }}</button>
+        <button (click)="copy()">คัดลอก</button>
+        <span class="spacer"></span>
+        <button (click)="downloadJson()">Export JSON (สำรอง)</button>
+        <label class="file">Import JSON<input type="file" accept=".json" (change)="importFile($event)" /></label>
+        <button class="danger" (click)="reset()">รีเซ็ตเป็นค่าเดิม</button>
+      </div>
+      <pre>{{ exportText() }}</pre>
+    </section>
+  }
+}
+</main>
