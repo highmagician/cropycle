@@ -206,7 +206,6 @@
               } @else if (plot.kind === 'crop') {
                 <app-item-stack-grid
                   mode="action"
-                  [confirmTwoStep]="true"
                   [items]="plotSeedTiles()"
                   emptyText="ยังไม่มีเมล็ดพันธุ์ในกระเป๋า ลองไปแลกเมล็ดที่ร้านป้าสมศรีในหมู่บ้าน!"
                   (tileSelect)="onPlantSeed($event.cardId)"
@@ -215,7 +214,6 @@
               } @else {
                 <app-item-stack-grid
                   mode="action"
-                  [confirmTwoStep]="true"
                   [items]="plotCraftTiles()"
                   emptyText="ยังไม่มีสูตรผลิตที่ปลดล็อกสำหรับสถานีนี้"
                   (tileSelect)="onCraftRecipe($event.key)"

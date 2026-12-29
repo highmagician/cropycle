@@ -6,6 +6,7 @@
       @let ready = isReady(plot);
 
       @let cancellable = isCancellable(plot);
+      @let animatingStart = isAnimatingStart(plot.id);
 
       <div
         class="ground-station flex flex-col items-center select-none cursor-pointer"
@@ -22,7 +23,31 @@
             class="ground-station-img"
             [class.opacity-65]="!unlocked || digging"
             [class.grayscale]="!unlocked"
+            [class.production-pulse]="animatingStart"
           />
+
+          @if (animatingStart) {
+            <div class="ingredient-drop-layer absolute inset-0 pointer-events-none z-20 overflow-visible">
+              @for (piece of getDropPieces(plot.id); track piece.key) {
+                <div
+                  class="ingredient-drop-piece"
+                  [style.--drop-x.px]="piece.offsetX"
+                  [style.animation-delay.ms]="piece.delayMs"
+                  [style.animation-duration.ms]="piece.durationMs"
+                >
+                  @if (getOutputSpriteUrl(piece.cardId); as pieceSprite) {
+                    <img
+                      [src]="pieceSprite"
+                      [alt]="getOutputName(piece.cardId)"
+                      class="w-8 h-8 object-contain drop-shadow-[0_3px_4px_rgba(24,12,4,0.55)]"
+                    />
+                  } @else {
+                    <app-game-icon [icon]="piece.cardId" [fallback]="getOutputIcon(piece.cardId)" [size]="28" />
+                  }
+                </div>
+              }
+            </div>
+          }
 
           @if (cancellable) {
             <button
@@ -47,6 +72,7 @@
               <div
                 class="ground-crops absolute pointer-events-none"
                 [class.ground-crops--growing]="!ready"
+                [class.production-fade-in]="animatingStart"
               >
                 @let plantSrc = getPlotPlantSpriteUrl(job.outputId, job.remainingWeeks);
                 @for (layer of plotPlantLayers; track layer.id) {
@@ -60,7 +86,10 @@
                 }
               </div>
             } @else {
-              <div class="station-output-badge absolute bottom-2 right-2 px-2 py-0.5 rounded-full flex items-center gap-1 text-xs font-extrabold pointer-events-none">
+              <div
+                class="station-output-badge absolute bottom-2 right-2 px-2 py-0.5 rounded-full flex items-center gap-1 text-xs font-extrabold pointer-events-none"
+                [class.production-fade-in]="animatingStart"
+              >
                 <app-game-icon [icon]="job.outputId" [fallback]="getOutputIcon(job.outputId)" [size]="18" />
                 <span>×{{ job.qty }}</span>
               </div>
@@ -68,7 +97,10 @@
 
             <!-- Turn Timer Badge (e.g., 1w) -->
             @if (!ready) {
-              <span class="timer-pill absolute top-1.5 left-1.5 px-2 py-0.5 rounded-full text-[11px] font-extrabold pointer-events-none inline-flex items-center gap-1">
+              <span
+                class="timer-pill absolute top-1.5 left-1.5 px-2 py-0.5 rounded-full text-[11px] font-extrabold pointer-events-none inline-flex items-center gap-1"
+                [class.production-fade-in]="animatingStart"
+              >
                 <app-game-icon icon="hourglass" [size]="13" />
                 <span>{{ job.remainingWeeks }}w · 1 MD</span>
               </span>
