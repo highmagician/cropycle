@@ -1,5 +1,5 @@
 <section class="font-ui px-3 sm:px-4 pt-2 pb-4">
-  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-x-3 gap-y-4 items-end">
+  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-x-3 gap-y-4 items-start">
     @for (plot of plots(); track plot.id) {
       @let unlocked = hasRequiredTool(plot.stationId);
       @let digging = isDigging(plot);
@@ -15,7 +15,7 @@
         (click)="onCardClick(plot)"
       >
         <!-- Station / Plot PNG Sprite + Crop / Timer Overlay -->
-        <div class="ground-station-art relative w-full flex items-end justify-center min-h-[112px]">
+        <div class="ground-station-art relative w-full flex items-end justify-center h-[120px]">
           <img
             [src]="getStationSpriteUrl(plot.stationId)"
             [alt]="getStationName(plot.stationId)"
@@ -129,7 +129,7 @@
         } @else if (plot.job) {
           @let job = plot.job;
           @if (ready) {
-            <div class="ground-plaque flex items-center justify-center gap-1.5">
+            <div class="ground-plaque ground-plaque--row gap-1.5">
               <span class="text-xs font-extrabold truncate">
                 {{ getOutputName(job.outputId) }} ×{{ job.qty }}
               </span>
