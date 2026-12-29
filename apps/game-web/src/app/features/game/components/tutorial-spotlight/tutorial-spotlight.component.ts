@@ -81,7 +81,7 @@ export class TutorialSpotlightComponent {
           key: 's2-end-w1',
           stepNum: 2,
           weekLabel: 'สัปดาห์ 1 · ขั้น 2/10',
-          selector: '[data-action="end-week"]',
+          selector: '[data-action="end-turn"]',
           hint: 'แตะปุ่ม "จบสัปดาห์"',
           text: '“เยี่ยมมาก! แปลงปลูกต้องใช้เวลาขุด 1 สัปดาห์ แตะปุ่ม จบสัปดาห์ เพื่อเข้าสู่สัปดาห์ที่ 2 แล้วแปลงใหม่จะพร้อมปลูกเลย!”',
         };
@@ -129,7 +129,7 @@ export class TutorialSpotlightComponent {
             key: 's6a-offer-herb',
             stepNum: 6,
             weekLabel: 'สัปดาห์ 2 · ขั้น 6/10',
-            selector: '[data-item-tile^="wild_herb::"]',
+            selector: '[data-item-tile^="wild_herb::"], [data-item-tile="wild_herb"]',
             hint: 'แตะเลือก "สมุนไพรป่า" เพื่อวางแลก (1G)',
             text: '“ร้านป้าสมศรีใช้ระบบแลกเปลี่ยนให้มูลค่าเท่ากันนะ แตะที่ สมุนไพรป่า ในกระเป๋าเพื่อวางแลก (1G) ก่อนเลย!”',
           };
@@ -138,7 +138,7 @@ export class TutorialSpotlightComponent {
           key: 's6b-buy-radish',
           stepNum: 6,
           weekLabel: 'สัปดาห์ 2 · ขั้น 6/10',
-          selector: '[data-item-tile="turnip_seed"]',
+          selector: '[data-item-tile="turnip_seed"], [data-item-tile^="turnip_seed::"]',
           hint: 'แตะเลือกซื้อ "เมล็ดไชเท้า" (1G)',
           text: '“วางสมุนไพรป่า 1G แล้ว! ทีนี้แตะที่ เมล็ดไชเท้า (ราคาซื้อ 1G มีขายทุกฤดู) เพื่อหยิบใส่ตะกร้าเลยหลาน”',
         };
@@ -166,7 +166,7 @@ export class TutorialSpotlightComponent {
           key: 's8b-plant-radish',
           stepNum: 8,
           weekLabel: 'สัปดาห์ 2 · ขั้น 8/10',
-          selector: '[data-item-tile^="turnip_seed::"]',
+          selector: '[data-item-tile="turnip_seed"], [data-item-tile^="turnip_seed::"]',
           hint: 'แตะ "เมล็ดไชเท้า" เพื่อสั่งปลูก',
           text: '“แตะที่ เมล็ดไชเท้า หนึ่งครั้งเพื่อลงปลูกได้เลย! ไชเท้าปลูกง่ายโตไว ฤดูร้อนใช้เวลาแค่ 1 สัปดาห์ (1 MD) ก็เก็บเกี่ยวได้แล้ว”',
         };
@@ -175,7 +175,7 @@ export class TutorialSpotlightComponent {
           key: 's9-end-w2',
           stepNum: 9,
           weekLabel: 'สัปดาห์ 2 · ขั้น 9/10',
-          selector: '[data-action="end-week"]',
+          selector: '[data-action="end-turn"]',
           hint: 'แตะปุ่ม "จบสัปดาห์" เพื่อให้ไชเท้าโต',
           text: '“ลงเมล็ดไชเท้าเรียบร้อยแล้ว! กดปุ่ม จบสัปดาห์ เพื่อเข้าสู่สัปดาห์ที่ 3 แล้วไชเท้าจะโตพร้อมเก็บเกี่ยวเลยหลาน!”',
         };

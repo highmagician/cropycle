@@ -40,4 +40,9 @@
   pointer-events: auto;
   max-height: 44dvh;
   overflow-y: auto;
+  background: linear-gradient(180deg, #5d391e 0%, #3f2412 100%);
+  border: 2px solid #f4c864;
+  box-shadow:
+    0 12px 28px rgba(14, 7, 2, 0.72),
+    inset 0 1px 0 rgba(255, 232, 179, 0.35);
 }
