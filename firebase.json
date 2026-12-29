@@ -13,6 +13,10 @@
       ],
       "rewrites": [
         {
+          "source": "/admin/**",
+          "destination": "/admin/index.html"
+        },
+        {
           "source": "**",
           "destination": "/index.html"
         }
@@ -84,6 +88,10 @@
         "**/node_modules/**"
       ],
       "rewrites": [
+        {
+          "source": "/admin/**",
+          "destination": "/admin/index.html"
+        },
         {
           "source": "**",
           "destination": "/index.html"

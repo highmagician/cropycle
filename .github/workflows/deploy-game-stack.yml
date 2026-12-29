@@ -8,6 +8,7 @@ on:
     paths:
       - 'apps/game-api/**'
       - 'apps/game-web/**'
+      - 'apps/admin-web/**'
       - 'packages/shared/**'
       - 'firebase.json'
       - '.firebaserc'
@@ -16,6 +17,7 @@ on:
     paths:
       - 'apps/game-api/**'
       - 'apps/game-web/**'
+      - 'apps/admin-web/**'
       - 'packages/shared/**'
       - 'firebase.json'
       - '.firebaserc'
@@ -105,6 +107,13 @@ jobs:
           npm ci
           npm run build
 
+      - name: Build Admin Web (served at /admin)
+        working-directory: apps/admin-web
+        run: |
+          npm ci
+          npm run build:hosted
+          cp -r dist/admin-web/browser ../game-web/dist/game-web/browser/admin
+
       - name: Deploy Game Web Preview Channel
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
@@ -184,6 +193,13 @@ jobs:
         run: |
           npm ci
           npm run build
+
+      - name: Build Admin Web (served at /admin)
+        working-directory: apps/admin-web
+        run: |
+          npm ci
+          npm run build:hosted
+          cp -r dist/admin-web/browser ../game-web/dist/game-web/browser/admin
 
       - name: Configure STG Hosting site override (optional)
         if: ${{ vars.FIREBASE_STG_SITE != '' }}
@@ -281,6 +297,13 @@ jobs:
         run: |
           npm ci
           npm run build
+
+      - name: Build Admin Web (served at /admin)
+        working-directory: apps/admin-web
+        run: |
+          npm ci
+          npm run build:hosted
+          cp -r dist/admin-web/browser ../game-web/dist/game-web/browser/admin
 
       - name: Deploy Game Web to Firebase Hosting (PROD)
         uses: FirebaseExtended/action-hosting-deploy@v0
