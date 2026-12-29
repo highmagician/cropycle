@@ -1236,6 +1236,9 @@ export class GameShellComponent implements OnInit {
 
     await this.store.executeTrade({ offer, buy });
     this.clearTradeSelection();
+    if (this.store.tutorialStep() === 7) {
+      this.closeDrawer();
+    }
   }
 
   clearTradeSelection(): void {
@@ -1292,15 +1295,6 @@ export class GameShellComponent implements OnInit {
 
   onSkipTutorial(): void {
     void this.store.skipTutorial();
-  }
-
-  onCompleteTutorial(): void {
-    void this.store.completeTutorial();
-  }
-
-  async onRestartTutorial(): Promise<void> {
-    this.closeDrawer();
-    await this.store.restartTutorial();
   }
 
   async onResetProgress(): Promise<void> {

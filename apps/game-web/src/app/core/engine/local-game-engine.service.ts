@@ -155,6 +155,9 @@ export class LocalGameEngineService implements GameEngineApi {
       digStartedYear: next.year,
       digStartedWeek: next.week,
     });
+    if (next.flags.world.tutorialStep === 1) {
+      next.flags.world.tutorialStep = 2;
+    }
     next.activeBroadcasts = this.buildBroadcasts(
       next,
       this.createBroadcast(
@@ -185,6 +188,9 @@ export class LocalGameEngineService implements GameEngineApi {
       next.plots.splice(plotIdx, 1);
       if (sameWeek) {
         next.flags.world.dugPlotThisWeek = false;
+      }
+      if (next.flags.world.tutorialStep === 2) {
+        next.flags.world.tutorialStep = 1;
       }
       next.activeBroadcasts = this.buildBroadcasts(
         next,
@@ -225,6 +231,9 @@ export class LocalGameEngineService implements GameEngineApi {
     }
 
     plot.job = null;
+    if (next.flags.world.tutorialStep === 9) {
+      next.flags.world.tutorialStep = 8;
+    }
     next.activeBroadcasts = this.buildBroadcasts(
       next,
       this.createBroadcast(
@@ -259,14 +268,14 @@ export class LocalGameEngineService implements GameEngineApi {
 
     plot.job = null;
 
-    if (next.flags.world.tutorialStep === 5 && outputId === 'wheat') {
+    if (next.flags.world.tutorialStep === 10 && outputId === 'turnip') {
       next.flags.world.tutorialStep = null;
       next.flags.world.tutorialDone = true;
       next.activeBroadcasts = this.buildBroadcasts(
         next,
         this.createBroadcast(
           'grandpa',
-          '“เยี่ยมมากหลาน! ผ่าน Tutorial เรียบร้อยแล้ว — เก็บเกี่ยว 🌾 ข้าวสาลี ×2 ชุดแรกเข้ากระเป๋าสำเร็จ!”',
+          '“เยี่ยมมากหลาน! ผ่านการฝึกสอนครบแล้ว — เก็บเกี่ยว 🥬 ไชเท้า ×2 ชุดแรกเข้ากระเป๋าสำเร็จ! จากนี้ลุยสะสมของส่งหนี้ 40G ให้เสี่ยกำพลได้เลย!”',
           'festival',
           next.week,
         ),
@@ -323,8 +332,8 @@ export class LocalGameEngineService implements GameEngineApi {
       consumedInputs: recipe.inputs.map((inp) => ({ cardId: inp.cardId, qty: inp.qty })),
     };
 
-    if (next.flags.world.tutorialStep === 3 && recipe.id === 'grow_wheat') {
-      next.flags.world.tutorialStep = 4;
+    if (next.flags.world.tutorialStep === 8 && recipe.id === 'grow_turnip') {
+      next.flags.world.tutorialStep = 9;
     }
 
     const outDef = this.cards[recipe.outputCardId];
@@ -389,13 +398,13 @@ export class LocalGameEngineService implements GameEngineApi {
     next.inventory = next.inventory.filter((c) => !uidsToRemove.has(c.uid));
 
     const boughtLabels: string[] = [];
-    let boughtWheatSeed = false;
+    let boughtRadishSeed = false;
     for (const item of payload.buy) {
       if (item.qty <= 0) continue;
       const def = this.cards[item.cardId];
       if (!def) continue;
       const actualQty = def.type === 'tool' ? 1 : item.qty;
-      if (def.id === 'wheat_seed') boughtWheatSeed = true;
+      if (def.id === 'turnip_seed') boughtRadishSeed = true;
       boughtLabels.push(`${def.icon} ${def.th}${actualQty > 1 ? ` ×${actualQty}` : ''}`);
 
       for (let i = 0; i < actualQty; i++) {
@@ -421,8 +430,8 @@ export class LocalGameEngineService implements GameEngineApi {
       }
     }
 
-    if (next.flags.world.tutorialStep === 2 && boughtWheatSeed) {
-      next.flags.world.tutorialStep = 3;
+    if (next.flags.world.tutorialStep === 5 && boughtRadishSeed) {
+      next.flags.world.tutorialStep = 7;
     }
 
     // Remove newly owned one-time skills from market stock
@@ -481,11 +490,13 @@ export class LocalGameEngineService implements GameEngineApi {
       }
     }
 
-    if (
-      next.flags.world.tutorialStep === 4 &&
-      next.plots.some((p) => p.job && p.job.outputId === 'wheat' && p.job.remainingWeeks === 0)
+    if (next.flags.world.tutorialStep === 2) {
+      next.flags.world.tutorialStep = 3;
+    } else if (
+      next.flags.world.tutorialStep === 9 &&
+      next.plots.some((p) => p.job && p.job.outputId === 'turnip' && p.job.remainingWeeks === 0)
     ) {
-      next.flags.world.tutorialStep = 5;
+      next.flags.world.tutorialStep = 10;
     }
 
     // 2. Advance week & recalculate 12-week seasonal progression (seamless endless year rollover)
@@ -509,12 +520,17 @@ export class LocalGameEngineService implements GameEngineApi {
     next.flags.world.activeFestivalId = activeFestival ? activeFestival.id : null;
     next.villageVisitors = this.rollVillageVisitors(next.week);
 
-    // 3. Soft-lock protection: free Radish Seed if bag & plots are empty
-    // (Skipped when the player intentionally forfeited their bag on a failed debt mission,
-    // since Forage Wild Herb is available for rebuilding from an empty bag.)
+    // 3. Soft-lock protection: free Radish Seed if bag & plots are empty (after tutorial)
+    // (Skipped during tutorial so W2 starts with empty bag for foraging Wild Herb,
+    // and skipped when the player intentionally forfeited their bag on a failed debt mission.)
     const hasAnyJob = next.plots.some((p) => p.job !== null);
     let extraNotice: BroadcastMessage | null = null;
-    if (!skipEmptyBagGrant && next.inventory.length === 0 && !hasAnyJob) {
+    if (
+      !skipEmptyBagGrant &&
+      next.flags.world.tutorialStep === null &&
+      next.inventory.length === 0 &&
+      !hasAnyJob
+    ) {
       next.inventory.push({
         uid: this.uid(),
         cardId: 'turnip_seed',
@@ -613,8 +629,8 @@ export class LocalGameEngineService implements GameEngineApi {
       });
     }
 
-    if (next.flags.world.tutorialStep === 0) {
-      next.flags.world.tutorialStep = next.activeScene === 'village' ? 2 : 1;
+    if (next.flags.world.tutorialStep === 3) {
+      next.flags.world.tutorialStep = next.activeScene === 'village' ? 5 : 4;
     }
 
     next.activeBroadcasts = this.buildBroadcasts(
@@ -633,14 +649,17 @@ export class LocalGameEngineService implements GameEngineApi {
   }
 
   switchScene(state: GameSaveState, scene: SceneId): Promise<GameSaveState> {
-    const shouldAdvanceTutorial = state.flags.world.tutorialStep === 1 && scene === 'village';
-    if (state.activeScene === scene && !shouldAdvanceTutorial) {
+    const advanceToVillage = state.flags.world.tutorialStep === 4 && scene === 'village';
+    const advanceToFarm = state.flags.world.tutorialStep === 7 && scene === 'farm';
+    if (state.activeScene === scene && !advanceToVillage && !advanceToFarm) {
       return Promise.resolve(state);
     }
     const next = this.cloneState(state);
     next.activeScene = scene;
-    if (shouldAdvanceTutorial) {
-      next.flags.world.tutorialStep = 2;
+    if (advanceToVillage) {
+      next.flags.world.tutorialStep = 5;
+    } else if (advanceToFarm) {
+      next.flags.world.tutorialStep = 8;
     }
     next.updatedAt = new Date().toISOString();
     this.persist(next);
@@ -1194,11 +1213,8 @@ export class LocalGameEngineService implements GameEngineApi {
 
   private createInitialState(saveId: string): GameSaveState {
     const initialTools = ['hoe'];
-    const initialPlots: PlotSlot[] = [
-      { id: 'plot-1', stationId: 'farm_plot', kind: 'crop', job: null },
-    ];
-
-    // Start with empty bag to match prototype tutorial: forage Wild Herb -> barter for Wheat Seed -> plant -> harvest
+    // Fresh game / reset starts with 0 plots and an empty bag; W1 tutorial teaches digging the first plot
+    const initialPlots: PlotSlot[] = [];
     const initialInventory: InventoryCard[] = [];
 
     const baseState: GameSaveState = {
@@ -1218,7 +1234,7 @@ export class LocalGameEngineService implements GameEngineApi {
           foragedThisWeek: false,
           lastSeasonNotified: 'summer',
           activeFestivalId: null,
-          tutorialStep: 0,
+          tutorialStep: 1,
           tutorialDone: false,
           tutorialRewardClaimed: false,
           seenIntro: false,

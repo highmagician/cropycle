@@ -500,7 +500,6 @@
                 (signInGoogle)="onSignInGoogle()"
                 (signOutGoogle)="onSignOutGoogle()"
                 (syncNow)="onSyncNow()"
-                (restartTutorial)="onRestartTutorial()"
                 (resetProgress)="onResetProgress()"
                 (returnHome)="onReturnHome()"
               />
@@ -1065,7 +1064,7 @@
         </div>
       }
 
-      <!-- Self-Contained Simulated Spotlight Tutorial Overlay (lazy-loaded, starts after Season 1 Intro) -->
+      <!-- Live Cutout-Mask Grandpa Tutorial Overlay (runs once on fresh game/reset after Season 1 Intro) -->
       @defer (when store.tutorialStep() !== null) {
         <app-tutorial-spotlight
           [active]="
@@ -1074,11 +1073,14 @@
             !store.pendingSeasonEnd() &&
             !storyModal()
           "
-          [isReplay]="store.isTutorialReplay()"
+          [step]="store.tutorialStep()"
           [activeScene]="store.activeScene()"
-          (sceneRequest)="onSwitchScene($event)"
+          [isShopOpen]="activeDrawer() === 'npc' && npcDialogView().mode === 'shop'"
+          [isPlotDrawerOpen]="activeDrawer() === 'plot'"
+          [offerSum]="offerSum()"
+          [cartCount]="cartCount()"
+          [canConfirmTrade]="canConfirmTrade()"
           (skipClick)="onSkipTutorial()"
-          (completeClick)="onCompleteTutorial()"
         />
       }
     }

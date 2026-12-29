@@ -16,7 +16,6 @@ export class GameMainMenuDrawerComponent {
   readonly signInGoogle = output<void>();
   readonly signOutGoogle = output<void>();
   readonly syncNow = output<void>();
-  readonly restartTutorial = output<void>();
   readonly resetProgress = output<void>();
   readonly returnHome = output<void>();
 }
