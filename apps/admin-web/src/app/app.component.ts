@@ -57,7 +57,10 @@ export class AppComponent implements OnInit {
     this.loading.set(true);
     this.error.set(null);
     try {
-      const res = await fetch(CONTENT_BUNDLE_URL, { headers: { Accept: 'application/json' } });
+      const res = await fetch(CONTENT_BUNDLE_URL, {
+        cache: 'no-store',
+        headers: { Accept: 'application/json' },
+      });
       if (!res.ok) {
         throw new Error(`HTTP ${res.status} ${res.statusText}`);
       }
