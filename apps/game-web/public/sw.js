@@ -34,8 +34,15 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Never intercept service worker updates or same-origin API requests
-  if (url.pathname === '/sw.js' || url.pathname.startsWith('/api/')) return;
+  // Never intercept service worker updates, admin app, or same-origin API requests
+  if (
+    url.pathname === '/sw.js' ||
+    url.pathname === '/admin' ||
+    url.pathname.startsWith('/admin/') ||
+    url.pathname.startsWith('/api/')
+  ) {
+    return;
+  }
 
   // 1. Navigation requests: Network-First with offline SPA fallback
   if (event.request.mode === 'navigate') {

@@ -57,6 +57,20 @@ export class GameContentStore {
   readonly startingDecks = computed<readonly StartingDeckDefinition[]>(
     () => this._bundle()?.startingDecks ?? [],
   );
+  readonly seasonalStoryMissions = computed(
+    () => this._bundle()?.seasonalStoryMissions ?? [],
+  );
+  readonly repeatableSeasonalMissions = computed(
+    () => this._bundle()?.repeatableSeasonalMissions ?? null,
+  );
+
+  requireBundle(): GameContentBundle {
+    const bundle = this._bundle();
+    if (!bundle) {
+      throw new Error('GameContentBundle has not been loaded yet. Call ensureLoaded() first.');
+    }
+    return bundle;
+  }
 
   ensureLoaded(): Promise<GameContentBundle> {
     const existing = this._bundle();

@@ -13,6 +13,42 @@
       ],
       "rewrites": [
         {
+          "source": "/api/v1/content/bundle",
+          "destination": "/api/v1/content/bundle.json"
+        },
+        {
+          "source": "/api/v1/content/items",
+          "destination": "/api/v1/content/items.json"
+        },
+        {
+          "source": "/api/v1/content/stations-tools",
+          "destination": "/api/v1/content/stations-tools.json"
+        },
+        {
+          "source": "/api/v1/content/recipes",
+          "destination": "/api/v1/content/recipes.json"
+        },
+        {
+          "source": "/api/v1/content/seasons",
+          "destination": "/api/v1/content/seasons.json"
+        },
+        {
+          "source": "/api/v1/content/npcs",
+          "destination": "/api/v1/content/npcs.json"
+        },
+        {
+          "source": "/api/v1/content/quests",
+          "destination": "/api/v1/content/quests.json"
+        },
+        {
+          "source": "/api/v1/content/progression",
+          "destination": "/api/v1/content/progression.json"
+        },
+        {
+          "source": "/api/v1/content/missions",
+          "destination": "/api/v1/content/missions.json"
+        },
+        {
           "source": "/admin/**",
           "destination": "/admin/index.html"
         },
@@ -36,6 +72,19 @@
           ]
         },
         {
+          "source": "/api/**",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
+            },
+            {
+              "key": "Content-Type",
+              "value": "application/json; charset=utf-8"
+            }
+          ]
+        },
+        {
           "source": "**/*.@(js|css|png|jpg|jpeg|webp|svg|ico|woff2)",
           "headers": [
             {
@@ -46,6 +95,24 @@
         },
         {
           "source": "/index.html",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
+            }
+          ]
+        },
+        {
+          "source": "/admin",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
+            }
+          ]
+        },
+        {
+          "source": "/admin/index.html",
           "headers": [
             {
               "key": "Cache-Control",
@@ -89,6 +156,42 @@
       ],
       "rewrites": [
         {
+          "source": "/api/v1/content/bundle",
+          "destination": "/api/v1/content/bundle.json"
+        },
+        {
+          "source": "/api/v1/content/items",
+          "destination": "/api/v1/content/items.json"
+        },
+        {
+          "source": "/api/v1/content/stations-tools",
+          "destination": "/api/v1/content/stations-tools.json"
+        },
+        {
+          "source": "/api/v1/content/recipes",
+          "destination": "/api/v1/content/recipes.json"
+        },
+        {
+          "source": "/api/v1/content/seasons",
+          "destination": "/api/v1/content/seasons.json"
+        },
+        {
+          "source": "/api/v1/content/npcs",
+          "destination": "/api/v1/content/npcs.json"
+        },
+        {
+          "source": "/api/v1/content/quests",
+          "destination": "/api/v1/content/quests.json"
+        },
+        {
+          "source": "/api/v1/content/progression",
+          "destination": "/api/v1/content/progression.json"
+        },
+        {
+          "source": "/api/v1/content/missions",
+          "destination": "/api/v1/content/missions.json"
+        },
+        {
           "source": "/admin/**",
           "destination": "/admin/index.html"
         },
@@ -116,6 +219,19 @@
           ]
         },
         {
+          "source": "/api/**",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
+            },
+            {
+              "key": "Content-Type",
+              "value": "application/json; charset=utf-8"
+            }
+          ]
+        },
+        {
           "source": "**/*.@(js|css|png|jpg|jpeg|webp|svg|ico|woff2)",
           "headers": [
             {
@@ -126,6 +242,24 @@
         },
         {
           "source": "/index.html",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
+            }
+          ]
+        },
+        {
+          "source": "/admin",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
+            }
+          ]
+        },
+        {
+          "source": "/admin/index.html",
           "headers": [
             {
               "key": "Cache-Control",

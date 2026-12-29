@@ -11,6 +11,7 @@ import {
   RecipeDefinition,
   SeasonDefinition,
   SeasonId,
+  SeasonalMissionDefinition,
   ShortQuestPool,
   StartingDeckDefinition,
 } from '../models/game-save.models';
@@ -34,45 +35,46 @@ export interface GameContentBundle {
   shortQuestPool: ShortQuestPool;
   metaUpgrades: readonly MetaUpgradeDefinition[];
   startingDecks: readonly StartingDeckDefinition[];
+  seasonalStoryMissions: readonly SeasonalMissionDefinition[];
+  repeatableSeasonalMissions: Record<SeasonId, SeasonalMissionDefinition>;
 }
 
 /**
  * Backend-ready async contract for loading game content catalogs.
- * Implementations can serve modular local mock data (MockGameContentService)
- * or fetch versioned JSON from apps/game-api REST/CDN endpoints (RemoteGameContentService)
- * by swapping a single provider in app.config.ts without touching UI or GameStateService.
+ * Implementations fetch versioned JSON from apps/game-api (/api/v1/content/*)
+ * without touching UI or GameStateService.
  */
 export interface GameContentApi {
-  /** GET /api/v1/content/bundle */
+  /** GET /api/v1/content/bundle.json */
   loadContentBundle(): Promise<GameContentBundle>;
-  /** GET /api/v1/content/items */
+  /** GET /api/v1/content/items.json */
   getItems(): Promise<Record<string, CardDefinition>>;
-  /** GET /api/v1/content/stations-tools */
+  /** GET /api/v1/content/stations-tools.json */
   getStationsAndTools(): Promise<{
     stations: Record<string, CardDefinition>;
     tools: Record<string, CardDefinition>;
   }>;
-  /** GET /api/v1/content/recipes */
+  /** GET /api/v1/content/recipes.json */
   getRecipes(): Promise<readonly RecipeDefinition[]>;
-  /** GET /api/v1/content/seasons */
+  /** GET /api/v1/content/seasons.json */
   getSeasonsAndFestivals(): Promise<{
     seasons: readonly SeasonDefinition[];
     seasonMap: Record<SeasonId, SeasonDefinition>;
     festivals: Record<number, FestivalDefinition>;
     seasonalSeedsBySeason: Record<SeasonId, string[]>;
   }>;
-  /** GET /api/v1/content/npcs */
+  /** GET /api/v1/content/npcs.json */
   getNpcs(): Promise<{
     npcs: Record<NpcId, NpcDefinition>;
     roamingNpcIds: Array<Exclude<NpcId, 'grandpa' | 'somsri'>>;
   }>;
-  /** GET /api/v1/content/quests */
+  /** GET /api/v1/content/quests.json */
   getQuests(): Promise<{
     perks: readonly QuestPerkDefinition[];
     chains: readonly QuestChainDefinition[];
     shortQuestPool: ShortQuestPool;
   }>;
-  /** GET /api/v1/content/progression */
+  /** GET /api/v1/content/progression.json */
   getProgression(): Promise<{
     metaUpgrades: readonly MetaUpgradeDefinition[];
     startingDecks: readonly StartingDeckDefinition[];
@@ -80,3 +82,8 @@ export interface GameContentApi {
 }
 
 export const GAME_CONTENT_API = new InjectionToken<GameContentApi>('GAME_CONTENT_API');
+
+export const GAME_CONTENT_BASE_URL = new InjectionToken<string>('GAME_CONTENT_BASE_URL', {
+  providedIn: 'root',
+  factory: () => '/api/v1/content',
+});

@@ -4,11 +4,10 @@ import type { Auth, User } from 'firebase/auth';
 import type { Firestore } from 'firebase/firestore/lite';
 import { FIREBASE_CONFIG } from '../constants/firebase.config';
 import {
-  CARDS,
   GAME_CONSTANTS,
-  SEASONS,
   generateShortQuestsForSeason,
 } from '../constants/game-data.constants';
+import { GameContentStore } from '../content/game-content.store';
 import { GameSaveState, InventoryCard, PlotSlot, SeasonId } from '../models/game-save.models';
 
 export type CloudSyncStatus = 'idle' | 'syncing' | 'synced' | 'offline' | 'error';
@@ -29,6 +28,7 @@ type FirestoreLiteModule = typeof import('firebase/firestore/lite');
 @Injectable({ providedIn: 'root' })
 export class CloudSyncService {
   private readonly destroyRef = inject(DestroyRef);
+  private readonly content = inject(GameContentStore);
 
   private app: FirebaseApp | null = null;
   private auth: Auth | null = null;
@@ -388,12 +388,15 @@ export class CloudSyncService {
     }
 
     // Legacy prototype save migration (meta + run with turn/stations/hand)
+    const bundle = this.content.bundle();
+    const seasons = bundle?.seasons ?? [];
+    const cards = bundle?.cards ?? {};
     const week = Number(run['turn'] ?? 1);
     const seasonIdx = Math.min(
       3,
       Math.max(0, Math.floor((week - 1) / GAME_CONSTANTS.WEEKS_PER_SEASON)),
     );
-    const season: SeasonId = SEASONS[seasonIdx].id;
+    const season: SeasonId = seasons[seasonIdx]?.id ?? 'summer';
 
     const legacyStations = Array.isArray(run['stations'])
       ? (run['stations'] as Array<{
@@ -437,7 +440,7 @@ export class CloudSyncService {
       .map((c, idx) => ({
         uid: c.uid ?? `card-${idx}`,
         cardId: c.cardId!,
-        tier: CARDS[c.cardId!]?.tier ?? 1,
+        tier: cards[c.cardId!]?.tier ?? 1,
         quality: c.quality === 'silver' || c.quality === 'gold' ? c.quality : 'normal',
       }));
 
@@ -462,7 +465,7 @@ export class CloudSyncService {
       villageVisitors: Array.isArray(run['villageVisitors'])
         ? (run['villageVisitors'] as Array<'kamphon' | 'somsri' | 'tom' | 'mint'>)
         : ['kamphon', 'tom'],
-      shortQuests: generateShortQuestsForSeason(seasonIdx),
+      shortQuests: bundle ? generateShortQuestsForSeason(seasonIdx, bundle.shortQuestPool) : {},
       flags: {
         world: {
           foragedThisWeek: Boolean(run['foragedThisTurn']),
