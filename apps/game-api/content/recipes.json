@@ -15,10 +15,13 @@
       ],
       "outputCardId": "turnip",
       "qty": 2,
-      "turns": 2,
+      "turns": 1,
       "favSeasons": [
+        "summer",
+        "autumn",
         "spring"
-      ]
+      ],
+      "winterHardy": true
     },
     {
       "id": "grow_wheat",

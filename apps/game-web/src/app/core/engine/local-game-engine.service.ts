@@ -509,7 +509,7 @@ export class LocalGameEngineService implements GameEngineApi {
     next.flags.world.activeFestivalId = activeFestival ? activeFestival.id : null;
     next.villageVisitors = this.rollVillageVisitors(next.week);
 
-    // 3. Soft-lock protection from prototype: free Wheat Seed if bag & plots are empty
+    // 3. Soft-lock protection: free Radish Seed if bag & plots are empty
     // (Skipped when the player intentionally forfeited their bag on a failed debt mission,
     // since Forage Wild Herb is available for rebuilding from an empty bag.)
     const hasAnyJob = next.plots.some((p) => p.job !== null);
@@ -517,13 +517,13 @@ export class LocalGameEngineService implements GameEngineApi {
     if (!skipEmptyBagGrant && next.inventory.length === 0 && !hasAnyJob) {
       next.inventory.push({
         uid: this.uid(),
-        cardId: 'wheat_seed',
+        cardId: 'turnip_seed',
         tier: 0,
         quality: 'normal',
       });
       extraNotice = this.createBroadcast(
         'somsri',
-        'ป้าเห็นกระเป๋าว่างเปล่า เอา 🌾 เมล็ดข้าวสาลี ไปตั้งตัวฟรี 1 ซองนะหลาน!',
+        'ป้าเห็นกระเป๋าว่างเปล่า เอา 🌱 เมล็ดไชเท้า ไปตั้งตัวฟรี 1 ซองนะหลาน!',
         'tip',
         next.week,
       );
@@ -977,18 +977,18 @@ export class LocalGameEngineService implements GameEngineApi {
     next.flags.world.tutorialRewardClaimed = true;
 
     if (isFreshTutorial) {
-      // Fresh game / post-reset tutorial ends at Week 2 with 2 Wheat harvested
+      // Fresh game / post-reset tutorial ends at Week 2 with 2 Radish harvested
       next.week = 2;
       next.season = this.getSeasonByWeek(2);
       next.flags.world.foragedThisWeek = false;
       next.villageVisitors = this.rollVillageVisitors(2);
 
-      const wheatDef = this.cards['wheat'];
+      const radishDef = this.cards['turnip'];
       for (let i = 0; i < 2; i++) {
         next.inventory.push({
           uid: this.uid(),
-          cardId: 'wheat',
-          tier: wheatDef?.tier ?? 1,
+          cardId: 'turnip',
+          tier: radishDef?.tier ?? 1,
           quality: 'normal',
         });
       }
@@ -997,7 +997,7 @@ export class LocalGameEngineService implements GameEngineApi {
         next,
         this.createBroadcast(
           'grandpa',
-          '“เยี่ยมมากหลาน! ผ่าน Tutorial เข้าสู่สัปดาห์ที่ 2 พร้อมรับ 🌾 ข้าวสาลี ×2 เข้ากระเป๋าเรียบร้อยแล้ว!”',
+          '“เยี่ยมมากหลาน! ผ่าน Tutorial เข้าสู่สัปดาห์ที่ 2 พร้อมรับ 🥬 ไชเท้า ×2 เข้ากระเป๋าเรียบร้อยแล้ว!”',
           'festival',
           next.week,
         ),
@@ -1151,6 +1151,14 @@ export class LocalGameEngineService implements GameEngineApi {
     );
 
     let turns = recipe.turns;
+    const isOffSeason =
+      plot.kind === 'crop' &&
+      Boolean(recipe.favSeasons?.length) &&
+      !recipe.favSeasons!.includes(season);
+
+    if (isOffSeason && plot.stationId !== 'greenhouse') {
+      turns = turns * 2;
+    }
     if (plot.stationId === 'greenhouse') {
       turns = Math.max(1, turns - 1);
     }
@@ -1452,6 +1460,7 @@ export class LocalGameEngineService implements GameEngineApi {
     }
     if (
       !state.marketStock ||
+      !state.marketStock.some((m) => m.cardId === 'turnip_seed') ||
       state.marketStock.some((m) =>
         ['farm_plot', 'milling', 'weaving', 'soil_lore', 'frost_craft'].includes(m.cardId),
       )
