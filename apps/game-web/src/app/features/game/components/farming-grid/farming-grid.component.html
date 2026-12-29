@@ -1,71 +1,146 @@
 <section class="font-ui px-3 sm:px-4 pt-2 pb-4">
-  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-x-3 gap-y-4 items-end">
+  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-x-3 gap-y-4 items-start">
     @for (plot of plots(); track plot.id) {
       @let unlocked = hasRequiredTool(plot.stationId);
+      @let digging = isDigging(plot);
       @let ready = isReady(plot);
 
+      @let cancellable = isCancellable(plot);
+      @let animatingStart = isAnimatingStart(plot.id);
+
       <div
-        class="ground-station flex flex-col items-center cursor-pointer select-none"
+        class="ground-station flex flex-col items-center select-none cursor-pointer"
         [class.ground-station-ready]="ready"
-        [attr.data-station-empty]="!plot.job && plot.stationId === 'farm_plot' ? '1' : '0'"
+        [attr.data-station-empty]="!plot.job && !digging && plot.stationId === 'farm_plot' ? '1' : '0'"
         (click)="onCardClick(plot)"
       >
         <!-- Station / Plot PNG Sprite + Crop / Timer Overlay -->
-        <div class="ground-station-art relative w-full flex items-end justify-center min-h-[112px]">
+        <div class="ground-station-art relative w-full flex items-end justify-center h-[120px]">
           <img
             [src]="getStationSpriteUrl(plot.stationId)"
             [alt]="getStationName(plot.stationId)"
             decoding="async"
             class="ground-station-img"
-            [class.opacity-65]="!unlocked"
+            [class.opacity-65]="!unlocked || digging"
             [class.grayscale]="!unlocked"
+            [class.production-pulse]="animatingStart"
           />
 
-          @if (plot.job; as job) {
+          @if (animatingStart) {
+            <div class="ingredient-drop-layer absolute inset-0 pointer-events-none z-20 overflow-visible">
+              @for (piece of getDropPieces(plot.id); track piece.key) {
+                <div
+                  class="ingredient-drop-piece"
+                  [style.--drop-x.px]="piece.offsetX"
+                  [style.animation-delay.ms]="piece.delayMs"
+                  [style.animation-duration.ms]="piece.durationMs"
+                >
+                  @if (getOutputSpriteUrl(piece.cardId); as pieceSprite) {
+                    <img
+                      [src]="pieceSprite"
+                      [alt]="getOutputName(piece.cardId)"
+                      class="w-8 h-8 object-contain drop-shadow-[0_3px_4px_rgba(24,12,4,0.55)]"
+                    />
+                  } @else {
+                    <app-game-icon [icon]="piece.cardId" [fallback]="getOutputIcon(piece.cardId)" [size]="28" />
+                  }
+                </div>
+              }
+            </div>
+          }
+
+          @if (cancellable) {
+            <button
+              type="button"
+              [attr.data-cancel-plot]="plot.id"
+              class="absolute top-1.5 right-1.5 z-10 w-6 h-6 rounded-full bg-rose-900/85 hover:bg-rose-700 text-white text-[11px] font-extrabold flex items-center justify-center shadow cursor-pointer"
+              title="แตะเพื่อยกเลิกงานนี้"
+              (click)="onCancelButtonClick($event, plot)"
+            >
+              ✕
+            </button>
+          }
+
+          @if (digging) {
+            <span class="timer-pill absolute top-1.5 left-1.5 px-2 py-0.5 rounded-full text-[11px] font-extrabold pointer-events-none inline-flex items-center gap-1">
+              <app-game-icon icon="hoe" [size]="14" />
+              <span>{{ plot.diggingWeeks }}w · 1 MD</span>
+            </span>
+          } @else if (plot.job) {
+            @let job = plot.job;
             @if (plot.kind === 'crop') {
-              <div class="ground-crops absolute pointer-events-none">
-                @for (slot of cropGridPreview; track slot) {
-                  <span class="text-xl leading-none drop-shadow-[0_3px_3px_rgba(24,12,4,0.7)]">
-                    {{ getOutputIcon(job.outputId) }}
-                  </span>
+              <div
+                class="ground-crops absolute pointer-events-none"
+                [class.ground-crops--growing]="!ready"
+                [class.production-fade-in]="animatingStart"
+              >
+                @let plantSrc = getPlotPlantSpriteUrl(job.outputId, job.remainingWeeks);
+                @for (layer of plotPlantLayers; track layer.id) {
+                  <img
+                    [src]="plantSrc"
+                    [alt]="getOutputName(job.outputId)"
+                    decoding="async"
+                    class="plant-cluster"
+                    [class]="layer.cls"
+                  />
                 }
               </div>
             } @else {
-              <div class="station-output-badge absolute top-2 right-2 px-2 py-0.5 rounded-full flex items-center gap-1 text-xs font-extrabold pointer-events-none">
-                <span class="text-base leading-none">{{ getOutputIcon(job.outputId) }}</span>
+              <div
+                class="station-output-badge absolute bottom-2 right-2 px-2 py-0.5 rounded-full flex items-center gap-1 text-xs font-extrabold pointer-events-none"
+                [class.production-fade-in]="animatingStart"
+              >
+                <app-game-icon [icon]="job.outputId" [fallback]="getOutputIcon(job.outputId)" [size]="18" />
                 <span>×{{ job.qty }}</span>
               </div>
             }
 
             <!-- Turn Timer Badge (e.g., 1w) -->
             @if (!ready) {
-              <span class="timer-pill absolute top-1.5 left-1.5 px-2 py-0.5 rounded-full text-[11px] font-extrabold pointer-events-none">
-                ⏳ {{ job.remainingWeeks }}w
+              <span
+                class="timer-pill absolute top-1.5 left-1.5 px-2 py-0.5 rounded-full text-[11px] font-extrabold pointer-events-none inline-flex items-center gap-1"
+                [class.production-fade-in]="animatingStart"
+              >
+                <app-game-icon icon="hourglass" [size]="13" />
+                <span>{{ job.remainingWeeks }}w · 1 MD</span>
               </span>
             }
           } @else if (!unlocked) {
             <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
-              <span class="lock-pill px-2.5 py-1 rounded-full text-[11px] font-bold">
-                🔒 ต้องมี {{ getRequiredToolName(plot.stationId) }}
+              <span class="lock-pill px-2.5 py-1 rounded-full text-[11px] font-bold inline-flex items-center gap-1">
+                <app-game-icon [icon]="getRequiredToolId(plot.stationId)" [size]="15" />
+                <span>ต้องมี {{ getRequiredToolName(plot.stationId) }}</span>
               </span>
             </div>
           }
         </div>
 
         <!-- Wooden Plaque Label (Noto Sans Thai) -->
-        @if (plot.job; as job) {
+        @if (digging) {
+          <div class="ground-plaque text-center">
+            <div class="text-xs font-extrabold leading-tight truncate inline-flex items-center gap-1">
+              <app-game-icon icon="hoe" [size]="13" />
+              <span>กำลังขุดแปลง</span>
+            </div>
+            <div class="text-[11px] font-semibold text-amber-800 leading-tight truncate">
+              พร้อมปลูกในอีก {{ plot.diggingWeeks }}w · แตะยกเลิกได้
+            </div>
+          </div>
+        } @else if (plot.job) {
+          @let job = plot.job;
           @if (ready) {
-            <div class="ground-plaque flex items-center justify-center gap-1.5">
+            <div class="ground-plaque ground-plaque--row gap-1.5">
               <span class="text-xs font-extrabold truncate">
                 {{ getOutputName(job.outputId) }} ×{{ job.qty }}
               </span>
               <button
                 type="button"
                 [attr.data-collect]="plot.id"
-                class="harvest-btn px-2 py-0.5 rounded-full text-xs font-bold shrink-0 cursor-pointer"
+                class="harvest-btn px-2 py-0.5 rounded-full text-xs font-bold shrink-0 cursor-pointer inline-flex items-center gap-1"
                 (click)="onHarvestButtonClick($event, plot.id)"
               >
-                🧺 เก็บ!
+                <app-game-icon icon="harvest_basket" [size]="14" />
+                <span>เก็บ!</span>
               </button>
             </div>
           } @else {
@@ -85,12 +160,55 @@
             <div class="text-xs font-extrabold leading-tight truncate">
               {{ getStationName(plot.stationId) }}
             </div>
-            <div class="text-[11px] font-semibold text-ink-muted leading-tight truncate">
-              {{ unlocked ? (plot.kind === 'crop' ? 'แตะเพื่อลงเมล็ด' : 'แตะเพื่อแปรรูป') : '🔒 ' + getRequiredToolName(plot.stationId) }}
+            <div class="text-[11px] font-semibold text-ink-muted leading-tight truncate inline-flex items-center justify-center gap-1">
+              @if (!unlocked) {
+                <app-game-icon [icon]="getRequiredToolId(plot.stationId)" [size]="13" />
+                <span>{{ getRequiredToolName(plot.stationId) }}</span>
+              } @else {
+                <span>{{ plot.kind === 'crop' ? 'แตะเพื่อลงเมล็ด (1 MD)' : 'แตะเพื่อแปรรูป (1 MD)' }}</span>
+              }
             </div>
           </div>
         }
       </div>
     }
+
+    <!-- Self-Dig New Farm Plot Card (1 week to dig, 1 MD, max 1 plot per week) -->
+    <button
+      type="button"
+      data-action="dig-plot"
+      class="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed p-3 min-h-[126px] transition select-none"
+      [class]="
+        canDigPlot()
+          ? 'border-[#f4c864]/80 bg-[#4e2f19]/45 hover:bg-[#5e391f]/65 text-[#fff6e5] cursor-pointer active:scale-[0.98]'
+          : 'border-[#a97648]/40 bg-[#3a2212]/30 text-[#d4b896]/70 cursor-not-allowed'
+      "
+      [disabled]="!canDigPlot()"
+      (click)="digPlotClick.emit()"
+    >
+      <div class="flex items-center justify-center gap-1.5 mb-1.5">
+        <app-game-icon icon="hoe" [size]="28" />
+        <app-game-icon icon="farm_plot" [size]="28" />
+      </div>
+      <div class="text-xs font-extrabold leading-tight">
+        @if (canDigPlot()) {
+          + ขุดแปลงปลูกใหม่
+        } @else if (remainingManDays() <= 0) {
+          Man Day เต็มแล้ว
+        } @else {
+          ขุดแปลงสัปดาห์นี้แล้ว
+        }
+      </div>
+      <div class="text-[11px] opacity-85 mt-0.5 inline-flex items-center gap-1">
+        @if (canDigPlot()) {
+          <app-game-icon icon="hourglass" [size]="12" />
+          <span>1 สัปดาห์ · 1 MD (1/สัปดาห์)</span>
+        } @else if (remainingManDays() <= 0) {
+          <span>ใช้ครบ 7/7 MD ในสัปดาห์นี้</span>
+        } @else {
+          <span>รอสัปดาห์ถัดไป (จำกัด 1/สัปดาห์)</span>
+        }
+      </div>
+    </button>
   </div>
 </section>

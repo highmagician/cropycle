@@ -46,6 +46,21 @@
   }
 }
 
+.player-menu-btn {
+  background: radial-gradient(circle at 50% 35%, #fff5df 0%, #e5c690 75%, #b6844b 100%);
+  padding: 0;
+  transition: transform 0.14s ease, filter 0.14s ease;
+
+  &:active {
+    transform: scale(0.93);
+  }
+}
+
+.player-avatar-face {
+  transform: scale(1.32) translateY(6%);
+  transform-origin: center top;
+}
+
 .scene-switch-btn {
   transition: transform 0.14s ease, filter 0.14s ease;
 
@@ -59,6 +74,12 @@
   .hud-header {
     padding: 6px 8px 2px !important;
     gap: 6px !important;
+  }
+
+  .player-menu-btn {
+    width: 44px !important;
+    height: 44px !important;
+    border-radius: 0.75rem !important;
   }
 
   .wood-pill {

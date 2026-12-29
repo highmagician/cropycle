@@ -1,0 +1,78 @@
+<div class="space-y-3 text-xs text-ink">
+  <!-- Google Account & Firestore Sync Card -->
+  <div class="rounded-2xl p-3 bg-white/90 border-2 border-wood-rim/70 space-y-2">
+    <div class="flex items-center justify-between">
+      <span class="font-extrabold">☁️ Google Account &amp; Firestore Sync</span>
+      <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold">
+        @switch (store.cloudSync.status()) {
+          @case ('synced') { ✅ ซิงก์แล้ว }
+          @case ('syncing') { ⏳ กำลังซิงก์... }
+          @case ('offline') { 📡 ออฟไลน์ }
+          @case ('error') { ⚠️ ขัดข้อง }
+          @default { ยังไม่เชื่อมต่อ }
+        }
+      </span>
+    </div>
+
+    @if (store.cloudSync.user(); as user) {
+      <div class="flex items-center gap-2">
+        @if (user.photoURL) {
+          <img [src]="user.photoURL" [alt]="user.displayName || 'User'" class="w-9 h-9 rounded-full border border-wood-rim shrink-0" />
+        }
+        <div class="min-w-0 flex-1">
+          <div class="font-bold truncate">{{ user.displayName || 'ผู้เล่น Cropycle' }}</div>
+          <div class="text-[11px] text-ink-muted truncate">{{ user.email }}</div>
+        </div>
+      </div>
+      <div class="flex gap-2">
+        <button
+          type="button"
+          class="flex-1 py-1.5 rounded-xl bg-emerald-700 text-white font-bold cursor-pointer"
+          (click)="syncNow.emit()"
+        >
+          ☁️ ซิงก์ทันที
+        </button>
+        <button
+          type="button"
+          class="px-3 py-1.5 rounded-xl bg-wood-mid/20 text-ink font-bold cursor-pointer"
+          (click)="signOutGoogle.emit()"
+        >
+          ออกจากระบบ
+        </button>
+      </div>
+    } @else {
+      <p class="text-[11px] text-ink-muted m-0">
+        ล็อกอินด้วย Google เพื่อซิงก์เซฟข้ามอุปกรณ์อัตโนมัติผ่าน Firestore
+      </p>
+      <button
+        type="button"
+        class="w-full py-2 rounded-xl bg-amber-600 text-white font-bold cursor-pointer"
+        (click)="signInGoogle.emit()"
+      >
+        🔐 เข้าสู่ระบบด้วย Google
+      </button>
+    }
+
+    @if (store.cloudSync.errorMessage(); as err) {
+      <div class="text-[11px] text-rose-700 font-semibold">{{ err }}</div>
+    }
+    @if (notice(); as msg) {
+      <div class="text-[11px] text-emerald-800 font-semibold">{{ msg }}</div>
+    }
+  </div>
+
+  <button
+    type="button"
+    class="w-full py-2 rounded-xl bg-red-700 text-white text-xs font-bold cursor-pointer"
+    (click)="resetProgress.emit()"
+  >
+    🔄 รีเซ็ตเกมใหม่ทั้งหมด (Reset Progress)
+  </button>
+  <button
+    type="button"
+    class="w-full py-2 rounded-xl bg-wood-mid text-white text-xs font-bold cursor-pointer"
+    (click)="returnHome.emit()"
+  >
+    🚪 กลับหน้าแรก (Landing / Login)
+  </button>
+</div>

@@ -53,6 +53,7 @@ export class DioramaSceneComponent {
 
   readonly npcSelect = output<NpcId>();
   readonly shopSelect = output<void>();
+  readonly sceneSwipe = output<SceneId>();
 
   readonly stageRef = viewChild<ElementRef<HTMLElement>>('miniStage');
   readonly playerRef = viewChild<ElementRef<HTMLElement>>('playerAvatar');
@@ -76,6 +77,14 @@ export class DioramaSceneComponent {
   private lastDepthSortAt = 0;
   private pausedTargetEl: HTMLElement | null = null;
   private rippleSeq = 0;
+
+  // Horizontal swipe gesture tracking on the avatar walking area
+  private swipePointerId: number | null = null;
+  private swipeStartX = 0;
+  private swipeStartY = 0;
+  private swipeStartAt = 0;
+  private suppressNextClick = false;
+  private suppressClickTimer: ReturnType<typeof setTimeout> | null = null;
 
   /** Unified walkable ground ratio across BOTH Farm and Village scenes (bottom ~38% of stage) */
   private readonly WALKABLE_GROUND_TOP_RATIO = 0.62;
@@ -197,8 +206,53 @@ export class DioramaSceneComponent {
     return this.content.npcs()[npcId]?.placement.strollClass ?? `stroll-${idx % 3}`;
   }
 
+  /** Horizontal swipe on the walking area: swipe left -> village, swipe right -> farm */
+  onStagePointerDown(event: PointerEvent): void {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    this.swipePointerId = event.pointerId;
+    this.swipeStartX = event.clientX;
+    this.swipeStartY = event.clientY;
+    this.swipeStartAt = Date.now();
+  }
+
+  onStagePointerUp(event: PointerEvent): void {
+    if (this.swipePointerId === null || event.pointerId !== this.swipePointerId) {
+      return;
+    }
+    const dx = event.clientX - this.swipeStartX;
+    const dy = event.clientY - this.swipeStartY;
+    const dt = Date.now() - this.swipeStartAt;
+    this.swipePointerId = null;
+
+    if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.35 && dt <= 750) {
+      this.suppressNextClick = true;
+      if (this.suppressClickTimer) {
+        clearTimeout(this.suppressClickTimer);
+      }
+      this.suppressClickTimer = setTimeout(() => {
+        this.suppressNextClick = false;
+        this.suppressClickTimer = null;
+      }, 120);
+
+      if (dx < 0 && this.scene() !== 'village') {
+        this.sceneSwipe.emit('village');
+      } else if (dx > 0 && this.scene() !== 'farm') {
+        this.sceneSwipe.emit('farm');
+      }
+    }
+  }
+
+  onStagePointerCancel(): void {
+    this.swipePointerId = null;
+  }
+
   /** Tap anywhere on the diorama stage to walk the player avatar within the unified ground area */
   onStageClick(event: MouseEvent): void {
+    if (this.suppressNextClick) {
+      this.suppressNextClick = false;
+      return;
+    }
+
     const target = event.target as HTMLElement | null;
     if (target?.closest('[data-npc-figurine]')) {
       return;
@@ -223,12 +277,20 @@ export class DioramaSceneComponent {
   /** Clicking an NPC figurine directly walks the player over, then emits npcSelect */
   onNpcFigurineClick(event: MouseEvent, npcId: NpcId): void {
     event.stopPropagation();
+    if (this.suppressNextClick) {
+      this.suppressNextClick = false;
+      return;
+    }
     this.walkToNpc(npcId, () => this.npcSelect.emit(npcId));
   }
 
   /** Clicking Auntie Somsri figurine walks the player over, then opens the shop/NPC action */
   onShopFigurineClick(event: MouseEvent): void {
     event.stopPropagation();
+    if (this.suppressNextClick) {
+      this.suppressNextClick = false;
+      return;
+    }
     this.walkToNpc('somsri', () => this.shopSelect.emit());
   }
 

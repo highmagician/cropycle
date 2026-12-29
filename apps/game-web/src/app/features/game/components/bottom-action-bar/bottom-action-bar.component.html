@@ -7,7 +7,7 @@
         class="dock-btn dock-btn-amber px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer"
         (click)="bagClick.emit()"
       >
-        <span aria-hidden="true">🎒</span>
+        <app-game-icon icon="bag" [size]="18" />
         <span>กระเป๋า ({{ bagCount() }})</span>
       </button>
 
@@ -19,7 +19,7 @@
         aria-label="ภารกิจ"
         (click)="questClick.emit()"
       >
-        <span aria-hidden="true">📜</span>
+        <app-game-icon icon="scroll" [size]="18" />
         <span class="hidden sm:inline">ภารกิจ</span>
       </button>
 
@@ -33,7 +33,7 @@
           aria-label="เก็บของป่า"
           (click)="forageClick.emit()"
         >
-          <span aria-hidden="true">🌿</span>
+          <app-game-icon icon="wild_herb" [size]="18" />
         </button>
       }
     </div>
@@ -42,11 +42,12 @@
     <button
       type="button"
       data-action="end-turn"
-      class="dock-btn dock-btn-green px-4 py-2 rounded-xl text-xs sm:text-sm font-bold cursor-pointer shrink-0"
+      class="dock-btn dock-btn-green px-4 py-2 rounded-xl text-xs sm:text-sm font-bold cursor-pointer shrink-0 inline-flex items-center gap-1.5"
       [disabled]="isBusy()"
       (click)="endWeekClick.emit()"
     >
-      {{ isFinalWeek() ? '⚖️ คิดบัญชี' : '⏭️ จบสัปดาห์' }}
+      <app-game-icon [icon]="isFinalWeek() ? 'summer' : 'hourglass'" [size]="17" />
+      <span>{{ isFinalWeek() ? 'ขึ้นปีใหม่' : 'จบสัปดาห์' }}</span>
     </button>
   </div>
 </footer>

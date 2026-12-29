@@ -4,6 +4,8 @@ import {
   GameSaveState,
   NpcId,
   SceneId,
+  SeasonEndResolvePayload,
+  TradeOfferItem,
   TradePayload,
 } from '../models/game-save.models';
 
@@ -17,6 +19,8 @@ export interface GameEngineApi {
   loadState(saveId: string): Promise<GameSaveState>;
   resetProgress(saveId: string): Promise<GameSaveState>;
   plantCrop(state: GameSaveState, plotId: string, seedId: string): Promise<GameSaveState>;
+  digFarmPlot(state: GameSaveState): Promise<GameSaveState>;
+  cancelPlotAction(state: GameSaveState, plotId: string): Promise<GameSaveState>;
   harvestPlot(state: GameSaveState, plotId: string): Promise<GameSaveState>;
   craftItem(state: GameSaveState, payload: CraftPayload): Promise<GameSaveState>;
   executeTrade(state: GameSaveState, payload: TradePayload): Promise<GameSaveState>;
@@ -28,10 +32,15 @@ export interface GameEngineApi {
     state: GameSaveState,
     npcId: Exclude<NpcId, 'grandpa'>,
   ): Promise<GameSaveState>;
-  goToSanctuary(state: GameSaveState): Promise<GameSaveState>;
-  buyMetaUpgrade(state: GameSaveState, upgradeId: string): Promise<GameSaveState>;
-  selectOrUnlockDeck(state: GameSaveState, deckId: string): Promise<GameSaveState>;
-  startNextCycle(state: GameSaveState): Promise<GameSaveState>;
+  claimSeasonalMission(
+    state: GameSaveState,
+    offer?: TradeOfferItem[],
+  ): Promise<GameSaveState>;
+  dismissSeasonIntro(state: GameSaveState): Promise<GameSaveState>;
+  resolveSeasonEnd(
+    state: GameSaveState,
+    payload: SeasonEndResolvePayload,
+  ): Promise<GameSaveState>;
   importSaveState(state: GameSaveState): Promise<GameSaveState>;
   skipTutorial(state: GameSaveState): Promise<GameSaveState>;
   completeTutorial(state: GameSaveState): Promise<GameSaveState>;

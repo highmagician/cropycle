@@ -11,6 +11,7 @@
 .mini-stage {
   position: absolute;
   inset: 0;
+  touch-action: pan-y;
 }
 
 /* Subtle Miniature Tilt-Shift Edge Blur & Seasonal Atmospheric Tint */

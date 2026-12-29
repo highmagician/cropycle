@@ -10,7 +10,7 @@ const CORE_ASSETS = [
   '/icons/favicon-32.png',
 ];
 
-const IMMUTABLE_EXT_RE = /\.(?:js|css|webp|png|jpg|jpeg|svg|ico|woff2)$/i;
+const HASHED_BUNDLE_RE = /^\/(?:main|chunk|polyfills|styles)-[A-Z0-9]{8,}\.(?:js|css)$/i;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -34,6 +34,16 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
+  // Never intercept service worker updates, admin app, or same-origin API requests
+  if (
+    url.pathname === '/sw.js' ||
+    url.pathname === '/admin' ||
+    url.pathname.startsWith('/admin/') ||
+    url.pathname.startsWith('/api/')
+  ) {
+    return;
+  }
+
   // 1. Navigation requests: Network-First with offline SPA fallback
   if (event.request.mode === 'navigate') {
     event.respondWith(
@@ -54,12 +64,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 2. Static & hashed bundles/assets: Cache-First (instant load on repeat visits)
-  if (
-    url.pathname.startsWith('/assets/') ||
-    url.pathname.startsWith('/icons/') ||
-    IMMUTABLE_EXT_RE.test(url.pathname)
-  ) {
+  // 2. Content-hashed Angular JS/CSS bundles: Cache-First (truly immutable)
+  if (HASHED_BUNDLE_RE.test(url.pathname)) {
     event.respondWith(
       caches.match(event.request).then(
         (cached) =>
@@ -76,7 +82,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 3. Manifest & other same-origin GETs: Stale-While-Revalidate
+  // 3. Unhashed static files (/assets/*, /icons/*, /favicon.ico, /manifest.webmanifest, etc.):
+  //    Stale-While-Revalidate (instant load from cache + background ETag refresh without manual version bumps)
   event.respondWith(
     caches.match(event.request).then((cached) => {
       const networkFetch = fetch(event.request)

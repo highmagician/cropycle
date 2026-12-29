@@ -18,6 +18,14 @@ export const routes: Routes = [
       import('./features/game/components/game-shell/game-shell.component').then(
         (m) => m.GameShellComponent,
       ),
+    canDeactivate: [
+      (
+        component: { canDeactivateGame?: (nextUrl?: string) => boolean },
+        _currentRoute: unknown,
+        _currentState: unknown,
+        nextState: { url?: string },
+      ) => (component?.canDeactivateGame ? component.canDeactivateGame(nextState?.url) : true),
+    ],
   },
   {
     path: '**',

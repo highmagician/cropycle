@@ -1,0 +1,157 @@
+{
+  "stations": {
+    "farm_plot": {
+      "id": "farm_plot",
+      "type": "station",
+      "tier": 1,
+      "name": "Farm Plot",
+      "th": "แปลงปลูก",
+      "icon": "🟫",
+      "sellValue": 0,
+      "buyValue": 6,
+      "assetValue": 5,
+      "reqTool": "hoe",
+      "desc": "พื้นที่ปลูกพืช ขุดขยายเพิ่มเองได้บนที่นา ใช้เวลา 1 สัปดาห์ (จำกัดสัปดาห์ละ 1 แปลง)"
+    },
+    "mill": {
+      "id": "mill",
+      "type": "station",
+      "tier": 2,
+      "name": "Flour Mill",
+      "th": "โรงสี-ปั่น",
+      "icon": "⚙️",
+      "sellValue": 0,
+      "buyValue": 9,
+      "assetValue": 8,
+      "reqTool": "milling",
+      "desc": "เครื่องแปรรูปผลผลิตเป็นแป้ง แยม และซุปมูลค่าสูง (ต้องเรียนทักษะโรงสีจากป้าสมศรี)"
+    },
+    "loom": {
+      "id": "loom",
+      "type": "station",
+      "tier": 2,
+      "name": "Weaving Loom",
+      "th": "กี่ทอผ้า",
+      "icon": "🧵",
+      "sellValue": 0,
+      "buyValue": 12,
+      "assetValue": 11,
+      "reqTool": "weaving",
+      "desc": "เครื่องทอฝ้ายเป็นผ้าทอและผ้าพันคอราคาแพง (ต้องเรียนทักษะเย็บทอจากช่างต้อม)"
+    },
+    "greenhouse": {
+      "id": "greenhouse",
+      "type": "station",
+      "tier": 3,
+      "name": "Greenhouse",
+      "th": "เรือนกระจก",
+      "icon": "🏡",
+      "sellValue": 0,
+      "buyValue": 16,
+      "assetValue": 15,
+      "reqTool": "hoe",
+      "desc": "ปลูกพืชได้ทุกฤดูรวมถึงฤดูหนาว และลดเวลาโต -1 สัปดาห์"
+    },
+    "juice_extractor": {
+      "id": "juice_extractor",
+      "type": "station",
+      "tier": 2,
+      "name": "Juice Extractor",
+      "th": "เครื่องคั้นน้ำผลไม้",
+      "icon": "🧃",
+      "sellValue": 0,
+      "buyValue": 10,
+      "assetValue": 9,
+      "reqTool": "milling",
+      "desc": "คั้นเบอร์รีและผลไม้สดเป็นน้ำผลไม้และแยมคุณภาพสูง (ต้องมีทักษะโรงสีจากป้าสมศรี)"
+    },
+    "baking_station": {
+      "id": "baking_station",
+      "type": "station",
+      "tier": 2,
+      "name": "Baking Station",
+      "th": "เตาอบขนมปัง",
+      "icon": "🔥",
+      "sellValue": 0,
+      "buyValue": 11,
+      "assetValue": 10,
+      "reqTool": "milling",
+      "desc": "อบแป้งสาลีและฟักทองเป็นขนมปังและพายหอมกรุ่น (ต้องมีทักษะโรงสีจากป้าสมศรี)"
+    },
+    "spa_kit": {
+      "id": "spa_kit",
+      "type": "station",
+      "tier": 3,
+      "name": "Herbal Spa Kit",
+      "th": "ชุดสปาสมุนไพร",
+      "icon": "🛁",
+      "sellValue": 0,
+      "buyValue": 14,
+      "assetValue": 13,
+      "reqTool": "frost_craft",
+      "desc": "กลั่นสมุนไพรป่าและฟรอสต์เบอร์รีเป็นชุดสปาพรีเมียม (ต้องเรียนทักษะงานหนาวจากมิ้นท์)"
+    }
+  },
+  "tools": {
+    "hoe": {
+      "id": "hoe",
+      "type": "tool",
+      "tier": 1,
+      "name": "Iron Hoe",
+      "th": "จอบทำไร่",
+      "icon": "⛏️",
+      "sellValue": 0,
+      "buyValue": 5,
+      "assetValue": 4,
+      "desc": "เครื่องมือติดตัวตั้งแต่เริ่ม ใช้ขุดแปลงปลูกเพิ่ม (สัปดาห์ละ 1 แปลง) และดูแลเรือนกระจก"
+    },
+    "milling": {
+      "id": "milling",
+      "type": "tool",
+      "tier": 2,
+      "name": "Milling Skill",
+      "th": "ทักษะโรงสี",
+      "icon": "🥣",
+      "sellValue": 0,
+      "buyValue": 0,
+      "assetValue": 5,
+      "desc": "ได้รับจากเควสต์ของป้าสมศรี — ปลดล็อกการใช้งาน โรงสี-ปั่น เครื่องคั้นน้ำ และเตาอบ"
+    },
+    "weaving": {
+      "id": "weaving",
+      "type": "tool",
+      "tier": 2,
+      "name": "Weaving Skill",
+      "th": "ทักษะเย็บทอ",
+      "icon": "🪡",
+      "sellValue": 0,
+      "buyValue": 0,
+      "assetValue": 7,
+      "desc": "ได้รับจากเควสต์ของช่างต้อม — ปลดล็อกการใช้งาน กี่ทอผ้า (Weaving Loom)"
+    },
+    "soil_lore": {
+      "id": "soil_lore",
+      "type": "tool",
+      "tier": 2,
+      "name": "Soil Mastery",
+      "th": "ทักษะบำรุงดิน",
+      "icon": "📘",
+      "sellValue": 0,
+      "buyValue": 0,
+      "assetValue": 9,
+      "desc": "ได้รับจากเควสต์ของป้าสมศรี — เก็บเกี่ยวพืชจากแปลงปลูกได้ผลผลิตเพิ่ม +1 ใบเสมอ"
+    },
+    "frost_craft": {
+      "id": "frost_craft",
+      "type": "tool",
+      "tier": 3,
+      "name": "Frost Craft",
+      "th": "ทักษะงานหนาว",
+      "icon": "🧊",
+      "sellValue": 0,
+      "buyValue": 0,
+      "assetValue": 9,
+      "desc": "ได้รับจากเควสต์ของมิ้นท์ — ปลดล็อกสูตร Winter Scarf (24G), Frost Jam และชุดสปาสมุนไพร"
+    }
+  }
+}

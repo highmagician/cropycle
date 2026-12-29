@@ -29,11 +29,54 @@
 }
 
 .ground-crops {
-  inset: 24% 14% 12% 14%;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  place-items: center;
-  gap: 2px;
+  position: absolute;
+  width: 100%;
+  max-width: 184px;
+  height: 100%;
+  inset: 0;
+  margin: 0 auto;
+  transition: transform 0.25s ease;
+}
+
+.ground-crops--growing .plant-cluster {
+  transform: scale(0.82);
+}
+
+.plant-cluster {
+  position: absolute;
+  width: 46%;
+  height: auto;
+  object-fit: contain;
+  transform-origin: center bottom;
+  filter: drop-shadow(0 3px 3px rgba(24, 12, 4, 0.55));
+  transition: transform 0.25s ease;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* 4 isometric clusters aligned along the diamond soil rows of station-plot.webp */
+.plant-cluster--back {
+  left: 28%;
+  top: 16%;
+  z-index: 1;
+}
+
+.plant-cluster--left {
+  left: 11%;
+  top: 32%;
+  z-index: 2;
+}
+
+.plant-cluster--right {
+  left: 44%;
+  top: 30%;
+  z-index: 2;
+}
+
+.plant-cluster--front {
+  left: 27%;
+  top: 44%;
+  z-index: 3;
 }
 
 .ground-plaque {
@@ -49,6 +92,15 @@
   border-radius: 10px;
   padding: 4px 10px;
   max-width: 96%;
+  min-height: 42px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.ground-plaque--row {
+  flex-direction: row;
 }
 
 .station-output-badge {
@@ -94,4 +146,73 @@
   &:active {
     transform: scale(0.94);
   }
+}
+
+/* ============================================================================
+ * Production Start Animation (1 second total):
+ * 1) Ingredients drop sequentially into the station/plot
+ * 2) Simultaneously, the crop/production layout fades & rises in over 1s
+ * ============================================================================ */
+@keyframes ingredientDrop {
+  0% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--drop-x, 0px)), -44px) scale(0.72) rotate(-10deg);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--drop-x, 0px)), -28px) scale(1.12) rotate(4deg);
+  }
+  76% {
+    opacity: 1;
+    transform: translate(-50%, 6px) scale(0.9) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, 14px) scale(0.42) rotate(6deg);
+  }
+}
+
+@keyframes productionFadeIn {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes productionPulse {
+  0% {
+    filter: drop-shadow(0 6px 8px rgba(32, 16, 4, 0.42));
+  }
+  45% {
+    filter:
+      drop-shadow(0 0 12px rgba(248, 212, 118, 0.85))
+      drop-shadow(0 6px 8px rgba(32, 16, 4, 0.45));
+  }
+  100% {
+    filter: drop-shadow(0 6px 8px rgba(32, 16, 4, 0.42));
+  }
+}
+
+.ingredient-drop-piece {
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  will-change: transform, opacity;
+  animation-name: ingredientDrop;
+  animation-timing-function: cubic-bezier(0.28, 0.72, 0.36, 1);
+  animation-fill-mode: both;
+}
+
+.production-fade-in {
+  will-change: opacity;
+  animation: productionFadeIn 1s ease-out both;
+}
+
+.production-pulse {
+  animation: productionPulse 1s ease-out both;
 }

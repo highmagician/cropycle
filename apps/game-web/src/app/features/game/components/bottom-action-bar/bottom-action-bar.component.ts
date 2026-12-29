@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { GAME_CONSTANTS } from '../../../../core/constants/game-data.constants';
+import { GameIconComponent } from '../../../../shared/components/game-icon/game-icon.component';
 
 @Component({
   selector: 'app-bottom-action-bar',
   standalone: true,
-  imports: [],
+  imports: [GameIconComponent],
   templateUrl: './bottom-action-bar.component.html',
   styleUrl: './bottom-action-bar.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

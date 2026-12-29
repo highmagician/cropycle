@@ -1,0 +1,286 @@
+{
+  "items": {
+    "gold_coin": {
+      "id": "gold_coin",
+      "type": "currency",
+      "tier": 1,
+      "name": "Gold Coin",
+      "th": "เหรียญทอง",
+      "icon": "🪙",
+      "sellValue": 1,
+      "buyValue": 1,
+      "desc": "การ์ดทองคำมูลค่าคงที่ 1G ใช้แลกเปลี่ยนสินค้าในตลาดได้เสมอ"
+    },
+    "turnip_seed": {
+      "id": "turnip_seed",
+      "type": "good",
+      "subtype": "seed",
+      "tier": 0,
+      "name": "Radish Seed",
+      "th": "เมล็ดไชเท้า",
+      "icon": "🌱",
+      "sellValue": 0,
+      "buyValue": 1,
+      "seasons": [
+        "summer",
+        "autumn",
+        "spring"
+      ],
+      "desc": "เมล็ดพืชพื้นฐานปลูกง่าย โตไว ราคาถูก (1G) มีขายทุกฤดู! โต 1 สัปดาห์ในฤดูร้อน/ใบไม้ร่วง/ใบไม้ผลิ และ 2 สัปดาห์ในฤดูหนาว (1 เมล็ด → 2 ไชเท้า)"
+    },
+    "wheat_seed": {
+      "id": "wheat_seed",
+      "type": "good",
+      "subtype": "seed",
+      "tier": 0,
+      "name": "Wheat Seed",
+      "th": "เมล็ดข้าวสาลี",
+      "icon": "🌾",
+      "sellValue": 0,
+      "buyValue": 1,
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
+      "desc": "เมล็ดข้าวสาลี ปลูกได้ทุกฤดู ใช้เป็นวัตถุดิบแปรรูปแป้ง แยม และซุป (1 เมล็ด → 2 ข้าวสาลี)"
+    },
+    "strawberry_seed": {
+      "id": "strawberry_seed",
+      "type": "good",
+      "subtype": "seed",
+      "tier": 0,
+      "name": "Berry Seed",
+      "th": "เมล็ดเบอร์รี",
+      "icon": "🍓",
+      "sellValue": 0,
+      "buyValue": 4,
+      "seasons": [
+        "spring",
+        "summer"
+      ],
+      "desc": "ผลไม้ราคาดี นำไปปั่นทำแยมได้ (1 เมล็ด → 2 สตรอว์เบอร์รี)"
+    },
+    "cotton_seed": {
+      "id": "cotton_seed",
+      "type": "good",
+      "subtype": "seed",
+      "tier": 0,
+      "name": "Cotton Seed",
+      "th": "เมล็ดฝ้าย",
+      "icon": "☁️",
+      "sellValue": 0,
+      "buyValue": 4,
+      "seasons": [
+        "summer",
+        "autumn"
+      ],
+      "desc": "วัตถุดิบสำหรับกี่ทอผ้า (1 เมล็ด → 2 ฝ้าย)"
+    },
+    "pumpkin_seed": {
+      "id": "pumpkin_seed",
+      "type": "good",
+      "subtype": "seed",
+      "tier": 0,
+      "name": "Pumpkin Seed",
+      "th": "เมล็ดฟักทอง",
+      "icon": "🎃",
+      "sellValue": 0,
+      "buyValue": 5,
+      "seasons": [
+        "autumn"
+      ],
+      "desc": "ราชาแห่งฤดูใบไม้ร่วง มูลค่าสูงมาก (1 เมล็ด → 2 ฟักทอง)"
+    },
+    "frostberry_seed": {
+      "id": "frostberry_seed",
+      "type": "good",
+      "subtype": "seed",
+      "tier": 0,
+      "name": "Frost Seed",
+      "th": "เมล็ดหิมะ",
+      "icon": "🫐",
+      "sellValue": 0,
+      "buyValue": 5,
+      "seasons": [
+        "winter"
+      ],
+      "rare": true,
+      "desc": "เติบโตได้ดีในหิมะฤดูหนาว! ใช้ทำแยมและย้อมผ้าพันคอ"
+    },
+    "wild_herb": {
+      "id": "wild_herb",
+      "type": "good",
+      "subtype": "crop",
+      "tier": 1,
+      "name": "Wild Herb",
+      "th": "สมุนไพรป่า",
+      "icon": "🌿",
+      "sellValue": 1,
+      "buyValue": 2,
+      "desc": "เก็บได้ฟรีจากชายป่าสัปดาห์ละครั้ง ใช้แลกเมล็ดไชเท้าเริ่มต้น (1G)"
+    },
+    "turnip": {
+      "id": "turnip",
+      "type": "good",
+      "subtype": "crop",
+      "tier": 1,
+      "name": "Radish",
+      "th": "ไชเท้า",
+      "icon": "🥬",
+      "sellValue": 2,
+      "buyValue": 4,
+      "desc": "ไชเท้าสดกรอบ พืชพื้นฐานปลูกง่ายโตไว ราคาขาย 2G ขายแลกของหรือส่งภารกิจได้ดี"
+    },
+    "wheat": {
+      "id": "wheat",
+      "type": "good",
+      "subtype": "crop",
+      "tier": 1,
+      "name": "Wheat",
+      "th": "ข้าวสาลี",
+      "icon": "🌾",
+      "sellValue": 2,
+      "buyValue": 4,
+      "desc": "นำไปบดในโรงสีเพื่อทำแป้ง แยม หรือซุป"
+    },
+    "strawberry": {
+      "id": "strawberry",
+      "type": "good",
+      "subtype": "crop",
+      "tier": 1,
+      "name": "Strawberry",
+      "th": "สตรอว์เบอร์รี",
+      "icon": "🍓",
+      "sellValue": 4,
+      "buyValue": 7,
+      "desc": "หวานฉ่ำ มูลค่าขายสูง หรือใช้ทำ Berry Jam"
+    },
+    "cotton": {
+      "id": "cotton",
+      "type": "good",
+      "subtype": "crop",
+      "tier": 1,
+      "name": "Cotton",
+      "th": "ปุยฝ้าย",
+      "icon": "☁️",
+      "sellValue": 4,
+      "buyValue": 7,
+      "desc": "เส้นใยนุ่ม ใช้ทอเป็นผ้าทอในกี่ทอผ้า"
+    },
+    "pumpkin": {
+      "id": "pumpkin",
+      "type": "good",
+      "subtype": "crop",
+      "tier": 1,
+      "name": "Pumpkin",
+      "th": "ฟักทอง",
+      "icon": "🎃",
+      "sellValue": 6,
+      "buyValue": 10,
+      "desc": "ฟักทองลูกโตสีทอง ใช้ต้มซุปฟักทองมูลค่าสูง"
+    },
+    "frostberry": {
+      "id": "frostberry",
+      "type": "good",
+      "subtype": "crop",
+      "tier": 1,
+      "name": "Frostberry",
+      "th": "ฟรอสต์เบอร์รี",
+      "icon": "🫐",
+      "sellValue": 6,
+      "buyValue": 10,
+      "desc": "ผลเบอร์รีหิมะหายาก กลิ่นหอมเย็นสดชื่น"
+    },
+    "flour": {
+      "id": "flour",
+      "type": "good",
+      "subtype": "processed",
+      "tier": 2,
+      "name": "Fine Flour",
+      "th": "แป้งสาลี",
+      "icon": "🥖",
+      "sellValue": 7,
+      "buyValue": 11,
+      "desc": "แป้งเนื้อละเอียดจากโรงสี มูลค่าพุ่งกว่าข้าวสาลีดิบ"
+    },
+    "berry_jam": {
+      "id": "berry_jam",
+      "type": "good",
+      "subtype": "processed",
+      "tier": 2,
+      "name": "Berry Jam",
+      "th": "แยมเบอร์รี",
+      "icon": "🫙",
+      "sellValue": 11,
+      "buyValue": 16,
+      "desc": "แยมโฮมเมดสูตรคุณปู่ หอมหวาน ขายได้ราคาดีมาก"
+    },
+    "pumpkin_soup": {
+      "id": "pumpkin_soup",
+      "type": "good",
+      "subtype": "processed",
+      "tier": 2,
+      "name": "Golden Soup",
+      "th": "ซุปฟักทอง",
+      "icon": "🍲",
+      "sellValue": 15,
+      "buyValue": 20,
+      "desc": "ซุปอุ่นๆ หอมมัน ชาวบ้านและเสี่ยกำพลชื่นชอบเป็นพิเศษ"
+    },
+    "cloth": {
+      "id": "cloth",
+      "type": "good",
+      "subtype": "processed",
+      "tier": 2,
+      "name": "Woven Cloth",
+      "th": "ผ้าทอมือ",
+      "icon": "🧶",
+      "sellValue": 12,
+      "buyValue": 18,
+      "desc": "ผ้าฝ้ายทอมือเนื้อแน่น สามารถขายหรือนำไปเย็บเป็นผ้าพันคอต่อได้"
+    },
+    "frost_jam": {
+      "id": "frost_jam",
+      "type": "good",
+      "subtype": "processed",
+      "tier": 3,
+      "name": "Frost Jam",
+      "th": "แยมหิมะ",
+      "icon": "❄️",
+      "sellValue": 16,
+      "buyValue": 22,
+      "desc": "แยมสีฟ้าใสจากฟรอสต์เบอร์รี ของดีหายากประจำฤดูหนาว"
+    },
+    "winter_scarf": {
+      "id": "winter_scarf",
+      "type": "good",
+      "subtype": "processed",
+      "tier": 3,
+      "name": "Winter Scarf",
+      "th": "ผ้าพันคอ",
+      "icon": "🧣",
+      "sellValue": 24,
+      "buyValue": 32,
+      "desc": "สุดยอดงานฝีมือ! ทอจากผ้าทอมือย้อมสีฟรอสต์เบอร์รี"
+    }
+  },
+  "qualityMultipliers": {
+    "normal": {
+      "label": "",
+      "badge": "",
+      "mult": 1
+    },
+    "silver": {
+      "label": "คุณภาพดี (Silver)",
+      "badge": "⭐",
+      "mult": 1.5
+    },
+    "gold": {
+      "label": "คุณภาพเยี่ยม (Gold)",
+      "badge": "🌟",
+      "mult": 2
+    }
+  }
+}

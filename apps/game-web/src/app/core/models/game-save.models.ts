@@ -1,6 +1,6 @@
 export type SeasonId = 'spring' | 'summer' | 'autumn' | 'winter';
 export type SceneId = 'farm' | 'village';
-export type GamePhase = 'playing' | 'settlement' | 'sanctuary';
+export type GamePhase = 'playing';
 export type CardQuality = 'normal' | 'silver' | 'gold';
 export type CardCategory = 'station' | 'tool' | 'good' | 'currency';
 export type GoodSubtype = 'seed' | 'crop' | 'processed';
@@ -32,6 +32,11 @@ export interface ActivePlotJob {
   remainingWeeks: number;
   totalWeeks: number;
   quality: CardQuality;
+  /** Year & week (1-48) when this job was ordered — used to refund inputs only if cancelled in the same week */
+  startedYear?: number;
+  startedWeek?: number;
+  /** Exact input cards consumed when starting this job */
+  consumedInputs?: Array<{ cardId: string; qty: number }>;
 }
 
 export interface PlotSlot {
@@ -39,6 +44,11 @@ export interface PlotSlot {
   stationId: string; // e.g., 'farm_plot' | 'greenhouse' | 'mill' | 'loom' | 'juice_extractor' | 'baking_station' | 'spa_kit'
   kind: 'crop' | 'tool_station';
   job: ActivePlotJob | null;
+  /** Remaining weeks while digging a newly added farm plot (ready to plant when 0/undefined) */
+  diggingWeeks?: number;
+  /** Year & week (1-48) when digging started — used to allow cancelling & re-digging in the same week */
+  digStartedYear?: number;
+  digStartedWeek?: number;
 }
 
 export interface MarketStockItem {
@@ -47,11 +57,9 @@ export interface MarketStockItem {
 }
 
 export interface QuestReward {
-  type: 'tool' | 'card' | 'legacy' | 'meta' | 'deck_and_legacy';
+  type: 'tool' | 'card' | 'meta';
   id?: string;
   qty?: number;
-  legacy?: number;
-  deck?: string;
   /** Permanent gameplay perk unlocked in flags.oneTimeQuests.unlockedUpgrades upon quest completion */
   perk?: string;
   label: string;
@@ -90,27 +98,100 @@ export interface QuestChainDefinition {
   steps: QuestChainStep[];
 }
 
+export type SeasonalMissionObjectiveType = 'deliver_value' | 'deliver_items' | 'assets';
+export type SeasonalMissionShortfallPolicy = 'take_matching' | 'none';
+
+export interface SeasonalMissionDeliveryRule {
+  /** Whitelist of card IDs accepted (omit or leave empty for any sellable item) */
+  allowedCardIds?: string[];
+  /** Fixed target value (deliver_value) or fixed item count (deliver_items); omit for dynamic calculation */
+  fixedTarget?: number;
+  /** Behavior when player has fewer items/value than target on season-end day (defaults to 'take_matching') */
+  shortfallPolicy?: SeasonalMissionShortfallPolicy;
+}
+
+export type DialogSceneId = 'farm' | 'office' | 'greenhouse' | 'shop' | 'workshop';
+
+export interface DialogueLine {
+  npcId: NpcId;
+  text: string;
+  /** Optional dialog backdrop scene; defaults to the speaker's home scene when omitted */
+  scene?: DialogSceneId;
+}
+
+export interface SeasonalMissionDefinition {
+  id: string;
+  storyOrder?: number;
+  season?: SeasonId;
+  /** Default dialog scene used for this mission's intro/season-end/outcome dialogues */
+  scene?: DialogSceneId;
+  objectiveType: SeasonalMissionObjectiveType;
+  deliveryRule?: SeasonalMissionDeliveryRule;
+  npcId: Exclude<NpcId, 'grandpa'>;
+  icon: string;
+  title: string;
+  desc: string;
+  introLines: DialogueLine[];
+  seasonEndPrompt: string;
+  doneLines: DialogueLine[];
+  failLines: DialogueLine[];
+  baseGoldReward: number;
+  heartGain: number;
+  onTimeBonusGold: number;
+}
+
+export interface ActiveSeasonalMissionState {
+  id: string;
+  storyOrder?: number;
+  scene?: DialogSceneId;
+  objectiveType: SeasonalMissionObjectiveType;
+  deliveryRule?: SeasonalMissionDeliveryRule;
+  npcId: Exclude<NpcId, 'grandpa'>;
+  icon: string;
+  title: string;
+  desc: string;
+  introLines: DialogueLine[];
+  seasonEndPrompt: string;
+  doneLines: DialogueLine[];
+  failLines: DialogueLine[];
+  targetAssets: number;
+  baselineAssets: number;
+  startedYear: number;
+  startedSeason: SeasonId;
+  status: 'active' | 'completed' | 'failed';
+  baseGoldReward: number;
+  heartGain: number;
+  onTimeBonusGold: number;
+}
+
+export interface SeasonEndResolvePayload {
+  accepted: boolean;
+  offer?: TradeOfferItem[];
+}
+
 export interface GameFlags {
   /** World & Season progression flags */
   world: {
     foragedThisWeek: boolean;
+    dugPlotThisWeek?: boolean;
     lastSeasonNotified: SeasonId;
     activeFestivalId: string | null;
     tutorialStep: number | null;
     tutorialDone: boolean;
     tutorialRewardClaimed: boolean;
     seenIntro: boolean;
+    pendingSeasonIntro?: boolean;
+    pendingSeasonEnd?: boolean;
   };
   /** NPC & Creditor Favor (0-5 hearts) */
   npcFavor: Record<Exclude<NpcId, 'grandpa'>, number>;
-  /** One-Time Quests & Permanent Meta Unlocks */
+  /** One-Time Quests & Permanent Perks */
   oneTimeQuests: {
     questChainProgress: Record<string, number>;
     completedShortQuestIds: string[];
+    completedSeasonalMissionIds?: string[];
+    failedSeasonalMissionIds?: string[];
     unlockedUpgrades: string[];
-    unlockedDecks: string[];
-    selectedDeck: string;
-    legacyPoints: number;
     victories: number;
     bestAssetValue: number;
   };
@@ -133,13 +214,6 @@ export interface AssetBreakdown {
   total: number;
 }
 
-export interface SettlementReport {
-  assets: AssetBreakdown;
-  debtTarget: number;
-  paidOff: boolean;
-  legacyEarned: number;
-}
-
 export interface GameSaveState {
   saveId: string;
   year: number;
@@ -158,13 +232,14 @@ export interface GameSaveState {
   villageVisitors: Array<Exclude<NpcId, 'grandpa'>>;
   /** Seasonal short quests per NPC */
   shortQuests: Partial<Record<Exclude<NpcId, 'grandpa'>, ShortQuestState>>;
+  /** Active or completed seasonal story/prosperity mission */
+  seasonalMission?: ActiveSeasonalMissionState | null;
   /** World/Season, NPC/Creditor Favor, One-Time Quests */
   flags: GameFlags;
   /** Active NPC chat bubbles / whispers */
   activeBroadcasts: BroadcastMessage[];
   activeScene: SceneId;
   phase: GamePhase;
-  settlementReport: SettlementReport | null;
   updatedAt: string;
   version: number;
 }

@@ -1,4 +1,3 @@
-import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -12,207 +11,35 @@ import {
   signal,
 } from '@angular/core';
 import { GAME_ASSETS } from '../../../../core/constants/game-assets.constants';
-import { NpcId } from '../../../../core/models/game-save.models';
+import { SceneId } from '../../../../core/models/game-save.models';
 
-export type SimStepId =
-  | 'forage'
-  | 'go_village'
-  | 'open_shop'
-  | 'offer_herb'
-  | 'pick_wheat'
-  | 'confirm_barter'
-  | 'open_plot'
-  | 'plant_wheat'
-  | 'end_week'
-  | 'harvest'
-  | 'done';
-
-type LayoutMode = 'anchored' | 'drawer' | 'done';
-
-interface SimStepConfig {
-  id: SimStepId;
-  mode: LayoutMode;
+export interface LiveTutorialStep {
+  key: string;
   stepNum: number;
-  totalSteps: number;
-  npcId: NpcId;
-  npcName: string;
+  weekLabel: string;
+  selector: string;
   hint: string;
-  storyParts: Array<{ text: string; highlight?: boolean }>;
+  text: string;
 }
 
-interface AnchorBox {
-  top: number;
+export interface CutoutLayout {
   left: number;
+  top: number;
   width: number;
   height: number;
-  pointerLeft: number;
-  pointerTop: number;
-  pointerEmoji: string;
+  right: number;
+  bottom: number;
   cardTop: string;
   cardBottom: string;
+  cardLeft: string;
+  cardTransform: string;
+  cardMaxWidth: string;
 }
-
-const SIM_STEPS: readonly SimStepConfig[] = [
-  {
-    id: 'forage',
-    mode: 'anchored',
-    stepNum: 1,
-    totalSteps: 6,
-    npcId: 'grandpa',
-    npcName: 'คุณปู่',
-    hint: 'แตะ 🌿 เก็บสมุนไพรป่า',
-    storyParts: [
-      { text: '“ยินดีต้อนรับกลับบ้านนะหลาน! ที่นาของเราเริ่มต้นด้วยกระเป๋าว่างเปล่า... ลองเก็บ ' },
-      { text: '🌿 สมุนไพรป่า', highlight: true },
-      { text: ' ริมรั้วก่อนสิ เก็บฟรีได้ทุกสัปดาห์ เอาไปแลกเมล็ดในหมู่บ้านได้นะ!”' },
-    ],
-  },
-  {
-    id: 'go_village',
-    mode: 'anchored',
-    stepNum: 2,
-    totalSteps: 6,
-    npcId: 'grandpa',
-    npcName: 'คุณปู่',
-    hint: 'แตะปุ่ม หมู่บ้าน เพื่อเปลี่ยนฉาก',
-    storyParts: [
-      { text: '“เก่งมากหลาน ได้สมุนไพรป่า (ขายได้ 1G) มาแล้ว! ป้าสมศรีที่ร้านค้าในหมู่บ้านรับแลกของป่าเป็นเมล็ดพันธุ์อยู่นะ ลองเดินไป ' },
-      { text: 'หมู่บ้าน', highlight: true },
-      { text: ' กันเถอะ”' },
-    ],
-  },
-  {
-    id: 'open_shop',
-    mode: 'anchored',
-    stepNum: 3,
-    totalSteps: 6,
-    npcId: 'somsri',
-    npcName: 'ป้าสมศรี',
-    hint: 'แตะเปิดร้านแลกเปลี่ยน (Barter Shop)',
-    storyParts: [
-      { text: '“อ้าว หลานคุณปู่มาแล้วเหรอจ๊ะ! เข้ามาดูใน ' },
-      { text: '🏪 ร้านค้าหมู่บ้าน', highlight: true },
-      { text: ' ของป้าก่อนสิ ป้าเตรียมเมล็ดข้าวสาลีดีๆ ไว้ให้แลกเลยนะ”' },
-    ],
-  },
-  {
-    id: 'offer_herb',
-    mode: 'drawer',
-    stepNum: 3,
-    totalSteps: 6,
-    npcId: 'somsri',
-    npcName: 'ป้าสมศรี',
-    hint: 'กด + เพื่อวางสมุนไพรป่าแลกเปลี่ยน (1G)',
-    storyParts: [
-      { text: '“ร้านป้าใช้ระบบแลกของกันจ้ะ ลองกดปุ่ม ' },
-      { text: '+', highlight: true },
-      { text: ' ที่ ' },
-      { text: '🌿 สมุนไพรป่า', highlight: true },
-      { text: ' เพื่อวางของที่จะนำมาแลกก่อนนะ (ได้ 1G)”' },
-    ],
-  },
-  {
-    id: 'pick_wheat',
-    mode: 'drawer',
-    stepNum: 3,
-    totalSteps: 6,
-    npcId: 'somsri',
-    npcName: 'ป้าสมศรี',
-    hint: 'กด + เพื่อเลือกซื้อเมล็ดข้าวสาลี (1G)',
-    storyParts: [
-      { text: '“เยี่ยมเลยจ้ะ! ทีนี้กดปุ่ม ' },
-      { text: '+', highlight: true },
-      { text: ' ที่ ' },
-      { text: '🌾 เมล็ดข้าวสาลี', highlight: true },
-      { text: ' (ราคาซื้อ 1G) เพื่อหยิบใส่ตะกร้าได้เลย”' },
-    ],
-  },
-  {
-    id: 'confirm_barter',
-    mode: 'drawer',
-    stepNum: 3,
-    totalSteps: 6,
-    npcId: 'somsri',
-    npcName: 'ป้าสมศรี',
-    hint: 'กด 🤝 แลกเปลี่ยน เพื่อยืนยัน',
-    storyParts: [
-      { text: '“แต้มแลกเปลี่ยนพอดีกันเป๊ะเลย (1G = 1G)! กดปุ่ม ' },
-      { text: '🤝 แลกเปลี่ยน', highlight: true },
-      { text: ' เพื่อรับเมล็ดข้าวสาลีกลับไปปลูกได้เลยจ้ะ”' },
-    ],
-  },
-  {
-    id: 'open_plot',
-    mode: 'anchored',
-    stepNum: 4,
-    totalSteps: 6,
-    npcId: 'grandpa',
-    npcName: 'คุณปู่',
-    hint: 'แตะที่ แปลงปลูก ที่ว่าง',
-    storyParts: [
-      { text: '“ได้เมล็ดข้าวสาลีมาแล้ว! กลับมาที่แปลงปลูกกันเถอะ แตะที่ ' },
-      { text: '🟫 แปลงปลูก', highlight: true },
-      { text: ' ที่ว่างอยู่เพื่อลงเมล็ดได้เลย”' },
-    ],
-  },
-  {
-    id: 'plant_wheat',
-    mode: 'drawer',
-    stepNum: 4,
-    totalSteps: 6,
-    npcId: 'grandpa',
-    npcName: 'คุณปู่',
-    hint: 'กดลงปลูก ข้าวสาลี',
-    storyParts: [
-      { text: '“เลือกปลูก ' },
-      { text: '🌾 ข้าวสาลี', highlight: true },
-      { text: ' เลยหลาน ข้าวสาลีโตง่าย ทนทุกฤดู ฤดูใบไม้ผลิแค่ 1 สัปดาห์ก็ได้เก็บเกี่ยวแล้ว!”' },
-    ],
-  },
-  {
-    id: 'end_week',
-    mode: 'anchored',
-    stepNum: 5,
-    totalSteps: 6,
-    npcId: 'mint',
-    npcName: 'มิ้นท์',
-    hint: 'กดปุ่ม ⏭️ จบสัปดาห์ เพื่อผ่านเวลา',
-    storyParts: [
-      { text: '“ว้าว ลงเมล็ดข้าวสาลีแล้วเหรอ! พืชต้องใช้เวลาเติบโตนะ ลองกดปุ่ม ' },
-      { text: '⏭️ จบสัปดาห์', highlight: true },
-      { text: ' เพื่อให้เวลา ⏳ นับถอยหลังจนข้าวสาลีสุกเต็มแปลงเลย!”' },
-    ],
-  },
-  {
-    id: 'harvest',
-    mode: 'anchored',
-    stepNum: 6,
-    totalSteps: 6,
-    npcId: 'grandpa',
-    npcName: 'คุณปู่',
-    hint: 'แตะปุ่ม 🧺 เก็บ! บนแปลงข้าวสาลี',
-    storyParts: [
-      { text: '“ดูสิหลาน ข้าวสาลีออกรวงเหลืองอร่ามพร้อมเก็บแล้ว! แตะปุ่ม ' },
-      { text: '🧺 เก็บ!', highlight: true },
-      { text: ' เพื่อเก็บเกี่ยวผลผลิตแรกของเรากันเลย!”' },
-    ],
-  },
-  {
-    id: 'done',
-    mode: 'done',
-    stepNum: 6,
-    totalSteps: 6,
-    npcId: 'grandpa',
-    npcName: 'คุณปู่',
-    hint: 'ผ่านการฝึกสอนครบทุกขั้นตอนแล้ว!',
-    storyParts: [],
-  },
-];
 
 @Component({
   selector: 'app-tutorial-spotlight',
   standalone: true,
-  imports: [NgTemplateOutlet],
+  imports: [],
   templateUrl: './tutorial-spotlight.component.html',
   styleUrl: './tutorial-spotlight.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -221,265 +48,315 @@ export class TutorialSpotlightComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly ngZone = inject(NgZone);
 
-  /** Active whenever tutorialStep !== null (managed by engine without altering real farm state) */
   readonly active = input<boolean>(false);
-  /** True when replaying tutorial without resetting progress (no week change / no extra reward) */
-  readonly isReplay = input<boolean>(false);
+  readonly step = input<number | null>(null);
+  readonly activeScene = input<SceneId>('farm');
+  readonly isShopOpen = input<boolean>(false);
+  readonly isPlotDrawerOpen = input<boolean>(false);
+  readonly offerSum = input<number>(0);
+  readonly cartCount = input<number>(0);
+  readonly canConfirmTrade = input<boolean>(false);
 
   readonly skipClick = output<void>();
-  readonly completeClick = output<void>();
 
-  readonly simIndex = signal<number>(0);
-  readonly anchorBox = signal<AnchorBox | null>(null);
+  readonly grandpaAvatar = GAME_ASSETS.SPRITES.characters.grandpa;
+  readonly cutout = signal<CutoutLayout | null>(null);
 
-  readonly currentStep = computed<SimStepConfig>(() => {
-    const step = SIM_STEPS[this.simIndex()] ?? SIM_STEPS[0];
-    if (step.id !== 'done') return step;
+  readonly currentStep = computed<LiveTutorialStep | null>(() => {
+    const s = this.step();
+    if (!this.active() || s === null) return null;
 
-    if (this.isReplay()) {
-      return {
-        ...step,
-        hint: 'ทบทวนครบทุกขั้นตอนแล้ว (โหมดเล่นซ้ำ)',
-        storyParts: [
-          { text: '“ทบทวน Tutorial ครบแล้วนะหลาน! เนื่องจากเป็นการเล่นซ้ำโดยไม่ได้รีเซ็ต ' },
-          { text: 'สัปดาห์และของในกระเป๋าจริงของคุณจะยังคงเดิม', highlight: true },
-          { text: ' ไม่มีการเปลี่ยนแปลงครับ”' },
-        ],
-      };
+    switch (s) {
+      case 1:
+        return {
+          key: 's1-dig',
+          stepNum: 1,
+          weekLabel: 'สัปดาห์ 1 · ขั้น 1/10',
+          selector: '[data-action="dig-plot"]',
+          hint: 'แตะปุ่ม "+ ขุดแปลงปลูกใหม่"',
+          text: '“ยินดีต้อนรับสู่ฟาร์มของปู่นะหลาน! ตอนนี้ที่นายังว่างเปล่าอยู่ ลองแตะปุ่ม + ขุดแปลงปลูกใหม่ เพื่อขุดแปลงแรกกันเลย (ใช้เวลา 1 สัปดาห์ · 1 MD)”',
+        };
+      case 2:
+        return {
+          key: 's2-end-w1',
+          stepNum: 2,
+          weekLabel: 'สัปดาห์ 1 · ขั้น 2/10',
+          selector: '[data-action="end-turn"]',
+          hint: 'แตะปุ่ม "จบสัปดาห์"',
+          text: '“เยี่ยมมาก! แปลงปลูกต้องใช้เวลาขุด 1 สัปดาห์ แตะปุ่ม จบสัปดาห์ เพื่อเข้าสู่สัปดาห์ที่ 2 แล้วแปลงใหม่จะพร้อมปลูกเลย!”',
+        };
+      case 3:
+        return {
+          key: 's3-forage',
+          stepNum: 3,
+          weekLabel: 'สัปดาห์ 2 · ขั้น 3/10',
+          selector: '[data-action="forage"]',
+          hint: 'แตะปุ่ม "เก็บสมุนไพรป่า"',
+          text: '“แปลงแรกเสร็จพร้อมปลูกแล้ว! แต่กระเป๋าเรายังว่างอยู่ ลองกด เก็บสมุนไพรป่า เพื่อเก็บของป่าฟรีไปแลกเมล็ดพันธุ์กันก่อนนะหลาน”',
+        };
+      case 4:
+        return {
+          key: 's4-village',
+          stepNum: 4,
+          weekLabel: 'สัปดาห์ 2 · ขั้น 4/10',
+          selector: '[data-tab="village"]',
+          hint: 'แตะไปที่ "หมู่บ้าน"',
+          text: '“ได้สมุนไพรป่ามาแล้ว (มูลค่า 1G)! ทีนี้แตะไปที่ หมู่บ้าน เพื่อเอาไปแลกเมล็ดไชเท้าที่ร้านป้าสมศรีกันเถอะ”',
+        };
+      case 5:
+        if (!this.isShopOpen()) {
+          return {
+            key: 's5-open-shop',
+            stepNum: 5,
+            weekLabel: 'สัปดาห์ 2 · ขั้น 5/10',
+            selector: '[data-action="open-market"]',
+            hint: 'แตะเปิด "ร้านแลกเปลี่ยนป้าสมศรี"',
+            text: '“ถึงหมู่บ้านแล้วหลาน! แตะที่ ร้านแลกเปลี่ยนป้าสมศรี เพื่อเข้าไปแลกเมล็ดไชเท้ากันเลย”',
+          };
+        }
+        if (this.canConfirmTrade()) {
+          return {
+            key: 's6c-confirm-trade',
+            stepNum: 6,
+            weekLabel: 'สัปดาห์ 2 · ขั้น 6/10',
+            selector: '#modal-confirm-trade',
+            hint: 'แตะปุ่ม "ยืนยันแลกเปลี่ยน"',
+            text: '“มูลค่าพอดีกันเป๊ะเลย (1G → 1G)! แตะปุ่ม ยืนยันแลกเปลี่ยน เพื่อรับเมล็ดไชเท้ากลับไปปลูกได้เลยหลาน!”',
+          };
+        }
+        if (this.offerSum() < 1) {
+          return {
+            key: 's6a-offer-herb',
+            stepNum: 6,
+            weekLabel: 'สัปดาห์ 2 · ขั้น 6/10',
+            selector: '[data-item-tile^="wild_herb::"], [data-item-tile="wild_herb"]',
+            hint: 'แตะเลือก "สมุนไพรป่า" เพื่อวางแลก (1G)',
+            text: '“ร้านป้าสมศรีใช้ระบบแลกเปลี่ยนให้มูลค่าเท่ากันนะ แตะที่ สมุนไพรป่า ในกระเป๋าเพื่อวางแลก (1G) ก่อนเลย!”',
+          };
+        }
+        return {
+          key: 's6b-buy-radish',
+          stepNum: 6,
+          weekLabel: 'สัปดาห์ 2 · ขั้น 6/10',
+          selector: '[data-item-tile="turnip_seed"], [data-item-tile^="turnip_seed::"]',
+          hint: 'แตะเลือกซื้อ "เมล็ดไชเท้า" (1G)',
+          text: '“วางสมุนไพรป่า 1G แล้ว! ทีนี้แตะที่ เมล็ดไชเท้า (ราคาซื้อ 1G มีขายทุกฤดู) เพื่อหยิบใส่ตะกร้าเลยหลาน”',
+        };
+      case 7:
+        return {
+          key: 's7-farm',
+          stepNum: 7,
+          weekLabel: 'สัปดาห์ 2 · ขั้น 7/10',
+          selector: '[data-tab="farm"]',
+          hint: 'แตะปุ่ม "ที่นา / กลับที่นา"',
+          text: '“ได้เมล็ดไชเท้ามาแล้ว! แตะปุ่ม กลับที่นา เพื่อเอาเมล็ดไปลงแปลงที่เราขุดเตรียมไว้กันเถอะ”',
+        };
+      case 8:
+        if (!this.isPlotDrawerOpen()) {
+          return {
+            key: 's8a-open-plot',
+            stepNum: 8,
+            weekLabel: 'สัปดาห์ 2 · ขั้น 8/10',
+            selector: '[data-station-empty="1"]',
+            hint: 'แตะที่ "แปลงปลูก" ที่ว่างอยู่',
+            text: '“กลับมาที่นาแล้ว! แตะที่ แปลงปลูก ที่ว่างอยู่เพื่อเปิดหน้าต่างเลือกเมล็ดพันธุ์ได้เลยหลาน”',
+          };
+        }
+        return {
+          key: 's8b-plant-radish',
+          stepNum: 8,
+          weekLabel: 'สัปดาห์ 2 · ขั้น 8/10',
+          selector: '[data-item-tile="turnip_seed"], [data-item-tile^="turnip_seed::"]',
+          hint: 'แตะ "เมล็ดไชเท้า" เพื่อสั่งปลูก',
+          text: '“แตะที่ เมล็ดไชเท้า หนึ่งครั้งเพื่อลงปลูกได้เลย! ไชเท้าปลูกง่ายโตไว ฤดูร้อนใช้เวลาแค่ 1 สัปดาห์ (1 MD) ก็เก็บเกี่ยวได้แล้ว”',
+        };
+      case 9:
+        return {
+          key: 's9-end-w2',
+          stepNum: 9,
+          weekLabel: 'สัปดาห์ 2 · ขั้น 9/10',
+          selector: '[data-action="end-turn"]',
+          hint: 'แตะปุ่ม "จบสัปดาห์" เพื่อให้ไชเท้าโต',
+          text: '“ลงเมล็ดไชเท้าเรียบร้อยแล้ว! กดปุ่ม จบสัปดาห์ เพื่อเข้าสู่สัปดาห์ที่ 3 แล้วไชเท้าจะโตพร้อมเก็บเกี่ยวเลยหลาน!”',
+        };
+      case 10:
+        return {
+          key: 's10-harvest',
+          stepNum: 10,
+          weekLabel: 'สัปดาห์ 3 · ขั้น 10/10',
+          selector: '[data-collect]',
+          hint: 'แตะปุ่ม "เก็บ!" บนแปลงไชเท้า',
+          text: '“ดูสิหลาน ไชเท้าหัวอวบสุกพร้อมเก็บแล้ว! แตะปุ่ม เก็บ! เพื่อเก็บผลผลิตชุดแรกเข้ากระเป๋าได้เลย (ขายได้หัวละ 2G!)”',
+        };
+      default:
+        return null;
     }
-
-    return {
-      ...step,
-      hint: 'เข้าสู่สัปดาห์ที่ 2 + รับ 🌾 ข้าวสาลี ×2!',
-      storyParts: [
-        { text: '“เยี่ยมมากหลาน! คุณผ่านการฝึกสอนครบแล้ว — เริ่มลุยต่อที่ ' },
-        { text: 'สัปดาห์ที่ 2', highlight: true },
-        { text: ' พร้อมรับรางวัล ' },
-        { text: '🌾 ข้าวสาลี ×2', highlight: true },
-        { text: ' เข้ากระเป๋าได้เลย!”' },
-      ],
-    };
   });
 
-  readonly plotSprite = GAME_ASSETS.SPRITES.stations['farm_plot'];
-  readonly cropPreviewSlots = [0, 1, 2, 3, 4, 5];
-
   private rafId: number | null = null;
-  private readonly onViewportChange = () => this.scheduleAnchorMeasure();
-  private viewportListenersAttached = false;
+  private pollTimerId: ReturnType<typeof setInterval> | null = null;
+  private lastScrolledKey = '';
+  private listenersAttached = false;
+  private readonly onViewportChange = () => this.scheduleMeasure();
 
   constructor() {
-    this.destroyRef.onDestroy(() => {
-      this.detachViewportListeners();
-      if (this.rafId !== null) cancelAnimationFrame(this.rafId);
-    });
+    this.destroyRef.onDestroy(() => this.teardown());
 
     effect(() => {
-      if (this.active()) {
-        this.attachViewportListeners();
-        this.simIndex.set(0);
-        this.scheduleAnchorMeasure();
-      } else {
-        this.detachViewportListeners();
-        this.anchorBox.set(null);
-      }
-    });
+      const activeStep = this.currentStep();
+      // Read activeScene to re-measure whenever scene switches
+      this.activeScene();
 
-    effect(() => {
-      const step = this.currentStep();
-      if (!this.active()) return;
-      if (step.mode === 'anchored') {
-        this.scheduleAnchorMeasure();
-      } else {
-        this.anchorBox.set(null);
+      if (!activeStep) {
+        this.cutout.set(null);
+        this.lastScrolledKey = '';
+        this.teardown();
+        return;
       }
+
+      this.attachListeners();
+      this.scheduleMeasure(activeStep.key !== this.lastScrolledKey);
     });
   }
 
-  private attachViewportListeners(): void {
-    if (this.viewportListenersAttached) return;
-    this.viewportListenersAttached = true;
+  private attachListeners(): void {
+    if (this.listenersAttached || typeof window === 'undefined') return;
+    this.listenersAttached = true;
     this.ngZone.runOutsideAngular(() => {
       window.addEventListener('resize', this.onViewportChange, { passive: true });
-      window.addEventListener('scroll', this.onViewportChange, { passive: true, capture: true });
+      window.addEventListener('scroll', this.onViewportChange, { capture: true, passive: true });
+      window.addEventListener('orientationchange', this.onViewportChange, { passive: true });
+      // Light polling while active so opening drawers/modals/animations never leave a stale hole
+      this.pollTimerId = setInterval(() => this.scheduleMeasure(false), 180);
     });
   }
 
-  private detachViewportListeners(): void {
-    if (!this.viewportListenersAttached) return;
-    this.viewportListenersAttached = false;
-    window.removeEventListener('resize', this.onViewportChange);
-    window.removeEventListener('scroll', this.onViewportChange, true);
-  }
-
-  getPortrait(npcId: NpcId): string {
-    return GAME_ASSETS.SPRITES.portraits[npcId] ?? GAME_ASSETS.SPRITES.portraits.grandpa;
-  }
-
-  onSimulatedAction(): void {
-    const nextIdx = this.simIndex() + 1;
-    if (nextIdx < SIM_STEPS.length) {
-      this.simIndex.set(nextIdx);
-    } else {
-      this.completeClick.emit();
+  private teardown(): void {
+    if (this.rafId !== null) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
+    if (this.pollTimerId !== null) {
+      clearInterval(this.pollTimerId);
+      this.pollTimerId = null;
+    }
+    if (this.listenersAttached && typeof window !== 'undefined') {
+      window.removeEventListener('resize', this.onViewportChange);
+      window.removeEventListener('scroll', this.onViewportChange, true);
+      window.removeEventListener('orientationchange', this.onViewportChange);
+      this.listenersAttached = false;
     }
   }
 
-  onFinishTutorial(): void {
-    this.completeClick.emit();
-  }
-
-  private scheduleAnchorMeasure(): void {
+  private scheduleMeasure(allowScrollIntoView = false): void {
+    if (typeof window === 'undefined') return;
     if (this.rafId !== null) cancelAnimationFrame(this.rafId);
     this.rafId = requestAnimationFrame(() => {
       this.rafId = null;
-      this.measureAnchor();
+      this.measureNow(allowScrollIntoView);
     });
   }
 
-  /**
-   * Computes the exact screen bounding box of the real UI element for each anchored step,
-   * including exact slot fallbacks when the user is on the other scene or the forage button is hidden.
-   */
-  private resolveRawRect(stepId: SimStepId): { top: number; left: number; width: number; height: number } | null {
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-
-    if (stepId === 'forage') {
-      const realForage = document.querySelector<HTMLElement>('[data-action="forage"]');
-      if (realForage) {
-        const r = realForage.getBoundingClientRect();
-        if (r.width > 0 && r.height > 0) return { top: r.top, left: r.left, width: r.width, height: r.height };
-      }
-      // If real forage button is hidden (replay with items in bag), sit in its exact dock slot right after Quests
-      const questBtn = document.querySelector<HTMLElement>('[data-action="open-quests"]');
-      if (questBtn) {
-        const qr = questBtn.getBoundingClientRect();
-        if (qr.width > 0 && qr.height > 0) {
-          return { top: qr.top, left: qr.right + 6, width: 38, height: qr.height };
-        }
+  private findVisibleTarget(selector: string): HTMLElement | null {
+    const nodes = Array.from(document.querySelectorAll<HTMLElement>(selector));
+    for (const el of nodes) {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        return el;
       }
     }
-
-    if (stepId === 'go_village') {
-      const candidates = Array.from(
-        document.querySelectorAll<HTMLElement>('[data-tab="village"], [data-tab]'),
-      );
-      for (const el of candidates) {
-        const r = el.getBoundingClientRect();
-        if (r.width > 0 && r.height > 0) {
-          return { top: r.top, left: r.left, width: r.width, height: r.height };
-        }
-      }
-    }
-
-    if (stepId === 'open_shop') {
-      const realMarket = document.querySelector<HTMLElement>('[data-action="open-market"]');
-      if (realMarket) {
-        const r = realMarket.getBoundingClientRect();
-        if (r.width > 0 && r.height > 0) return { top: r.top, left: r.left, width: r.width, height: r.height };
-      }
-      // Exact position of the Village Barter Stall at the top of the workbench
-      const wb = document.querySelector<HTMLElement>('main.workbench-surface');
-      if (wb) {
-        const wr = wb.getBoundingClientRect();
-        const chatEl = wb.querySelector<HTMLElement>('app-chat-bubble');
-        const topOffset = chatEl ? chatEl.getBoundingClientRect().bottom + 8 : wr.top + 12;
-        return {
-          top: Math.min(vh - 150, topOffset),
-          left: wr.left + 12,
-          width: Math.max(240, wr.width - 24),
-          height: 70,
-        };
-      }
-    }
-
-    if (stepId === 'open_plot' || stepId === 'harvest') {
-      const realPlot = document.querySelector<HTMLElement>('app-farming-grid .ground-station');
-      if (realPlot) {
-        const r = realPlot.getBoundingClientRect();
-        if (r.width > 0 && r.height > 0) {
-          return { top: r.top, left: r.left, width: r.width, height: r.height };
-        }
-      }
-      // Exact top-left 2-column grid cell of FarmingGrid inside workbench
-      const wb = document.querySelector<HTMLElement>('main.workbench-surface');
-      if (wb) {
-        const wr = wb.getBoundingClientRect();
-        const chatEl = wb.querySelector<HTMLElement>('app-chat-bubble');
-        const topOffset = chatEl ? chatEl.getBoundingClientRect().bottom + 8 : wr.top + 12;
-        const colW = Math.floor((wr.width - 36) / 2);
-        return {
-          top: Math.min(vh - 220, topOffset),
-          left: wr.left + 12,
-          width: Math.max(140, colW),
-          height: 152,
-        };
-      }
-    }
-
-    if (stepId === 'end_week') {
-      const endBtn = document.querySelector<HTMLElement>('[data-action="end-turn"]');
-      if (endBtn) {
-        const r = endBtn.getBoundingClientRect();
-        if (r.width > 0 && r.height > 0) return { top: r.top, left: r.left, width: r.width, height: r.height };
-      }
-    }
-
-    // Safe centered fallback
-    return { top: vh / 2 - 36, left: vw / 2 - 140, width: 280, height: 72 };
+    return null;
   }
 
-  private measureAnchor(): void {
+  private measureNow(allowScrollIntoView: boolean): void {
     const step = this.currentStep();
-    if (step.mode !== 'anchored') {
-      this.anchorBox.set(null);
+    if (!step || typeof window === 'undefined') return;
+
+    const target = this.findVisibleTarget(step.selector);
+    if (!target) {
+      if (this.cutout() !== null) {
+        this.ngZone.run(() => this.cutout.set(null));
+      }
       return;
     }
 
-    const rect = this.resolveRawRect(step.id);
-    if (!rect) {
-      this.anchorBox.set(null);
-      return;
+    if (allowScrollIntoView && this.lastScrolledKey !== step.key) {
+      this.lastScrolledKey = step.key;
+      try {
+        target.scrollIntoView({ behavior: 'instant', block: 'nearest', inline: 'nearest' });
+      } catch {
+        // Ignore browsers without 'instant'
+      }
     }
 
+    const r = target.getBoundingClientRect();
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    const bottom = rect.top + rect.height;
-    const spaceAbove = rect.top;
+    const pad = 6;
+
+    const left = Math.max(2, Math.round(r.left - pad));
+    const top = Math.max(2, Math.round(r.top - pad));
+    const right = Math.min(vw - 2, Math.round(r.right + pad));
+    const bottom = Math.min(vh - 2, Math.round(r.bottom + pad));
+    const width = Math.max(0, right - left);
+    const height = Math.max(0, bottom - top);
+
+    const spaceAbove = top;
     const spaceBelow = vh - bottom;
-    const placeCardAbove = spaceAbove >= spaceBelow;
+    const cardMaxWidth = `${Math.min(400, vw - 24)}px`;
 
-    const pointerLeft = Math.max(24, Math.min(vw - 24, rect.left + rect.width / 2));
-    const pointerAbove = placeCardAbove && rect.top >= 38;
-    const pointerEmoji = pointerAbove ? '👇' : '👆';
-    const pointerTop = pointerAbove ? rect.top - 32 : Math.min(vh - 30, bottom + 8);
-
-    const estimatedCardH = 175;
-    const margin = 12;
     let cardTop = 'auto';
     let cardBottom = 'auto';
+    let cardLeft = '50%';
+    let cardTransform = 'translateX(-50%)';
 
-    if (placeCardAbove) {
-      const desiredBottom = vh - rect.top + 42;
-      const maxBottom = Math.max(margin, vh - margin - estimatedCardH);
-      cardBottom = `${Math.max(margin, Math.min(maxBottom, desiredBottom))}px`;
+    const gap = 12;
+    if (spaceAbove >= spaceBelow && spaceAbove >= 145) {
+      cardBottom = `${Math.min(vh - 12, vh - top + gap)}px`;
+    } else if (spaceBelow >= 145) {
+      cardTop = `${Math.min(vh - 12, bottom + gap)}px`;
+    } else if (vw >= 640 && left >= 280) {
+      // Landscape fallback: dock card to the left of the cutout hole
+      cardTop = '50%';
+      cardLeft = `${Math.max(12, left - gap - Math.min(340, left - 24))}px`;
+      cardTransform = 'translateY(-50%)';
+    } else if (vw >= 640 && vw - right >= 280) {
+      // Landscape fallback: dock card to the right of the cutout hole
+      cardTop = '50%';
+      cardLeft = `${right + gap}px`;
+      cardTransform = 'translateY(-50%)';
+    } else if (spaceAbove >= spaceBelow) {
+      cardTop = '12px';
     } else {
-      const desiredTop = bottom + 42;
-      const maxTop = Math.max(margin, vh - margin - estimatedCardH);
-      cardTop = `${Math.max(margin, Math.min(maxTop, desiredTop))}px`;
+      cardBottom = '12px';
     }
 
-    this.anchorBox.set({
-      top: rect.top,
-      left: rect.left,
-      width: rect.width,
-      height: rect.height,
-      pointerLeft,
-      pointerTop,
-      pointerEmoji,
+    const next: CutoutLayout = {
+      left,
+      top,
+      width,
+      height,
+      right,
+      bottom,
       cardTop,
       cardBottom,
-    });
+      cardLeft,
+      cardTransform,
+      cardMaxWidth,
+    };
+
+    const prev = this.cutout();
+    if (
+      !prev ||
+      prev.left !== next.left ||
+      prev.top !== next.top ||
+      prev.width !== next.width ||
+      prev.height !== next.height ||
+      prev.cardTop !== next.cardTop ||
+      prev.cardBottom !== next.cardBottom ||
+      prev.cardLeft !== next.cardLeft
+    ) {
+      this.ngZone.run(() => this.cutout.set(next));
+    }
   }
 }

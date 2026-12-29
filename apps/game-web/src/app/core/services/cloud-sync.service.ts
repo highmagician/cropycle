@@ -4,11 +4,10 @@ import type { Auth, User } from 'firebase/auth';
 import type { Firestore } from 'firebase/firestore/lite';
 import { FIREBASE_CONFIG } from '../constants/firebase.config';
 import {
-  CARDS,
   GAME_CONSTANTS,
-  SEASONS,
   generateShortQuestsForSeason,
 } from '../constants/game-data.constants';
+import { GameContentStore } from '../content/game-content.store';
 import { GameSaveState, InventoryCard, PlotSlot, SeasonId } from '../models/game-save.models';
 
 export type CloudSyncStatus = 'idle' | 'syncing' | 'synced' | 'offline' | 'error';
@@ -29,6 +28,7 @@ type FirestoreLiteModule = typeof import('firebase/firestore/lite');
 @Injectable({ providedIn: 'root' })
 export class CloudSyncService {
   private readonly destroyRef = inject(DestroyRef);
+  private readonly content = inject(GameContentStore);
 
   private app: FirebaseApp | null = null;
   private auth: Auth | null = null;
@@ -338,15 +338,14 @@ export class CloudSyncService {
     return {
       meta: {
         cycle: state.year,
-        legacyPoints: state.flags.oneTimeQuests.legacyPoints,
         victories: state.flags.oneTimeQuests.victories,
         bestAssetValue: state.flags.oneTimeQuests.bestAssetValue,
         npcHearts: state.flags.npcFavor,
         questProgress: state.flags.oneTimeQuests.questChainProgress,
         completedShortQuestIds: state.flags.oneTimeQuests.completedShortQuestIds,
+        completedSeasonalMissionIds: state.flags.oneTimeQuests.completedSeasonalMissionIds ?? [],
+        failedSeasonalMissionIds: state.flags.oneTimeQuests.failedSeasonalMissionIds ?? [],
         unlockedUpgrades: state.flags.oneTimeQuests.unlockedUpgrades,
-        unlockedDecks: state.flags.oneTimeQuests.unlockedDecks,
-        selectedDeck: state.flags.oneTimeQuests.selectedDeck,
         tutorialDone: state.flags.world.tutorialDone,
         tutorialRewardClaimed: state.flags.world.tutorialRewardClaimed,
       },
@@ -361,11 +360,11 @@ export class CloudSyncService {
         marketStock: state.marketStock,
         villageVisitors: state.villageVisitors,
         shortQuests: state.shortQuests,
+        seasonalMission: state.seasonalMission ?? null,
         flags: state.flags,
         activeBroadcasts: state.activeBroadcasts,
         activeScene: state.activeScene,
         phase: state.phase,
-        settlementReport: state.settlementReport,
         updatedAt: state.updatedAt,
         version: state.version,
       },
@@ -389,12 +388,15 @@ export class CloudSyncService {
     }
 
     // Legacy prototype save migration (meta + run with turn/stations/hand)
+    const bundle = this.content.bundle();
+    const seasons = bundle?.seasons ?? [];
+    const cards = bundle?.cards ?? {};
     const week = Number(run['turn'] ?? 1);
     const seasonIdx = Math.min(
       3,
       Math.max(0, Math.floor((week - 1) / GAME_CONSTANTS.WEEKS_PER_SEASON)),
     );
-    const season: SeasonId = SEASONS[seasonIdx].id;
+    const season: SeasonId = seasons[seasonIdx]?.id ?? 'summer';
 
     const legacyStations = Array.isArray(run['stations'])
       ? (run['stations'] as Array<{
@@ -438,7 +440,7 @@ export class CloudSyncService {
       .map((c, idx) => ({
         uid: c.uid ?? `card-${idx}`,
         cardId: c.cardId!,
-        tier: CARDS[c.cardId!]?.tier ?? 1,
+        tier: cards[c.cardId!]?.tier ?? 1,
         quality: c.quality === 'silver' || c.quality === 'gold' ? c.quality : 'normal',
       }));
 
@@ -463,7 +465,7 @@ export class CloudSyncService {
       villageVisitors: Array.isArray(run['villageVisitors'])
         ? (run['villageVisitors'] as Array<'kamphon' | 'somsri' | 'tom' | 'mint'>)
         : ['kamphon', 'tom'],
-      shortQuests: generateShortQuestsForSeason(seasonIdx),
+      shortQuests: bundle ? generateShortQuestsForSeason(seasonIdx, bundle.shortQuestPool) : {},
       flags: {
         world: {
           foragedThisWeek: Boolean(run['foragedThisTurn']),
@@ -486,25 +488,19 @@ export class CloudSyncService {
           completedShortQuestIds: Array.isArray(meta['completedShortQuestIds'])
             ? (meta['completedShortQuestIds'] as string[])
             : [],
+          completedSeasonalMissionIds: Array.isArray(meta['completedSeasonalMissionIds'])
+            ? (meta['completedSeasonalMissionIds'] as string[])
+            : [],
           unlockedUpgrades: Array.isArray(meta['unlockedUpgrades'])
             ? (meta['unlockedUpgrades'] as string[])
             : [],
-          unlockedDecks: Array.isArray(meta['unlockedDecks'])
-            ? (meta['unlockedDecks'] as string[])
-            : ['classic'],
-          selectedDeck: String(meta['selectedDeck'] ?? 'classic'),
-          legacyPoints: Number(meta['legacyPoints'] ?? 0),
           victories: Number(meta['victories'] ?? 0),
           bestAssetValue: Number(meta['bestAssetValue'] ?? 0),
         },
       },
       activeBroadcasts: [],
       activeScene: run['activeTab'] === 'village' ? 'village' : 'farm',
-      phase:
-        run['phase'] === 'settlement' || run['phase'] === 'sanctuary'
-          ? (run['phase'] as 'settlement' | 'sanctuary')
-          : 'playing',
-      settlementReport: null,
+      phase: 'playing',
       updatedAt: new Date(savedAt).toISOString(),
       version: GAME_CONSTANTS.SAVE_VERSION,
     };

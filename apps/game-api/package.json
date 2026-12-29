@@ -1,0 +1,16 @@
+{
+  "name": "@cropycle/game-api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "node scripts/serve.mjs",
+    "test": "node --test scripts/test.mjs",
+    "deploy:stg": "node scripts/deploy-hosting-subpath.mjs --target stg",
+    "deploy:prod": "node scripts/deploy-hosting-subpath.mjs --target prod"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}
