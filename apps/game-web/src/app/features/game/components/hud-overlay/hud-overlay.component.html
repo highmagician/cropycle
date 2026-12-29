@@ -22,13 +22,28 @@
 
   <!-- Center: Compact 2-Row Wooden Status Pills -->
   <div class="flex-1 min-w-0 flex flex-col gap-1.5 pointer-events-auto">
-    <!-- Row 1: Season Icon, Week 1-48, Year -->
-    <div class="wood-pill rounded-xl px-2.5 py-1 flex items-center justify-between gap-2 text-xs font-bold tabular-nums">
-      <span class="flex items-center gap-1.5 truncate">
-        <app-game-icon [icon]="season().id" [fallback]="season().icon" [size]="16" />
-        <span>สัปดาห์ {{ week() }}/48</span>
-      </span>
-      <span class="text-[#ffebb8] shrink-0">ปี {{ year() }}</span>
+    <!-- Row 1: Calendar (Season, Week, Year) + Man Day Counter -->
+    <div class="flex items-center gap-1.5 min-w-0">
+      <div class="wood-pill flex-1 min-w-0 rounded-xl px-2 py-1 flex items-center justify-between gap-1 text-xs font-bold tabular-nums">
+        <span class="flex items-center gap-1 truncate">
+          <app-game-icon [icon]="season().id" [fallback]="season().icon" [size]="15" />
+          <span class="sm:hidden truncate">W{{ week() }}/48</span>
+          <span class="hidden sm:inline truncate">สัปดาห์ {{ week() }}/48</span>
+        </span>
+        <span class="text-[#ffebb8] shrink-0">
+          <span class="sm:hidden">Y{{ year() }}</span>
+          <span class="hidden sm:inline">ปี {{ year() }}</span>
+        </span>
+      </div>
+      <div
+        data-hud-manday="true"
+        class="wood-pill shrink-0 rounded-xl px-2 py-1 flex items-center gap-1 text-xs font-extrabold tabular-nums"
+        [ngClass]="usedManDays() >= maxManDays() ? 'ring-1 ring-rose-400/90 text-rose-200' : 'text-[#ffebb8]'"
+        [title]="'Man Day สัปดาห์นี้: ใช้ไป ' + usedManDays() + '/' + maxManDays() + ' MD (ขุดแปลง 1 MD, ปลูกพืช 1 MD, ผลิตสินค้า 1 MD)'"
+      >
+        <app-game-icon icon="hoe" fallback="⛏️" [size]="14" />
+        <span>{{ usedManDays() }}/{{ maxManDays() }} MD</span>
+      </div>
     </div>
 
     <!-- Row 2: Seasonal Mission Title (tap to open description) -->

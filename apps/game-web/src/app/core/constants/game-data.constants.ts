@@ -1,4 +1,4 @@
-import { NpcId, ShortQuestPool, ShortQuestState } from '../models/game-save.models';
+import { NpcId, PlotSlot, ShortQuestPool, ShortQuestState } from '../models/game-save.models';
 
 /**
  * Pure runtime engine constants (non-content rules).
@@ -10,11 +10,31 @@ export const GAME_CONSTANTS = {
   STORAGE_PREFIX: 'cropycle_ng_save_',
   WEEKS_PER_SEASON: 12,
   MAX_WEEKS: 48,
+  MAX_MAN_DAYS_PER_WEEK: 7,
   BASE_DEBT_TARGET: 120,
   CREDITOR_FAVOR_DISCOUNT_HEARTS: 3,
   CREDITOR_FAVOR_DISCOUNT_AMOUNT: 10,
   GOLD_CARD_ID: 'gold_coin',
 } as const;
+
+/**
+ * Counts active Man Days (MD) used this week across the farm:
+ * - Digging a new plot: 1 MD
+ * - Active growing crop (remainingWeeks > 0): 1 MD
+ * - Active crafting station job (remainingWeeks > 0): 1 MD
+ * Ready-to-harvest plots (remainingWeeks === 0) cost 0 MD.
+ */
+export function countUsedManDays(plots: PlotSlot[]): number {
+  let used = 0;
+  for (const p of plots) {
+    if ((p.diggingWeeks ?? 0) > 0) {
+      used += 1;
+    } else if (p.job && p.job.remainingWeeks > 0) {
+      used += 1;
+    }
+  }
+  return used;
+}
 
 export function generateShortQuestsForSeason(
   seasonIdx: number,

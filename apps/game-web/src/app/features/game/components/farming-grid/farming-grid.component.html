@@ -5,9 +5,10 @@
       @let digging = isDigging(plot);
       @let ready = isReady(plot);
 
+      @let cancellable = isCancellable(plot);
+
       <div
-        class="ground-station flex flex-col items-center select-none"
-        [class.cursor-pointer]="!digging"
+        class="ground-station flex flex-col items-center select-none cursor-pointer"
         [class.ground-station-ready]="ready"
         [attr.data-station-empty]="!plot.job && !digging && plot.stationId === 'farm_plot' ? '1' : '0'"
         (click)="onCardClick(plot)"
@@ -23,10 +24,22 @@
             [class.grayscale]="!unlocked"
           />
 
+          @if (cancellable) {
+            <button
+              type="button"
+              [attr.data-cancel-plot]="plot.id"
+              class="absolute top-1.5 right-1.5 z-10 w-6 h-6 rounded-full bg-rose-900/85 hover:bg-rose-700 text-white text-[11px] font-extrabold flex items-center justify-center shadow cursor-pointer"
+              title="แตะเพื่อยกเลิกงานนี้"
+              (click)="onCancelButtonClick($event, plot)"
+            >
+              ✕
+            </button>
+          }
+
           @if (digging) {
             <span class="timer-pill absolute top-1.5 left-1.5 px-2 py-0.5 rounded-full text-[11px] font-extrabold pointer-events-none inline-flex items-center gap-1">
               <app-game-icon icon="hoe" [size]="14" />
-              <span>{{ plot.diggingWeeks }}w</span>
+              <span>{{ plot.diggingWeeks }}w · 1 MD</span>
             </span>
           } @else if (plot.job) {
             @let job = plot.job;
@@ -47,7 +60,7 @@
                 }
               </div>
             } @else {
-              <div class="station-output-badge absolute top-2 right-2 px-2 py-0.5 rounded-full flex items-center gap-1 text-xs font-extrabold pointer-events-none">
+              <div class="station-output-badge absolute bottom-2 right-2 px-2 py-0.5 rounded-full flex items-center gap-1 text-xs font-extrabold pointer-events-none">
                 <app-game-icon [icon]="job.outputId" [fallback]="getOutputIcon(job.outputId)" [size]="18" />
                 <span>×{{ job.qty }}</span>
               </div>
@@ -57,7 +70,7 @@
             @if (!ready) {
               <span class="timer-pill absolute top-1.5 left-1.5 px-2 py-0.5 rounded-full text-[11px] font-extrabold pointer-events-none inline-flex items-center gap-1">
                 <app-game-icon icon="hourglass" [size]="13" />
-                <span>{{ job.remainingWeeks }}w</span>
+                <span>{{ job.remainingWeeks }}w · 1 MD</span>
               </span>
             }
           } @else if (!unlocked) {
@@ -78,7 +91,7 @@
               <span>กำลังขุดแปลง</span>
             </div>
             <div class="text-[11px] font-semibold text-amber-800 leading-tight truncate">
-              พร้อมปลูกในอีก {{ plot.diggingWeeks }}w
+              พร้อมปลูกในอีก {{ plot.diggingWeeks }}w · แตะยกเลิกได้
             </div>
           </div>
         } @else if (plot.job) {
@@ -120,7 +133,7 @@
                 <app-game-icon [icon]="getRequiredToolId(plot.stationId)" [size]="13" />
                 <span>{{ getRequiredToolName(plot.stationId) }}</span>
               } @else {
-                <span>{{ plot.kind === 'crop' ? 'แตะเพื่อลงเมล็ด' : 'แตะเพื่อแปรรูป' }}</span>
+                <span>{{ plot.kind === 'crop' ? 'แตะเพื่อลงเมล็ด (1 MD)' : 'แตะเพื่อแปรรูป (1 MD)' }}</span>
               }
             </div>
           </div>
@@ -128,7 +141,7 @@
       </div>
     }
 
-    <!-- Self-Dig New Farm Plot Card (1 week to dig, max 1 plot per week) -->
+    <!-- Self-Dig New Farm Plot Card (1 week to dig, 1 MD, max 1 plot per week) -->
     <button
       type="button"
       data-action="dig-plot"
@@ -146,12 +159,20 @@
         <app-game-icon icon="farm_plot" [size]="28" />
       </div>
       <div class="text-xs font-extrabold leading-tight">
-        {{ canDigPlot() ? '+ ขุดแปลงปลูกใหม่' : 'ขุดแปลงสัปดาห์นี้แล้ว' }}
+        @if (canDigPlot()) {
+          + ขุดแปลงปลูกใหม่
+        } @else if (remainingManDays() <= 0) {
+          Man Day เต็มแล้ว
+        } @else {
+          ขุดแปลงสัปดาห์นี้แล้ว
+        }
       </div>
       <div class="text-[11px] opacity-85 mt-0.5 inline-flex items-center gap-1">
         @if (canDigPlot()) {
           <app-game-icon icon="hourglass" [size]="12" />
-          <span>ใช้เวลา 1 สัปดาห์ (1/สัปดาห์)</span>
+          <span>1 สัปดาห์ · 1 MD (1/สัปดาห์)</span>
+        } @else if (remainingManDays() <= 0) {
+          <span>ใช้ครบ 7/7 MD ในสัปดาห์นี้</span>
         } @else {
           <span>รอสัปดาห์ถัดไป (จำกัด 1/สัปดาห์)</span>
         }

@@ -134,6 +134,7 @@ export class GameShellComponent implements OnInit {
 
   readonly activeDrawer = signal<ActiveDrawer>('none');
   readonly selectedPlot = signal<PlotSlot | null>(null);
+  readonly cancelTargetPlot = signal<PlotSlot | null>(null);
   readonly selectedNpcId = signal<NpcId | null>(null);
   readonly npcDialogView = signal<NpcDialogView>({ mode: 'choices' });
   readonly seasonEndView = signal<'choices' | 'deliver'>('choices');
@@ -777,7 +778,9 @@ export class GameShellComponent implements OnInit {
   }
 
   private closeTopmostPopup(): void {
-    if (this.inspectedCardId()) {
+    if (this.cancelTargetPlot()) {
+      this.closeCancelPlotModal();
+    } else if (this.inspectedCardId()) {
       this.closeItemInfo();
     } else if (this.missionInfoOpen()) {
       this.closeMissionInfo();
@@ -787,6 +790,46 @@ export class GameShellComponent implements OnInit {
       this.closeDrawer();
     }
   }
+
+  readonly cancelTargetInfo = computed(() => {
+    const plot = this.cancelTargetPlot();
+    if (!plot) return null;
+
+    const year = this.store.year();
+    const week = this.store.week();
+    const isDigging = (plot.diggingWeeks ?? 0) > 0;
+
+    if (isDigging) {
+      const sameWeek = plot.digStartedYear === year && plot.digStartedWeek === week;
+      return {
+        plot,
+        isDigging: true,
+        icon: 'hoe',
+        title: 'ยกเลิกการขุดแปลงปลูกใหม่?',
+        subtitle: `เหลือเวลาขุด ${plot.diggingWeeks ?? 1} สัปดาห์ · ใช้ 1 MD`,
+        sameWeek,
+        refundInputs: [] as Array<{ cardId: string; qty: number }>,
+      };
+    }
+
+    const job = plot.job;
+    if (!job || job.remainingWeeks <= 0) return null;
+    const outCard = this.store.content.cards()[job.outputId];
+    const sameWeek = job.startedYear === year && job.startedWeek === week;
+    const refundInputs = sameWeek
+      ? (job.consumedInputs ?? this.allRecipes.find((r) => r.id === job.recipeId)?.inputs ?? [])
+      : [];
+
+    return {
+      plot,
+      isDigging: false,
+      icon: job.outputId,
+      title: `ยกเลิกการ${plot.kind === 'crop' ? 'ปลูก' : 'ผลิต'} ${outCard?.th ?? job.outputId}?`,
+      subtitle: `เหลือเวลา ${job.remainingWeeks} สัปดาห์ · ใช้ 1 MD`,
+      sameWeek,
+      refundInputs,
+    };
+  });
 
   private setupBackButtonInterception(): void {
     if (typeof window === 'undefined' || !window.history?.pushState) return;
@@ -892,6 +935,21 @@ export class GameShellComponent implements OnInit {
 
   onDigFarmPlot(): void {
     void this.store.digFarmPlot();
+  }
+
+  onRequestCancelPlot(plot: PlotSlot): void {
+    this.cancelTargetPlot.set(plot);
+  }
+
+  closeCancelPlotModal(): void {
+    this.cancelTargetPlot.set(null);
+  }
+
+  onConfirmCancelPlot(): void {
+    const plot = this.cancelTargetPlot();
+    if (!plot) return;
+    this.cancelTargetPlot.set(null);
+    void this.store.cancelPlotAction(plot.id);
   }
 
   onPlantSeed(seedId: string): void {

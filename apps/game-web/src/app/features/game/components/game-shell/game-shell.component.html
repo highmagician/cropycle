@@ -20,6 +20,8 @@
               [seasonalMission]="store.seasonalMission()"
               [activeFestival]="store.activeFestival()"
               [activeScene]="store.activeScene()"
+              [usedManDays]="store.usedManDays()"
+              [maxManDays]="store.maxManDays"
               (settingsClick)="onOpenDrawer('settings')"
               (missionClick)="openMissionInfo()"
               (sceneToggle)="onSwitchScene($event)"
@@ -81,9 +83,11 @@
                 [plots]="store.plots()"
                 [ownedTools]="store.ownedTools()"
                 [canDigPlot]="store.canDigPlot()"
+                [remainingManDays]="store.remainingManDays()"
                 (plotSelect)="onPlotSelect($event)"
                 (harvestClick)="onHarvest($event)"
                 (digPlotClick)="onDigFarmPlot()"
+                (cancelPlotClick)="onRequestCancelPlot($event)"
               />
             } @else {
               <!-- Village Scene Barter Stall & Present Villagers -->
@@ -176,7 +180,7 @@
               </button>
               <h2 class="text-sm font-extrabold text-ink m-0 truncate inline-flex items-center gap-1.5">
                 @switch (activeDrawer()) {
-                  @case ('plot') { <app-game-icon icon="seed_wheat" fallback="🌱" [size]="18" /> เลือกเมล็ดหรือสูตรผลิต }
+                  @case ('plot') { <app-game-icon icon="seed_wheat" fallback="🌱" [size]="18" /> เลือกเมล็ดหรือสูตรผลิต (1 MD) }
                   @case ('bag') { <app-game-icon icon="bag" fallback="🎒" [size]="18" /> กระเป๋าการ์ด ({{ store.bagCount() }}) }
                   @case ('market') { <app-game-icon icon="shop" fallback="🏪" [size]="18" /> ร้านแลกเปลี่ยนหมู่บ้าน (Barter Shop) }
                   @case ('quests') { <app-game-icon icon="quest_scroll" fallback="📜" [size]="18" /> สมุดภารกิจหมู่บ้าน (Quest Journal) }
@@ -189,7 +193,17 @@
             <div class="flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-3">
             <!-- PLOT / STATION PICKER -->
             @if (activeDrawer() === 'plot' && selectedPlot(); as plot) {
-              @if (plot.kind === 'crop') {
+              @if (store.remainingManDays() <= 0) {
+                <div class="rounded-2xl p-3 bg-rose-50 border-2 border-rose-300 text-rose-900 text-xs font-bold space-y-1">
+                  <div class="inline-flex items-center gap-1.5">
+                    <app-game-icon icon="hoe" fallback="⛏️" [size]="15" />
+                    <span>Man Day สัปดาห์นี้เต็มแล้ว ({{ store.usedManDays() }}/{{ store.maxManDays }} MD)</span>
+                  </div>
+                  <div class="text-[11px] font-medium text-rose-800">
+                    พืชที่กำลังโต งานผลิต และการขุดแปลงใช้ 1 MD ต่อช่อง — กดจบสัปดาห์ หรือแตะยกเลิกงานที่กำลังทำเพื่อคืน Man Day
+                  </div>
+                </div>
+              } @else if (plot.kind === 'crop') {
                 <app-item-stack-grid
                   mode="action"
                   [confirmTwoStep]="true"
@@ -967,6 +981,91 @@
         [cardId]="inspectedCardId()"
         (closeClick)="closeItemInfo()"
       />
+
+      <!-- Cancel Plot Action Confirmation Modal (Digging / Growing / Crafting) -->
+      @if (cancelTargetInfo(); as info) {
+        <div
+          class="fixed inset-0 z-[72] bg-black/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
+          (click)="closeCancelPlotModal()"
+        >
+          <div
+            data-cancel-plot-modal="true"
+            class="drawer-sheet font-ui w-full max-w-[360px] max-h-[88dvh] rounded-3xl flex flex-col overflow-hidden text-ink shadow-2xl"
+            (click)="$event.stopPropagation()"
+          >
+            <div class="shrink-0 flex items-center justify-between gap-2 border-b border-wood-rim/40 px-4 pt-3 pb-2">
+              <button
+                type="button"
+                class="px-2.5 py-1 rounded-xl bg-wood-mid text-white text-xs font-bold cursor-pointer shrink-0"
+                (click)="closeCancelPlotModal()"
+              >
+                ✕ ปิด
+              </button>
+              <span class="px-2 py-0.5 rounded-full bg-amber-900/10 text-amber-950 text-[10px] font-bold">
+                คืน 1 MD
+              </span>
+            </div>
+
+            <div class="flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-3 text-xs">
+              <div class="flex items-center gap-2.5">
+                <div class="w-11 h-11 rounded-2xl bg-amber-100 border-2 border-amber-400/70 flex items-center justify-center shrink-0">
+                  <app-game-icon [icon]="info.icon" [size]="28" />
+                </div>
+                <div class="min-w-0">
+                  <h3 class="text-sm font-extrabold text-ink leading-tight m-0">{{ info.title }}</h3>
+                  <div class="text-[11px] text-ink-muted mt-0.5">{{ info.subtitle }}</div>
+                </div>
+              </div>
+
+              @if (info.isDigging) {
+                <div class="rounded-xl p-2.5 bg-emerald-50 border border-emerald-400/70 text-emerald-900 text-[11px] font-semibold">
+                  {{
+                    info.sameWeek
+                      ? 'ยกเลิกในสัปดาห์ที่สั่ง: คืน 1 MD และสามารถกดขุดแปลงใหม่ได้อีกครั้งในสัปดาห์นี้'
+                      : 'ยกเลิกการขุดแปลง: คืน 1 MD ให้สัปดาห์นี้'
+                  }}
+                </div>
+              } @else if (info.sameWeek) {
+                <div class="rounded-xl p-2.5 bg-emerald-50 border border-emerald-400/70 text-emerald-900 space-y-1.5">
+                  <div class="text-[11px] font-bold">✅ ยกเลิกในสัปดาห์ที่สั่ง: คืน 1 MD และคืนวัตถุดิบทั้งหมด</div>
+                  @if (info.refundInputs.length > 0) {
+                    <div class="flex flex-wrap gap-1.5">
+                      @for (inp of info.refundInputs; track inp.cardId) {
+                        <span class="px-2 py-0.5 rounded-lg bg-white/90 border border-emerald-300 text-[11px] font-bold inline-flex items-center gap-1">
+                          <app-game-icon [icon]="inp.cardId" [fallback]="getCard(inp.cardId).icon" [size]="14" />
+                          {{ getCard(inp.cardId).th }} ×{{ inp.qty }}
+                        </span>
+                      }
+                    </div>
+                  }
+                </div>
+              } @else {
+                <div class="rounded-xl p-2.5 bg-rose-50 border border-rose-300 text-rose-900 text-[11px] font-semibold">
+                  ⚠️ สั่งไว้ตั้งแต่สัปดาห์ก่อน: ยกเลิกแล้วจะคืน 1 MD ให้สัปดาห์นี้ แต่จะ<strong>ไม่คืนวัตถุดิบ</strong>ที่ใช้ไปแล้ว
+                </div>
+              }
+
+              <div class="grid grid-cols-2 gap-2 pt-1">
+                <button
+                  type="button"
+                  class="py-2 rounded-xl bg-wood-mid/20 text-ink font-extrabold text-xs cursor-pointer"
+                  (click)="closeCancelPlotModal()"
+                >
+                  ทำต่อ
+                </button>
+                <button
+                  type="button"
+                  data-confirm-cancel-plot="true"
+                  class="py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white font-extrabold text-xs cursor-pointer shadow"
+                  (click)="onConfirmCancelPlot()"
+                >
+                  ยืนยันยกเลิก
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      }
 
       <!-- Self-Contained Simulated Spotlight Tutorial Overlay (lazy-loaded, starts after Season 1 Intro) -->
       @defer (when store.tutorialStep() !== null) {

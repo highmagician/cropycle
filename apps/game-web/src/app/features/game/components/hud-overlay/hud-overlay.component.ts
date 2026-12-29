@@ -27,6 +27,8 @@ export class HudOverlayComponent {
   readonly seasonalMission = input<ActiveSeasonalMissionState | null>(null);
   readonly activeFestival = input<FestivalDefinition | null>(null);
   readonly activeScene = input.required<SceneId>();
+  readonly usedManDays = input<number>(0);
+  readonly maxManDays = input<number>(7);
 
   readonly settingsClick = output<void>();
   readonly missionClick = output<void>();

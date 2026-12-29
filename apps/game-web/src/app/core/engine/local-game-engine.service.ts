@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import {
   GAME_CONSTANTS,
+  countUsedManDays,
   generateShortQuestsForSeason,
 } from '../constants/game-data.constants';
 import { GameContentBundle } from '../content/game-content.api';
@@ -135,7 +136,11 @@ export class LocalGameEngineService implements GameEngineApi {
   }
 
   digFarmPlot(state: GameSaveState): Promise<GameSaveState> {
-    if (state.flags.world.dugPlotThisWeek || !state.tools.includes('hoe')) {
+    if (
+      state.flags.world.dugPlotThisWeek ||
+      !state.tools.includes('hoe') ||
+      countUsedManDays(state.plots) >= GAME_CONSTANTS.MAX_MAN_DAYS_PER_WEEK
+    ) {
       return Promise.resolve(state);
     }
 
@@ -147,12 +152,86 @@ export class LocalGameEngineService implements GameEngineApi {
       kind: 'crop',
       job: null,
       diggingWeeks: 1,
+      digStartedYear: next.year,
+      digStartedWeek: next.week,
     });
     next.activeBroadcasts = this.buildBroadcasts(
       next,
       this.createBroadcast(
         'grandpa',
-        'เริ่มขุดขยายแปลงปลูกใหม่แล้ว! รอ 1 สัปดาห์ก็พร้อมลงเมล็ดเลยนะหลาน (ขุดได้สัปดาห์ละ 1 แปลง)',
+        'เริ่มขุดขยายแปลงปลูกใหม่แล้ว! ใช้ 1 MD รอ 1 สัปดาห์ก็พร้อมลงเมล็ดเลยนะหลาน (ขุดได้สัปดาห์ละ 1 แปลง)',
+        'tip',
+        next.week,
+      ),
+    );
+    next.updatedAt = new Date().toISOString();
+    this.persist(next);
+    return Promise.resolve(next);
+  }
+
+  cancelPlotAction(state: GameSaveState, plotId: string): Promise<GameSaveState> {
+    const next = this.cloneState(state);
+    const plotIdx = next.plots.findIndex((p) => p.id === plotId);
+    if (plotIdx === -1) {
+      return Promise.resolve(state);
+    }
+
+    const plot = next.plots[plotIdx];
+
+    // Case 1: Cancel digging a newly added plot
+    if ((plot.diggingWeeks ?? 0) > 0) {
+      const sameWeek =
+        plot.digStartedYear === next.year && plot.digStartedWeek === next.week;
+      next.plots.splice(plotIdx, 1);
+      if (sameWeek) {
+        next.flags.world.dugPlotThisWeek = false;
+      }
+      next.activeBroadcasts = this.buildBroadcasts(
+        next,
+        this.createBroadcast(
+          'grandpa',
+          sameWeek
+            ? 'ยกเลิกการขุดแปลงปลูกใหม่แล้ว คืน 1 MD และสามารถสั่งขุดใหม่ได้ในสัปดาห์นี้นะหลาน'
+            : 'ยกเลิกการขุดแปลงปลูกแล้ว คืน 1 MD ให้สัปดาห์นี้นะหลาน',
+          'tip',
+          next.week,
+        ),
+      );
+      next.updatedAt = new Date().toISOString();
+      this.persist(next);
+      return Promise.resolve(next);
+    }
+
+    // Case 2: Cancel an active growing crop or crafting job (cannot cancel ready-to-harvest)
+    if (!plot.job || plot.job.remainingWeeks <= 0) {
+      return Promise.resolve(state);
+    }
+
+    const job = plot.job;
+    const sameWeek = job.startedYear === next.year && job.startedWeek === next.week;
+    const outDef = this.cards[job.outputId];
+
+    if (sameWeek) {
+      const inputsToRefund =
+        job.consumedInputs ??
+        this.recipes.find((r) => r.id === job.recipeId)?.inputs ??
+        [];
+      for (const inp of inputsToRefund) {
+        const cardDef = this.cards[inp.cardId];
+        if (cardDef && inp.qty > 0) {
+          addInventoryCards(next.inventory, inp.cardId, cardDef.tier, inp.qty, () => this.uid(), 'normal');
+        }
+      }
+    }
+
+    plot.job = null;
+    next.activeBroadcasts = this.buildBroadcasts(
+      next,
+      this.createBroadcast(
+        'grandpa',
+        sameWeek
+          ? `ยกเลิกการ${plot.kind === 'crop' ? 'ปลูก' : 'ผลิต'} ${outDef?.th ?? job.outputId} แล้ว — คืนวัตถุดิบและคืน 1 MD ให้เรียบร้อย`
+          : `ยกเลิกการ${plot.kind === 'crop' ? 'ปลูก' : 'ผลิต'} ${outDef?.th ?? job.outputId} แล้ว — คืน 1 MD ให้สัปดาห์นี้ (ไม่คืนวัตถุดิบที่ลงไว้สัปดาห์ก่อน)`,
         'tip',
         next.week,
       ),
@@ -210,11 +289,15 @@ export class LocalGameEngineService implements GameEngineApi {
   }
 
   craftItem(state: GameSaveState, payload: CraftPayload): Promise<GameSaveState> {
+    if (countUsedManDays(state.plots) >= GAME_CONSTANTS.MAX_MAN_DAYS_PER_WEEK) {
+      return Promise.resolve(state);
+    }
+
     const next = this.cloneState(state);
     const plot = next.plots.find((p) => p.id === payload.plotId);
     const recipe = this.recipes.find((r) => r.id === payload.recipeId);
 
-    if (!plot || plot.job || !recipe || !recipe.stations.includes(plot.stationId)) {
+    if (!plot || plot.job || (plot.diggingWeeks ?? 0) > 0 || !recipe || !recipe.stations.includes(plot.stationId)) {
       return Promise.resolve(state);
     }
 
@@ -235,6 +318,9 @@ export class LocalGameEngineService implements GameEngineApi {
       remainingWeeks: evalResult.turns,
       totalWeeks: evalResult.turns,
       quality: 'normal',
+      startedYear: next.year,
+      startedWeek: next.week,
+      consumedInputs: recipe.inputs.map((inp) => ({ cardId: inp.cardId, qty: inp.qty })),
     };
 
     if (next.flags.world.tutorialStep === 3 && recipe.id === 'grow_wheat') {
@@ -247,7 +333,7 @@ export class LocalGameEngineService implements GameEngineApi {
       next,
       this.createBroadcast(
         'grandpa',
-        `วาง ${outDef?.icon ?? ''} ${outDef?.th ?? recipe.outputCardId} ×${evalResult.qty} บน ${stationDef?.th ?? plot.stationId} (⏳ ${evalResult.turns} สัปดาห์)`,
+        `วาง ${outDef?.icon ?? ''} ${outDef?.th ?? recipe.outputCardId} ×${evalResult.qty} บน ${stationDef?.th ?? plot.stationId} (⏳ ${evalResult.turns} สัปดาห์ · 1 MD)`,
         'tip',
         next.week,
       ),

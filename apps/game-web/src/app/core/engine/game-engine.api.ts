@@ -20,6 +20,7 @@ export interface GameEngineApi {
   resetProgress(saveId: string): Promise<GameSaveState>;
   plantCrop(state: GameSaveState, plotId: string, seedId: string): Promise<GameSaveState>;
   digFarmPlot(state: GameSaveState): Promise<GameSaveState>;
+  cancelPlotAction(state: GameSaveState, plotId: string): Promise<GameSaveState>;
   harvestPlot(state: GameSaveState, plotId: string): Promise<GameSaveState>;
   craftItem(state: GameSaveState, payload: CraftPayload): Promise<GameSaveState>;
   executeTrade(state: GameSaveState, payload: TradePayload): Promise<GameSaveState>;

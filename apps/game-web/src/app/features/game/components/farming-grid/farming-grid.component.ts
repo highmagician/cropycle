@@ -22,10 +22,12 @@ export class FarmingGridComponent {
   readonly plots = input.required<PlotSlot[]>();
   readonly ownedTools = input.required<string[]>();
   readonly canDigPlot = input<boolean>(false);
+  readonly remainingManDays = input<number>(7);
 
   readonly plotSelect = output<PlotSlot>();
   readonly harvestClick = output<string>();
   readonly digPlotClick = output<void>();
+  readonly cancelPlotClick = output<PlotSlot>();
 
   /** Staggered isometric plant positions matching the diagonal soil furrows of station-plot.webp */
   readonly plotPlantLayers = [
@@ -83,12 +85,17 @@ export class FarmingGridComponent {
     return !!plot.job && plot.job.remainingWeeks === 0;
   }
 
+  isCancellable(plot: PlotSlot): boolean {
+    return this.isDigging(plot) || (!!plot.job && plot.job.remainingWeeks > 0);
+  }
+
   onCardClick(plot: PlotSlot): void {
-    if (this.isDigging(plot)) {
-      return;
-    }
     if (this.isReady(plot)) {
       this.harvestClick.emit(plot.id);
+      return;
+    }
+    if (this.isCancellable(plot)) {
+      this.cancelPlotClick.emit(plot);
       return;
     }
     this.plotSelect.emit(plot);
@@ -97,5 +104,10 @@ export class FarmingGridComponent {
   onHarvestButtonClick(event: Event, plotId: string): void {
     event.stopPropagation();
     this.harvestClick.emit(plotId);
+  }
+
+  onCancelButtonClick(event: Event, plot: PlotSlot): void {
+    event.stopPropagation();
+    this.cancelPlotClick.emit(plot);
   }
 }
