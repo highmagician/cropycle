@@ -1,13 +1,11 @@
 # Cropycle Admin Web
 
-Angular app for editing NPC scripts (profiles + dialogues), items/cards, and seasonal mission scripts.
-It imports the game's data directly from `apps/game-web`, keeps edits in `localStorage`, and exports
-drop-in `.ts` files (`npcs.data.ts`, `items.data.ts`, `stations-tools.data.ts`, `seasonal-missions.script.ts`).
+Read-only Angular viewer for the game's item data, quest script order (story missions, seasonal
+missions, NPC quest chains) and NPC dialogues. Data is imported directly from `apps/game-web`,
+so it is always in sync with the game source.
 
 ```
 npm install
-npm start      # http://localhost:4300
-npm run build
+npm start          # http://localhost:4300
+npm run build:hosted   # base href /admin/ (served at <site>/admin)
 ```
-Export, then replace the files in `apps/game-web/src/app/core/{data,constants}`. Doc comments in those
-files are not preserved by the generated output; use the JSON export/import as a backup.
