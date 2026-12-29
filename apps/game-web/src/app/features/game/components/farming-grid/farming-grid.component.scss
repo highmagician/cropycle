@@ -92,6 +92,15 @@
   border-radius: 10px;
   padding: 4px 10px;
   max-width: 96%;
+  min-height: 42px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.ground-plaque--row {
+  flex-direction: row;
 }
 
 .station-output-badge {
@@ -137,4 +146,73 @@
   &:active {
     transform: scale(0.94);
   }
+}
+
+/* ============================================================================
+ * Production Start Animation (1 second total):
+ * 1) Ingredients drop sequentially into the station/plot
+ * 2) Simultaneously, the crop/production layout fades & rises in over 1s
+ * ============================================================================ */
+@keyframes ingredientDrop {
+  0% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--drop-x, 0px)), -44px) scale(0.72) rotate(-10deg);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--drop-x, 0px)), -28px) scale(1.12) rotate(4deg);
+  }
+  76% {
+    opacity: 1;
+    transform: translate(-50%, 6px) scale(0.9) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, 14px) scale(0.42) rotate(6deg);
+  }
+}
+
+@keyframes productionFadeIn {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes productionPulse {
+  0% {
+    filter: drop-shadow(0 6px 8px rgba(32, 16, 4, 0.42));
+  }
+  45% {
+    filter:
+      drop-shadow(0 0 12px rgba(248, 212, 118, 0.85))
+      drop-shadow(0 6px 8px rgba(32, 16, 4, 0.45));
+  }
+  100% {
+    filter: drop-shadow(0 6px 8px rgba(32, 16, 4, 0.42));
+  }
+}
+
+.ingredient-drop-piece {
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  will-change: transform, opacity;
+  animation-name: ingredientDrop;
+  animation-timing-function: cubic-bezier(0.28, 0.72, 0.36, 1);
+  animation-fill-mode: both;
+}
+
+.production-fade-in {
+  will-change: opacity;
+  animation: productionFadeIn 1s ease-out both;
+}
+
+.production-pulse {
+  animation: productionPulse 1s ease-out both;
 }

@@ -1,6 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { GameContentStore } from '../content/game-content.store';
-import { GAME_CONSTANTS } from '../constants/game-data.constants';
+import { GAME_CONSTANTS, countUsedManDays } from '../constants/game-data.constants';
 import { GAME_ENGINE_API } from '../engine/game-engine.api';
 import {
   AssetBreakdown,
@@ -91,6 +91,9 @@ export class GameStateService {
   readonly marketStock = computed(() => this._state()?.marketStock ?? []);
   readonly villageVisitors = computed(() => this._state()?.villageVisitors ?? []);
   readonly activeBroadcasts = computed(() => this._state()?.activeBroadcasts ?? []);
+  readonly maxManDays = GAME_CONSTANTS.MAX_MAN_DAYS_PER_WEEK;
+  readonly usedManDays = computed(() => countUsedManDays(this.plots()));
+  readonly remainingManDays = computed(() => Math.max(0, this.maxManDays - this.usedManDays()));
   readonly canForage = computed(() => {
     const s = this._state();
     if (!s) return false;
@@ -98,6 +101,15 @@ export class GameStateService {
       !s.flags.world.foragedThisWeek &&
       s.inventory.length === 0 &&
       !s.plots.some((p) => p.job !== null)
+    );
+  });
+  readonly canDigPlot = computed(() => {
+    const s = this._state();
+    if (!s) return false;
+    return (
+      !s.flags.world.dugPlotThisWeek &&
+      s.tools.includes('hoe') &&
+      this.remainingManDays() > 0
     );
   });
   readonly tutorialStep = computed<number | null>(
@@ -287,6 +299,20 @@ export class GameStateService {
     const current = this._state();
     if (!current) return;
     const next = await this.engine.plantCrop(current, plotId, seedId);
+    this.commitState(next);
+  }
+
+  async digFarmPlot(): Promise<void> {
+    const current = this._state();
+    if (!current) return;
+    const next = await this.engine.digFarmPlot(current);
+    this.commitState(next);
+  }
+
+  async cancelPlotAction(plotId: string): Promise<void> {
+    const current = this._state();
+    if (!current) return;
+    const next = await this.engine.cancelPlotAction(current, plotId);
     this.commitState(next);
   }
 

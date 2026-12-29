@@ -7,11 +7,12 @@ import {
   SceneId,
   SeasonDefinition,
 } from '../../../../core/models/game-save.models';
+import { GameIconComponent } from '../../../../shared/components/game-icon/game-icon.component';
 
 @Component({
   selector: 'app-hud-overlay',
   standalone: true,
-  imports: [NgClass],
+  imports: [NgClass, GameIconComponent],
   templateUrl: './hud-overlay.component.html',
   styleUrl: './hud-overlay.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -26,6 +27,8 @@ export class HudOverlayComponent {
   readonly seasonalMission = input<ActiveSeasonalMissionState | null>(null);
   readonly activeFestival = input<FestivalDefinition | null>(null);
   readonly activeScene = input.required<SceneId>();
+  readonly usedManDays = input<number>(0);
+  readonly maxManDays = input<number>(7);
 
   readonly settingsClick = output<void>();
   readonly missionClick = output<void>();

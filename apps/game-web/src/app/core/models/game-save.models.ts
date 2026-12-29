@@ -32,6 +32,11 @@ export interface ActivePlotJob {
   remainingWeeks: number;
   totalWeeks: number;
   quality: CardQuality;
+  /** Year & week (1-48) when this job was ordered — used to refund inputs only if cancelled in the same week */
+  startedYear?: number;
+  startedWeek?: number;
+  /** Exact input cards consumed when starting this job */
+  consumedInputs?: Array<{ cardId: string; qty: number }>;
 }
 
 export interface PlotSlot {
@@ -39,6 +44,11 @@ export interface PlotSlot {
   stationId: string; // e.g., 'farm_plot' | 'greenhouse' | 'mill' | 'loom' | 'juice_extractor' | 'baking_station' | 'spa_kit'
   kind: 'crop' | 'tool_station';
   job: ActivePlotJob | null;
+  /** Remaining weeks while digging a newly added farm plot (ready to plant when 0/undefined) */
+  diggingWeeks?: number;
+  /** Year & week (1-48) when digging started — used to allow cancelling & re-digging in the same week */
+  digStartedYear?: number;
+  digStartedWeek?: number;
 }
 
 export interface MarketStockItem {
@@ -163,6 +173,7 @@ export interface GameFlags {
   /** World & Season progression flags */
   world: {
     foragedThisWeek: boolean;
+    dugPlotThisWeek?: boolean;
     lastSeasonNotified: SeasonId;
     activeFestivalId: string | null;
     tutorialStep: number | null;

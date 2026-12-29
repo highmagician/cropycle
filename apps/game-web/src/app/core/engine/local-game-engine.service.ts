@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import {
   GAME_CONSTANTS,
+  countUsedManDays,
   generateShortQuestsForSeason,
 } from '../constants/game-data.constants';
 import { GameContentBundle } from '../content/game-content.api';
@@ -117,7 +118,7 @@ export class LocalGameEngineService implements GameEngineApi {
     const plot = next.plots.find((p) => p.id === plotId);
     const seedDef = this.cards[seedId];
 
-    if (!plot || plot.job || !seedDef || seedDef.subtype !== 'seed') {
+    if (!plot || plot.job || (plot.diggingWeeks ?? 0) > 0 || !seedDef || seedDef.subtype !== 'seed') {
       return Promise.resolve(state);
     }
 
@@ -132,6 +133,121 @@ export class LocalGameEngineService implements GameEngineApi {
     }
 
     return this.craftItem(state, { plotId, recipeId: recipe.id });
+  }
+
+  digFarmPlot(state: GameSaveState): Promise<GameSaveState> {
+    if (
+      state.flags.world.dugPlotThisWeek ||
+      !state.tools.includes('hoe') ||
+      countUsedManDays(state.plots) >= GAME_CONSTANTS.MAX_MAN_DAYS_PER_WEEK
+    ) {
+      return Promise.resolve(state);
+    }
+
+    const next = this.cloneState(state);
+    next.flags.world.dugPlotThisWeek = true;
+    next.plots.push({
+      id: `plot-${this.uid()}`,
+      stationId: 'farm_plot',
+      kind: 'crop',
+      job: null,
+      diggingWeeks: 1,
+      digStartedYear: next.year,
+      digStartedWeek: next.week,
+    });
+    if (next.flags.world.tutorialStep === 1) {
+      next.flags.world.tutorialStep = 2;
+    }
+    next.activeBroadcasts = this.buildBroadcasts(
+      next,
+      this.createBroadcast(
+        'grandpa',
+        'เริ่มขุดขยายแปลงปลูกใหม่แล้ว! ใช้ 1 MD รอ 1 สัปดาห์ก็พร้อมลงเมล็ดเลยนะหลาน (ขุดได้สัปดาห์ละ 1 แปลง)',
+        'tip',
+        next.week,
+      ),
+    );
+    next.updatedAt = new Date().toISOString();
+    this.persist(next);
+    return Promise.resolve(next);
+  }
+
+  cancelPlotAction(state: GameSaveState, plotId: string): Promise<GameSaveState> {
+    const next = this.cloneState(state);
+    const plotIdx = next.plots.findIndex((p) => p.id === plotId);
+    if (plotIdx === -1) {
+      return Promise.resolve(state);
+    }
+
+    const plot = next.plots[plotIdx];
+
+    // Case 1: Cancel digging a newly added plot
+    if ((plot.diggingWeeks ?? 0) > 0) {
+      const sameWeek =
+        plot.digStartedYear === next.year && plot.digStartedWeek === next.week;
+      next.plots.splice(plotIdx, 1);
+      if (sameWeek) {
+        next.flags.world.dugPlotThisWeek = false;
+      }
+      if (next.flags.world.tutorialStep === 2) {
+        next.flags.world.tutorialStep = 1;
+      }
+      next.activeBroadcasts = this.buildBroadcasts(
+        next,
+        this.createBroadcast(
+          'grandpa',
+          sameWeek
+            ? 'ยกเลิกการขุดแปลงปลูกใหม่แล้ว คืน 1 MD และสามารถสั่งขุดใหม่ได้ในสัปดาห์นี้นะหลาน'
+            : 'ยกเลิกการขุดแปลงปลูกแล้ว คืน 1 MD ให้สัปดาห์นี้นะหลาน',
+          'tip',
+          next.week,
+        ),
+      );
+      next.updatedAt = new Date().toISOString();
+      this.persist(next);
+      return Promise.resolve(next);
+    }
+
+    // Case 2: Cancel an active growing crop or crafting job (cannot cancel ready-to-harvest)
+    if (!plot.job || plot.job.remainingWeeks <= 0) {
+      return Promise.resolve(state);
+    }
+
+    const job = plot.job;
+    const sameWeek = job.startedYear === next.year && job.startedWeek === next.week;
+    const outDef = this.cards[job.outputId];
+
+    if (sameWeek) {
+      const inputsToRefund =
+        job.consumedInputs ??
+        this.recipes.find((r) => r.id === job.recipeId)?.inputs ??
+        [];
+      for (const inp of inputsToRefund) {
+        const cardDef = this.cards[inp.cardId];
+        if (cardDef && inp.qty > 0) {
+          addInventoryCards(next.inventory, inp.cardId, cardDef.tier, inp.qty, () => this.uid(), 'normal');
+        }
+      }
+    }
+
+    plot.job = null;
+    if (next.flags.world.tutorialStep === 9) {
+      next.flags.world.tutorialStep = 8;
+    }
+    next.activeBroadcasts = this.buildBroadcasts(
+      next,
+      this.createBroadcast(
+        'grandpa',
+        sameWeek
+          ? `ยกเลิกการ${plot.kind === 'crop' ? 'ปลูก' : 'ผลิต'} ${outDef?.th ?? job.outputId} แล้ว — คืนวัตถุดิบและคืน 1 MD ให้เรียบร้อย`
+          : `ยกเลิกการ${plot.kind === 'crop' ? 'ปลูก' : 'ผลิต'} ${outDef?.th ?? job.outputId} แล้ว — คืน 1 MD ให้สัปดาห์นี้ (ไม่คืนวัตถุดิบที่ลงไว้สัปดาห์ก่อน)`,
+        'tip',
+        next.week,
+      ),
+    );
+    next.updatedAt = new Date().toISOString();
+    this.persist(next);
+    return Promise.resolve(next);
   }
 
   harvestPlot(state: GameSaveState, plotId: string): Promise<GameSaveState> {
@@ -152,14 +268,14 @@ export class LocalGameEngineService implements GameEngineApi {
 
     plot.job = null;
 
-    if (next.flags.world.tutorialStep === 5 && outputId === 'wheat') {
+    if (next.flags.world.tutorialStep === 10 && outputId === 'turnip') {
       next.flags.world.tutorialStep = null;
       next.flags.world.tutorialDone = true;
       next.activeBroadcasts = this.buildBroadcasts(
         next,
         this.createBroadcast(
           'grandpa',
-          '“เยี่ยมมากหลาน! ผ่าน Tutorial เรียบร้อยแล้ว — เก็บเกี่ยว 🌾 ข้าวสาลี ×2 ชุดแรกเข้ากระเป๋าสำเร็จ!”',
+          '“เยี่ยมมากหลาน! ผ่านการฝึกสอนครบแล้ว — เก็บเกี่ยว 🥬 ไชเท้า ×2 ชุดแรกเข้ากระเป๋าสำเร็จ! จากนี้ลุยสะสมของส่งหนี้ 40G ให้เสี่ยกำพลได้เลย!”',
           'festival',
           next.week,
         ),
@@ -182,11 +298,15 @@ export class LocalGameEngineService implements GameEngineApi {
   }
 
   craftItem(state: GameSaveState, payload: CraftPayload): Promise<GameSaveState> {
+    if (countUsedManDays(state.plots) >= GAME_CONSTANTS.MAX_MAN_DAYS_PER_WEEK) {
+      return Promise.resolve(state);
+    }
+
     const next = this.cloneState(state);
     const plot = next.plots.find((p) => p.id === payload.plotId);
     const recipe = this.recipes.find((r) => r.id === payload.recipeId);
 
-    if (!plot || plot.job || !recipe || !recipe.stations.includes(plot.stationId)) {
+    if (!plot || plot.job || (plot.diggingWeeks ?? 0) > 0 || !recipe || !recipe.stations.includes(plot.stationId)) {
       return Promise.resolve(state);
     }
 
@@ -207,10 +327,13 @@ export class LocalGameEngineService implements GameEngineApi {
       remainingWeeks: evalResult.turns,
       totalWeeks: evalResult.turns,
       quality: 'normal',
+      startedYear: next.year,
+      startedWeek: next.week,
+      consumedInputs: recipe.inputs.map((inp) => ({ cardId: inp.cardId, qty: inp.qty })),
     };
 
-    if (next.flags.world.tutorialStep === 3 && recipe.id === 'grow_wheat') {
-      next.flags.world.tutorialStep = 4;
+    if (next.flags.world.tutorialStep === 8 && recipe.id === 'grow_turnip') {
+      next.flags.world.tutorialStep = 9;
     }
 
     const outDef = this.cards[recipe.outputCardId];
@@ -219,7 +342,7 @@ export class LocalGameEngineService implements GameEngineApi {
       next,
       this.createBroadcast(
         'grandpa',
-        `วาง ${outDef?.icon ?? ''} ${outDef?.th ?? recipe.outputCardId} ×${evalResult.qty} บน ${stationDef?.th ?? plot.stationId} (⏳ ${evalResult.turns} สัปดาห์)`,
+        `วาง ${outDef?.icon ?? ''} ${outDef?.th ?? recipe.outputCardId} ×${evalResult.qty} บน ${stationDef?.th ?? plot.stationId} (⏳ ${evalResult.turns} สัปดาห์ · 1 MD)`,
         'tip',
         next.week,
       ),
@@ -275,13 +398,13 @@ export class LocalGameEngineService implements GameEngineApi {
     next.inventory = next.inventory.filter((c) => !uidsToRemove.has(c.uid));
 
     const boughtLabels: string[] = [];
-    let boughtWheatSeed = false;
+    let boughtRadishSeed = false;
     for (const item of payload.buy) {
       if (item.qty <= 0) continue;
       const def = this.cards[item.cardId];
       if (!def) continue;
       const actualQty = def.type === 'tool' ? 1 : item.qty;
-      if (def.id === 'wheat_seed') boughtWheatSeed = true;
+      if (def.id === 'turnip_seed') boughtRadishSeed = true;
       boughtLabels.push(`${def.icon} ${def.th}${actualQty > 1 ? ` ×${actualQty}` : ''}`);
 
       for (let i = 0; i < actualQty; i++) {
@@ -307,8 +430,8 @@ export class LocalGameEngineService implements GameEngineApi {
       }
     }
 
-    if (next.flags.world.tutorialStep === 2 && boughtWheatSeed) {
-      next.flags.world.tutorialStep = 3;
+    if (next.flags.world.tutorialStep === 5 && boughtRadishSeed) {
+      next.flags.world.tutorialStep = 7;
     }
 
     // Remove newly owned one-time skills from market stock
@@ -353,6 +476,12 @@ export class LocalGameEngineService implements GameEngineApi {
     // 1. Advance all active plot & station countdown timers
     let newlyReadyCount = 0;
     for (const plot of next.plots) {
+      if (plot.diggingWeeks && plot.diggingWeeks > 0) {
+        plot.diggingWeeks -= 1;
+        if (plot.diggingWeeks <= 0) {
+          delete plot.diggingWeeks;
+        }
+      }
       if (plot.job && plot.job.remainingWeeks > 0) {
         plot.job.remainingWeeks -= 1;
         if (plot.job.remainingWeeks === 0) {
@@ -361,11 +490,13 @@ export class LocalGameEngineService implements GameEngineApi {
       }
     }
 
-    if (
-      next.flags.world.tutorialStep === 4 &&
-      next.plots.some((p) => p.job && p.job.outputId === 'wheat' && p.job.remainingWeeks === 0)
+    if (next.flags.world.tutorialStep === 2) {
+      next.flags.world.tutorialStep = 3;
+    } else if (
+      next.flags.world.tutorialStep === 9 &&
+      next.plots.some((p) => p.job && p.job.outputId === 'turnip' && p.job.remainingWeeks === 0)
     ) {
-      next.flags.world.tutorialStep = 5;
+      next.flags.world.tutorialStep = 10;
     }
 
     // 2. Advance week & recalculate 12-week seasonal progression (seamless endless year rollover)
@@ -383,26 +514,32 @@ export class LocalGameEngineService implements GameEngineApi {
     next.season = nextSeason;
     next.activeScene = 'farm';
     next.flags.world.foragedThisWeek = false;
+    next.flags.world.dugPlotThisWeek = false;
 
     const activeFestival = this.festivals[next.week] ?? null;
     next.flags.world.activeFestivalId = activeFestival ? activeFestival.id : null;
     next.villageVisitors = this.rollVillageVisitors(next.week);
 
-    // 3. Soft-lock protection from prototype: free Wheat Seed if bag & plots are empty
-    // (Skipped when the player intentionally forfeited their bag on a failed debt mission,
-    // since Forage Wild Herb is available for rebuilding from an empty bag.)
+    // 3. Soft-lock protection: free Radish Seed if bag & plots are empty (after tutorial)
+    // (Skipped during tutorial so W2 starts with empty bag for foraging Wild Herb,
+    // and skipped when the player intentionally forfeited their bag on a failed debt mission.)
     const hasAnyJob = next.plots.some((p) => p.job !== null);
     let extraNotice: BroadcastMessage | null = null;
-    if (!skipEmptyBagGrant && next.inventory.length === 0 && !hasAnyJob) {
+    if (
+      !skipEmptyBagGrant &&
+      next.flags.world.tutorialStep === null &&
+      next.inventory.length === 0 &&
+      !hasAnyJob
+    ) {
       next.inventory.push({
         uid: this.uid(),
-        cardId: 'wheat_seed',
+        cardId: 'turnip_seed',
         tier: 0,
         quality: 'normal',
       });
       extraNotice = this.createBroadcast(
         'somsri',
-        'ป้าเห็นกระเป๋าว่างเปล่า เอา 🌾 เมล็ดข้าวสาลี ไปตั้งตัวฟรี 1 ซองนะหลาน!',
+        'ป้าเห็นกระเป๋าว่างเปล่า เอา 🌱 เมล็ดไชเท้า ไปตั้งตัวฟรี 1 ซองนะหลาน!',
         'tip',
         next.week,
       );
@@ -492,8 +629,8 @@ export class LocalGameEngineService implements GameEngineApi {
       });
     }
 
-    if (next.flags.world.tutorialStep === 0) {
-      next.flags.world.tutorialStep = next.activeScene === 'village' ? 2 : 1;
+    if (next.flags.world.tutorialStep === 3) {
+      next.flags.world.tutorialStep = next.activeScene === 'village' ? 5 : 4;
     }
 
     next.activeBroadcasts = this.buildBroadcasts(
@@ -512,14 +649,17 @@ export class LocalGameEngineService implements GameEngineApi {
   }
 
   switchScene(state: GameSaveState, scene: SceneId): Promise<GameSaveState> {
-    const shouldAdvanceTutorial = state.flags.world.tutorialStep === 1 && scene === 'village';
-    if (state.activeScene === scene && !shouldAdvanceTutorial) {
+    const advanceToVillage = state.flags.world.tutorialStep === 4 && scene === 'village';
+    const advanceToFarm = state.flags.world.tutorialStep === 7 && scene === 'farm';
+    if (state.activeScene === scene && !advanceToVillage && !advanceToFarm) {
       return Promise.resolve(state);
     }
     const next = this.cloneState(state);
     next.activeScene = scene;
-    if (shouldAdvanceTutorial) {
-      next.flags.world.tutorialStep = 2;
+    if (advanceToVillage) {
+      next.flags.world.tutorialStep = 5;
+    } else if (advanceToFarm) {
+      next.flags.world.tutorialStep = 8;
     }
     next.updatedAt = new Date().toISOString();
     this.persist(next);
@@ -856,18 +996,18 @@ export class LocalGameEngineService implements GameEngineApi {
     next.flags.world.tutorialRewardClaimed = true;
 
     if (isFreshTutorial) {
-      // Fresh game / post-reset tutorial ends at Week 2 with 2 Wheat harvested
+      // Fresh game / post-reset tutorial ends at Week 2 with 2 Radish harvested
       next.week = 2;
       next.season = this.getSeasonByWeek(2);
       next.flags.world.foragedThisWeek = false;
       next.villageVisitors = this.rollVillageVisitors(2);
 
-      const wheatDef = this.cards['wheat'];
+      const radishDef = this.cards['turnip'];
       for (let i = 0; i < 2; i++) {
         next.inventory.push({
           uid: this.uid(),
-          cardId: 'wheat',
-          tier: wheatDef?.tier ?? 1,
+          cardId: 'turnip',
+          tier: radishDef?.tier ?? 1,
           quality: 'normal',
         });
       }
@@ -876,7 +1016,7 @@ export class LocalGameEngineService implements GameEngineApi {
         next,
         this.createBroadcast(
           'grandpa',
-          '“เยี่ยมมากหลาน! ผ่าน Tutorial เข้าสู่สัปดาห์ที่ 2 พร้อมรับ 🌾 ข้าวสาลี ×2 เข้ากระเป๋าเรียบร้อยแล้ว!”',
+          '“เยี่ยมมากหลาน! ผ่าน Tutorial เข้าสู่สัปดาห์ที่ 2 พร้อมรับ 🥬 ไชเท้า ×2 เข้ากระเป๋าเรียบร้อยแล้ว!”',
           'festival',
           next.week,
         ),
@@ -1030,6 +1170,14 @@ export class LocalGameEngineService implements GameEngineApi {
     );
 
     let turns = recipe.turns;
+    const isOffSeason =
+      plot.kind === 'crop' &&
+      Boolean(recipe.favSeasons?.length) &&
+      !recipe.favSeasons!.includes(season);
+
+    if (isOffSeason && plot.stationId !== 'greenhouse') {
+      turns = turns * 2;
+    }
     if (plot.stationId === 'greenhouse') {
       turns = Math.max(1, turns - 1);
     }
@@ -1065,11 +1213,8 @@ export class LocalGameEngineService implements GameEngineApi {
 
   private createInitialState(saveId: string): GameSaveState {
     const initialTools = ['hoe'];
-    const initialPlots: PlotSlot[] = [
-      { id: 'plot-1', stationId: 'farm_plot', kind: 'crop', job: null },
-    ];
-
-    // Start with empty bag to match prototype tutorial: forage Wild Herb -> barter for Wheat Seed -> plant -> harvest
+    // Fresh game / reset starts with 0 plots and an empty bag; W1 tutorial teaches digging the first plot
+    const initialPlots: PlotSlot[] = [];
     const initialInventory: InventoryCard[] = [];
 
     const baseState: GameSaveState = {
@@ -1089,7 +1234,7 @@ export class LocalGameEngineService implements GameEngineApi {
           foragedThisWeek: false,
           lastSeasonNotified: 'summer',
           activeFestivalId: null,
-          tutorialStep: 0,
+          tutorialStep: 1,
           tutorialDone: false,
           tutorialRewardClaimed: false,
           seenIntro: false,
@@ -1329,13 +1474,26 @@ export class LocalGameEngineService implements GameEngineApi {
     ) {
       state.seasonalMission = this.createSeasonalMissionForState(state, state.season);
     }
+    if (
+      !state.marketStock ||
+      !state.marketStock.some((m) => m.cardId === 'turnip_seed') ||
+      state.marketStock.some((m) =>
+        ['farm_plot', 'milling', 'weaving', 'soil_lore', 'frost_craft'].includes(m.cardId),
+      )
+    ) {
+      state.marketStock = this.generateMarketStock(
+        state.season,
+        state.flags.oneTimeQuests.unlockedUpgrades,
+        state.tools,
+      );
+    }
     state.phase = 'playing';
   }
 
   private generateMarketStock(
     season: SeasonId,
     unlockedUpgrades: string[],
-    ownedTools: string[],
+    _ownedTools: string[],
   ): MarketStockItem[] {
     const stock: MarketStockItem[] = [];
     const seeds = [...this.seasonalSeedsBySeason[season]];
@@ -1344,14 +1502,10 @@ export class LocalGameEngineService implements GameEngineApi {
     }
 
     seeds.forEach((cardId) => stock.push({ cardId, stockTag: 'เมล็ด' }));
-    ['farm_plot', 'mill', 'loom', 'greenhouse', 'juice_extractor', 'baking_station', 'spa_kit'].forEach(
-      (cardId) => stock.push({ cardId, stockTag: 'พื้นที่/เครื่อง' }),
+    // Farm plots are self-dug (1 week, max 1/week); machine skills are earned via NPC quests.
+    ['mill', 'loom', 'greenhouse', 'juice_extractor', 'baking_station', 'spa_kit'].forEach(
+      (cardId) => stock.push({ cardId, stockTag: 'เครื่องแปรรูป' }),
     );
-    ['milling', 'weaving', 'soil_lore', 'frost_craft'].forEach((cardId) => {
-      if (!ownedTools.includes(cardId)) {
-        stock.push({ cardId, stockTag: 'ทักษะ' });
-      }
-    });
 
     return stock;
   }

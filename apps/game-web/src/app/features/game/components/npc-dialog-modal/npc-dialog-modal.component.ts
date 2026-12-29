@@ -1,5 +1,6 @@
 import { NgClass } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { GameIconComponent } from '../../../../shared/components/game-icon/game-icon.component';
 
 export interface NpcDialogBadge {
   label: string;
@@ -29,7 +30,7 @@ export interface NpcDialogConfig {
 @Component({
   selector: 'app-npc-dialog-modal',
   standalone: true,
-  imports: [NgClass],
+  imports: [NgClass, GameIconComponent],
   templateUrl: './npc-dialog-modal.component.html',
   styleUrl: './npc-dialog-modal.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -40,6 +41,8 @@ export class NpcDialogModalComponent {
   readonly closeClick = output<void>();
   readonly backClick = output<void>();
   readonly backdropClick = output<void>();
+
+  readonly heartIndices = [1, 2, 3, 4, 5];
 
   get filledHearts(): string {
     const h = this.config().hearts ?? 0;

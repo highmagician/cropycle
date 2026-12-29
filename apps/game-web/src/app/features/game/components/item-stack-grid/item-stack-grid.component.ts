@@ -1,6 +1,6 @@
 import { NgClass } from '@angular/common';
 import { ChangeDetectionStrategy, Component, effect, input, output, signal } from '@angular/core';
-import { getItemSprite } from '../../../../core/constants/game-assets.constants';
+import { getItemSprite, resolveGameIconSrc } from '../../../../core/constants/game-assets.constants';
 
 export interface ItemGridTile {
   key: string;
@@ -55,8 +55,8 @@ export class ItemStackGridComponent {
     });
   }
 
-  getSpriteUrl(cardId: string): string | null {
-    return getItemSprite(cardId);
+  getSpriteUrl(cardId: string, fallbackIcon?: string): string | null {
+    return getItemSprite(cardId) ?? resolveGameIconSrc(cardId) ?? resolveGameIconSrc(fallbackIcon);
   }
 
   onTileClick(tile: ItemGridTile): void {

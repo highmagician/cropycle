@@ -72,11 +72,13 @@
         @if (info.growRecipe; as rec) {
           @let out = getCard(rec.outputCardId);
           <div class="rounded-xl p-2.5 bg-white/85 border border-wood-rim/50 space-y-1 text-xs">
-            <div class="font-extrabold text-ink">
-              🌱 ระยะเวลาปลูก: <span class="text-emerald-800">{{ rec.turns }} สัปดาห์</span>
+            <div class="font-extrabold text-ink inline-flex items-center gap-1">
+              <app-game-icon icon="seed_wheat" fallback="🌱" [size]="14" /> ระยะเวลาปลูก: <span class="text-emerald-800">{{ rec.turns }} สัปดาห์</span>
             </div>
-            <div class="text-[11px] text-ink-muted">
-              ผลผลิตที่ได้: <strong>{{ out.icon }} {{ out.th }} ×{{ rec.qty }}</strong>
+            <div class="text-[11px] text-ink-muted inline-flex items-center gap-1">
+              <span>ผลผลิตที่ได้:</span>
+              <app-game-icon [icon]="out.id" [fallback]="out.icon" [size]="14" />
+              <strong>{{ out.th }} ×{{ rec.qty }}</strong>
             </div>
             @if (info.seasonsLabel) {
               <div class="text-[11px] text-ink-muted">ฤดูที่เหมาะสม: {{ info.seasonsLabel }}</div>
@@ -85,13 +87,16 @@
         } @else if (info.craftRecipe) {
           @let rec = info.craftRecipe;
           <div class="rounded-xl p-2.5 bg-white/85 border border-wood-rim/50 space-y-1 text-xs">
-            <div class="font-extrabold text-ink">
-              ⏳ ระยะเวลา{{ info.card.subtype === 'crop' ? 'ปลูก' : 'ผลิต' }}: <span class="text-amber-800">{{ rec.turns }} สัปดาห์</span>
+            <div class="font-extrabold text-ink inline-flex items-center gap-1">
+              <app-game-icon icon="hourglass" fallback="⏳" [size]="14" /> ระยะเวลา{{ info.card.subtype === 'crop' ? 'ปลูก' : 'ผลิต' }}: <span class="text-amber-800">{{ rec.turns }} สัปดาห์</span>
             </div>
-            <div class="text-[11px] text-ink-muted">
-              วัตถุดิบ:
+            <div class="text-[11px] text-ink-muted flex items-center gap-1 flex-wrap">
+              <span>วัตถุดิบ:</span>
               @for (inp of rec.inputs; track inp.cardId; let last = $last) {
-                <span>{{ getCard(inp.cardId).icon }} {{ getCard(inp.cardId).th }} ×{{ inp.qty }}{{ last ? '' : ' + ' }}</span>
+                <span class="inline-flex items-center gap-0.5">
+                  <app-game-icon [icon]="inp.cardId" [fallback]="getCard(inp.cardId).icon" [size]="14" />
+                  {{ getCard(inp.cardId).th }} ×{{ inp.qty }}{{ last ? '' : ' + ' }}
+                </span>
               }
             </div>
             @if (info.seasonsLabel) {
@@ -99,8 +104,8 @@
             }
           </div>
         } @else if (info.seasonsLabel) {
-          <div class="rounded-xl p-2.5 bg-white/85 border border-wood-rim/50 text-xs text-ink-muted">
-            🗓️ ฤดูที่เหมาะสม: <strong>{{ info.seasonsLabel }}</strong>
+          <div class="rounded-xl p-2.5 bg-white/85 border border-wood-rim/50 text-xs text-ink-muted inline-flex items-center gap-1">
+            <app-game-icon icon="calendar" fallback="🗓️" [size]="14" /> ฤดูที่เหมาะสม: <strong>{{ info.seasonsLabel }}</strong>
           </div>
         }
 

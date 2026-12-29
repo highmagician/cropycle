@@ -1,18 +1,19 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
-import { getItemSprite } from '../../../../core/constants/game-assets.constants';
+import { getItemSprite, resolveGameIconSrc } from '../../../../core/constants/game-assets.constants';
 import { GameStateService } from '../../../../core/services/game-state.service';
+import { GameIconComponent } from '../../../../shared/components/game-icon/game-icon.component';
 
 const SEASON_LABELS: Record<string, string> = {
-  spring: '🌸 ใบไม้ผลิ',
-  summer: '☀️ ฤดูร้อน',
-  autumn: '🍁 ใบไม้ร่วง',
-  winter: '❄️ ฤดูหนาว',
+  spring: 'ใบไม้ผลิ',
+  summer: 'ฤดูร้อน',
+  autumn: 'ใบไม้ร่วง',
+  winter: 'ฤดูหนาว',
 };
 
 @Component({
   selector: 'app-item-detail-modal',
   standalone: true,
-  imports: [],
+  imports: [GameIconComponent],
   templateUrl: './item-detail-modal.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -53,7 +54,7 @@ export class ItemDetailModalComponent {
 
     return {
       card,
-      spriteUrl: getItemSprite(card.id),
+      spriteUrl: getItemSprite(card.id) ?? resolveGameIconSrc(card.id) ?? resolveGameIconSrc(card.icon),
       typeLabel,
       buyPrice: card.buyValue > 0 ? this.store.getBuyValue(card.id) : 0,
       sellPrice: card.sellValue,

@@ -1,5 +1,6 @@
 import { Component, OnInit, computed, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { resolveGameIconSrc } from '../../../game-web/src/app/core/constants/game-assets.constants';
 import type { GameContentBundle } from '../../../game-web/src/app/core/content/game-content.api';
 import type {
   CardDefinition,
@@ -12,7 +13,7 @@ type Tab = 'items' | 'quests' | 'npcs';
 
 const CONTENT_BUNDLE_URL = '/api/v1/content/bundle.json';
 const SEASON_TH: Record<string, string> = { spring: 'ใบไม้ผลิ', summer: 'ร้อน', autumn: 'ใบไม้ร่วง', winter: 'หนาว' };
-const TYPE_TH: Record<string, string> = { station: 'สถานี', tool: 'เครื่องมือ', good: 'สินค้า', currency: 'เหรียญ' };
+const TYPE_TH: Record<string, string> = { station: 'สถานี', tool: 'ทักษะ / เครื่องมือ', good: 'สินค้า', currency: 'เหรียญ' };
 
 @Component({
   selector: 'app-root',
@@ -72,12 +73,22 @@ export class AppComponent implements OnInit {
     }
   }
 
+  iconSrc(keyOrEmoji?: string | null): string | null {
+    return resolveGameIconSrc(keyOrEmoji);
+  }
+  cardIconSrc(c: CardDefinition): string | null {
+    return resolveGameIconSrc(c.id) ?? resolveGameIconSrc(c.icon);
+  }
+  npcIconSrc(id: string): string | null {
+    return resolveGameIconSrc(id);
+  }
+
   season(s?: string) { return s ? (SEASON_TH[s] ?? s) : ''; }
   typeTh(c: CardDefinition) { return TYPE_TH[c.type] + (c.subtype ? ` / ${c.subtype}` : ''); }
   seasons(c: CardDefinition) { return c.seasons?.map((s) => this.season(s)).join(', ') ?? ''; }
   npcName(id: string) { return this.bundle()?.npcs[id as NpcId]?.name ?? id; }
   npcAvatar(id: string) { return this.bundle()?.npcs[id as NpcId]?.avatar ?? '❓'; }
-  cardName(id: string) { const c = this.bundle()?.cards[id]; return c ? `${c.icon} ${c.th}` : id; }
+  cardName(id: string) { const c = this.bundle()?.cards[id]; return c ? c.th : id; }
   reqs(r: QuestRequirement[]) { return r.map((x) => `${this.cardName(x.cardId)} ×${x.qty}`).join(', '); }
   objective(m: { objectiveType: string; deliveryRule?: { fixedTarget?: number; allowedCardIds?: string[] } }) {
     const label: Record<string, string> = {
