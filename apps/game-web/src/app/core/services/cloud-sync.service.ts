@@ -10,7 +10,25 @@ import {
 import { GameContentStore } from '../content/game-content.store';
 import { GameSaveState, InventoryCard, PlotSlot, SeasonId } from '../models/game-save.models';
 
-export type CloudSyncStatus = 'idle' | 'syncing' | 'synced' | 'offline' | 'error';
+export type CloudSyncStatus = 'idle' | 'syncing' | 'synced' | 'conflict' | 'offline' | 'error';
+
+export interface SaveConflictSummary {
+  year: number;
+  week: number;
+  seasonId: SeasonId;
+  seasonLabel: string;
+  seasonIcon: string;
+  completedQuests: number;
+  updatedAt: number;
+}
+
+export interface SyncConflictState {
+  direction: 'read' | 'write';
+  localState: GameSaveState;
+  remoteState: GameSaveState;
+  localSummary: SaveConflictSummary;
+  remoteSummary: SaveConflictSummary;
+}
 
 const SYNC_READ_COOLDOWN_MS = 60_000;
 const SYNC_WRITE_DEBOUNCE_MS = 6_000;
@@ -43,11 +61,13 @@ export class CloudSyncService {
   private readonly _status = signal<CloudSyncStatus>('idle');
   private readonly _lastCloudSyncAt = signal<number | null>(null);
   private readonly _errorMessage = signal<string | null>(null);
+  private readonly _pendingConflict = signal<SyncConflictState | null>(null);
 
   readonly user = this._user.asReadonly();
   readonly status = this._status.asReadonly();
   readonly lastCloudSyncAt = this._lastCloudSyncAt.asReadonly();
   readonly errorMessage = this._errorMessage.asReadonly();
+  readonly pendingConflict = this._pendingConflict.asReadonly();
   readonly isSignedIn = computed(() => this._user() !== null);
 
   private lastReadAt = 0;
@@ -121,6 +141,7 @@ export class CloudSyncService {
           if (user) {
             await this.pullOrPush(true);
           } else {
+            this._pendingConflict.set(null);
             this._status.set('idle');
             this.lastSyncedHash = null;
           }
@@ -198,27 +219,38 @@ export class CloudSyncService {
     }
   }
 
-  async signOutUser(): Promise<void> {
-    if (!this.auth) return;
+  async signOutUser(): Promise<boolean> {
+    if (!this.auth) return false;
     if (this.dirty) {
       await this.pushNow(false);
+      if (this._pendingConflict()) {
+        return false;
+      }
     }
     const { signOut } = await import('firebase/auth');
     await signOut(this.auth);
+    return true;
   }
 
   markDirtyAndSchedule(): void {
     this.dirty = true;
-    if (!this._user()) return;
+    if (!this._user() || this._pendingConflict()) return;
     if (this.writeTimer) clearTimeout(this.writeTimer);
     this.writeTimer = setTimeout(() => {
       void this.pushNow(false);
     }, SYNC_WRITE_DEBOUNCE_MS);
   }
 
+  /**
+   * Sync Read:
+   * - No remote doc -> keep local as-is.
+   * - Remote newer (cloudAt > localAt) -> overwrite local immediately.
+   * - Remote older (cloudAt < localAt) -> prompt user to choose Local or Remote.
+   */
   async pullOrPush(forceRead = false): Promise<void> {
     const user = this._user();
     if (!user) return;
+    if (!forceRead && this._pendingConflict()) return;
     if (!navigator.onLine) {
       this._status.set('offline');
       return;
@@ -239,42 +271,55 @@ export class CloudSyncService {
       const localState = this.getStateFn?.() ?? null;
       const localAt = localState ? Date.parse(localState.updatedAt) || 0 : 0;
 
-      if (snap.exists()) {
-        const cloud = snap.data() as {
-          meta?: Record<string, unknown>;
-          run?: Record<string, unknown>;
-          savedAt?: number;
-        };
-        const cloudAt = Number(cloud.savedAt ?? 0);
-
-        if (cloudAt > localAt && cloud.run) {
-          const hydrated = this.hydrateFromCloudDoc(cloud.meta ?? {}, cloud.run, cloudAt);
-          if (hydrated && this.applyCloudStateFn) {
-            await this.applyCloudStateFn(hydrated);
-            this.lastSyncedHash = this.computeHash(hydrated);
-            this.dirty = false;
-            this._lastCloudSyncAt.set(Date.now());
-            this._status.set('synced');
-            return;
-          }
-        }
-
-        if (localState && localAt > cloudAt) {
-          await this.pushNow(true);
-          return;
-        }
-
-        if (localState) {
-          this.lastSyncedHash = this.computeHash(localState);
-        }
-        this.dirty = false;
+      if (!snap.exists()) {
+        // No remote data: keep local save without overwriting or prompting
+        this._pendingConflict.set(null);
         this._lastCloudSyncAt.set(Date.now());
         this._status.set('synced');
-      } else if (localState) {
-        await this.pushNow(true);
-      } else {
-        this._status.set('synced');
+        this._errorMessage.set(null);
+        return;
       }
+
+      const cloud = snap.data() as {
+        meta?: Record<string, unknown>;
+        run?: Record<string, unknown>;
+        savedAt?: number;
+      };
+      const cloudAt = Number(cloud.savedAt ?? 0);
+      const hydrated = cloud.run
+        ? this.hydrateFromCloudDoc(cloud.meta ?? {}, cloud.run, cloudAt)
+        : null;
+
+      if (hydrated && (!localState || cloudAt > localAt)) {
+        // Remote is newer (or no local state): overwrite local immediately
+        await this.applyRemoteState(hydrated);
+        return;
+      }
+
+      if (localState && hydrated && cloudAt < localAt) {
+        // Remote is older: skip prompt if content is identical, otherwise ask user
+        if (this.computeHash(localState) === this.computeHash(hydrated)) {
+          this.lastSyncedHash = this.computeHash(localState);
+          this.dirty = false;
+          this._pendingConflict.set(null);
+          this._lastCloudSyncAt.set(Date.now());
+          this._status.set('synced');
+          this._errorMessage.set(null);
+          return;
+        }
+        this.openConflict('read', localState, localAt, hydrated, cloudAt);
+        return;
+      }
+
+      // Same timestamp (or unhydratable cloud doc): treat as synced
+      if (localState) {
+        this.lastSyncedHash = this.computeHash(localState);
+      }
+      this.dirty = false;
+      this._pendingConflict.set(null);
+      this._lastCloudSyncAt.set(Date.now());
+      this._status.set('synced');
+      this._errorMessage.set(null);
     } catch (err) {
       this._status.set('error');
       this._errorMessage.set(
@@ -283,10 +328,16 @@ export class CloudSyncService {
     }
   }
 
-  async pushNow(force = false): Promise<boolean> {
+  /**
+   * Sync Write:
+   * - No remote doc OR remote older/equal (cloudAt <= localAt) -> overwrite remote immediately.
+   * - Remote newer (cloudAt > localAt) -> prompt user to choose Local or Remote.
+   */
+  async pushNow(force = false, skipConflictCheck = false, minSavedAt?: number): Promise<boolean> {
     const user = this._user();
     const state = this.getStateFn?.() ?? null;
     if (!user || !state) return false;
+    if (!skipConflictCheck && this._pendingConflict()) return false;
 
     if (!navigator.onLine) {
       this._status.set('offline');
@@ -311,12 +362,34 @@ export class CloudSyncService {
     this._status.set('syncing');
     try {
       const ref = fs.mod.doc(fs.db, 'users', user.uid, 'saves', 'cropycle');
-      const savedAt = Math.max(1, Math.floor(Date.parse(state.updatedAt) || Date.now()));
+      const localAt = Math.max(1, Math.floor(Date.parse(state.updatedAt) || Date.now()));
+
+      if (!skipConflictCheck) {
+        const snap = await fs.mod.getDoc(ref);
+        if (snap.exists()) {
+          const cloud = snap.data() as {
+            meta?: Record<string, unknown>;
+            run?: Record<string, unknown>;
+            savedAt?: number;
+          };
+          const cloudAt = Number(cloud.savedAt ?? 0);
+          if (cloudAt > localAt && cloud.run) {
+            const hydrated = this.hydrateFromCloudDoc(cloud.meta ?? {}, cloud.run, cloudAt);
+            if (hydrated && this.computeHash(hydrated) !== hash) {
+              this.openConflict('write', state, localAt, hydrated, cloudAt);
+              return false;
+            }
+          }
+        }
+      }
+
+      const savedAt = Math.max(1, Math.floor(minSavedAt ?? localAt));
       const payload = this.buildFirestorePayload(state, savedAt);
       await fs.mod.setDoc(ref, payload);
 
       this.lastSyncedHash = hash;
       this.dirty = false;
+      this._pendingConflict.set(null);
       this._lastCloudSyncAt.set(Date.now());
       this._status.set('synced');
       this._errorMessage.set(null);
@@ -328,6 +401,83 @@ export class CloudSyncService {
       );
       return false;
     }
+  }
+
+  async resolveConflict(choice: 'local' | 'remote'): Promise<boolean> {
+    const conflict = this._pendingConflict();
+    if (!conflict) return true;
+
+    this._pendingConflict.set(null);
+
+    if (choice === 'remote') {
+      await this.applyRemoteState(conflict.remoteState);
+      return true;
+    }
+
+    const nextSavedAt = Math.max(
+      Date.now(),
+      conflict.remoteSummary.updatedAt + 1,
+      conflict.localSummary.updatedAt,
+    );
+    const ok = await this.pushNow(true, true, nextSavedAt);
+    if (!ok) {
+      // Restore conflict modal if the forced write failed (e.g. went offline)
+      this._pendingConflict.set(conflict);
+      this._status.set('conflict');
+    }
+    return ok;
+  }
+
+  private async applyRemoteState(remoteState: GameSaveState): Promise<void> {
+    if (this.applyCloudStateFn) {
+      await this.applyCloudStateFn(remoteState);
+    }
+    this.lastSyncedHash = this.computeHash(remoteState);
+    this.dirty = false;
+    this._pendingConflict.set(null);
+    this._lastCloudSyncAt.set(Date.now());
+    this._status.set('synced');
+    this._errorMessage.set(null);
+  }
+
+  private openConflict(
+    direction: 'read' | 'write',
+    localState: GameSaveState,
+    localAt: number,
+    remoteState: GameSaveState,
+    cloudAt: number,
+  ): void {
+    this._pendingConflict.set({
+      direction,
+      localState,
+      remoteState,
+      localSummary: this.buildSaveSummary(localState, localAt),
+      remoteSummary: this.buildSaveSummary(remoteState, cloudAt),
+    });
+    this._status.set('conflict');
+    this._errorMessage.set(null);
+  }
+
+  private buildSaveSummary(state: GameSaveState, updatedAtMs: number): SaveConflictSummary {
+    const seasons = this.content.bundle()?.seasons ?? [];
+    const seasonMeta = seasons.find((s) => s.id === state.season) ?? seasons[0];
+    const otq = state.flags?.oneTimeQuests;
+    const completedSeasonal = otq?.completedSeasonalMissionIds?.length ?? 0;
+    const completedChains = Object.values(otq?.questChainProgress ?? {}).reduce(
+      (sum, count) => sum + Math.max(0, Number(count) || 0),
+      0,
+    );
+    const completedShorts = otq?.completedShortQuestIds?.length ?? 0;
+
+    return {
+      year: state.year ?? 1,
+      week: state.week ?? 1,
+      seasonId: seasonMeta?.id ?? state.season ?? 'summer',
+      seasonLabel: seasonMeta?.th ?? state.season ?? 'ฤดูร้อน',
+      seasonIcon: seasonMeta?.icon ?? '☀️',
+      completedQuests: completedSeasonal + completedChains + completedShorts,
+      updatedAt: updatedAtMs,
+    };
   }
 
   // =========================================================================
@@ -365,7 +515,7 @@ export class CloudSyncService {
         activeBroadcasts: state.activeBroadcasts,
         activeScene: state.activeScene,
         phase: state.phase,
-        updatedAt: state.updatedAt,
+        updatedAt: new Date(savedAt).toISOString(),
         version: state.version,
       },
       savedAt,
