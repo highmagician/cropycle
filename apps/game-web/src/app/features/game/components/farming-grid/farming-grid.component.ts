@@ -6,11 +6,12 @@ import {
 } from '../../../../core/constants/game-assets.constants';
 import { GameContentStore } from '../../../../core/content/game-content.store';
 import { PlotSlot } from '../../../../core/models/game-save.models';
+import { GameIconComponent } from '../../../../shared/components/game-icon/game-icon.component';
 
 @Component({
   selector: 'app-farming-grid',
   standalone: true,
-  imports: [],
+  imports: [GameIconComponent],
   templateUrl: './farming-grid.component.html',
   styleUrl: './farming-grid.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -20,9 +21,11 @@ export class FarmingGridComponent {
 
   readonly plots = input.required<PlotSlot[]>();
   readonly ownedTools = input.required<string[]>();
+  readonly canDigPlot = input<boolean>(false);
 
   readonly plotSelect = output<PlotSlot>();
   readonly harvestClick = output<string>();
+  readonly digPlotClick = output<void>();
 
   /** Staggered isometric plant positions matching the diagonal soil furrows of station-plot.webp */
   readonly plotPlantLayers = [
@@ -56,6 +59,10 @@ export class FarmingGridComponent {
     return this.content.cards()[cardId]?.th ?? cardId;
   }
 
+  getRequiredToolId(stationId: string): string {
+    return this.content.cards()[stationId]?.reqTool ?? '';
+  }
+
   getRequiredToolName(stationId: string): string {
     const cards = this.content.cards();
     const reqTool = cards[stationId]?.reqTool;
@@ -68,11 +75,18 @@ export class FarmingGridComponent {
     return this.ownedTools().includes(reqTool);
   }
 
+  isDigging(plot: PlotSlot): boolean {
+    return (plot.diggingWeeks ?? 0) > 0;
+  }
+
   isReady(plot: PlotSlot): boolean {
     return !!plot.job && plot.job.remainingWeeks === 0;
   }
 
   onCardClick(plot: PlotSlot): void {
+    if (this.isDigging(plot)) {
+      return;
+    }
     if (this.isReady(plot)) {
       this.harvestClick.emit(plot.id);
       return;

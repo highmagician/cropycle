@@ -117,7 +117,7 @@ export class LocalGameEngineService implements GameEngineApi {
     const plot = next.plots.find((p) => p.id === plotId);
     const seedDef = this.cards[seedId];
 
-    if (!plot || plot.job || !seedDef || seedDef.subtype !== 'seed') {
+    if (!plot || plot.job || (plot.diggingWeeks ?? 0) > 0 || !seedDef || seedDef.subtype !== 'seed') {
       return Promise.resolve(state);
     }
 
@@ -132,6 +132,34 @@ export class LocalGameEngineService implements GameEngineApi {
     }
 
     return this.craftItem(state, { plotId, recipeId: recipe.id });
+  }
+
+  digFarmPlot(state: GameSaveState): Promise<GameSaveState> {
+    if (state.flags.world.dugPlotThisWeek || !state.tools.includes('hoe')) {
+      return Promise.resolve(state);
+    }
+
+    const next = this.cloneState(state);
+    next.flags.world.dugPlotThisWeek = true;
+    next.plots.push({
+      id: `plot-${this.uid()}`,
+      stationId: 'farm_plot',
+      kind: 'crop',
+      job: null,
+      diggingWeeks: 1,
+    });
+    next.activeBroadcasts = this.buildBroadcasts(
+      next,
+      this.createBroadcast(
+        'grandpa',
+        'เริ่มขุดขยายแปลงปลูกใหม่แล้ว! รอ 1 สัปดาห์ก็พร้อมลงเมล็ดเลยนะหลาน (ขุดได้สัปดาห์ละ 1 แปลง)',
+        'tip',
+        next.week,
+      ),
+    );
+    next.updatedAt = new Date().toISOString();
+    this.persist(next);
+    return Promise.resolve(next);
   }
 
   harvestPlot(state: GameSaveState, plotId: string): Promise<GameSaveState> {
@@ -353,6 +381,12 @@ export class LocalGameEngineService implements GameEngineApi {
     // 1. Advance all active plot & station countdown timers
     let newlyReadyCount = 0;
     for (const plot of next.plots) {
+      if (plot.diggingWeeks && plot.diggingWeeks > 0) {
+        plot.diggingWeeks -= 1;
+        if (plot.diggingWeeks <= 0) {
+          delete plot.diggingWeeks;
+        }
+      }
       if (plot.job && plot.job.remainingWeeks > 0) {
         plot.job.remainingWeeks -= 1;
         if (plot.job.remainingWeeks === 0) {
@@ -383,6 +417,7 @@ export class LocalGameEngineService implements GameEngineApi {
     next.season = nextSeason;
     next.activeScene = 'farm';
     next.flags.world.foragedThisWeek = false;
+    next.flags.world.dugPlotThisWeek = false;
 
     const activeFestival = this.festivals[next.week] ?? null;
     next.flags.world.activeFestivalId = activeFestival ? activeFestival.id : null;
@@ -1329,13 +1364,25 @@ export class LocalGameEngineService implements GameEngineApi {
     ) {
       state.seasonalMission = this.createSeasonalMissionForState(state, state.season);
     }
+    if (
+      !state.marketStock ||
+      state.marketStock.some((m) =>
+        ['farm_plot', 'milling', 'weaving', 'soil_lore', 'frost_craft'].includes(m.cardId),
+      )
+    ) {
+      state.marketStock = this.generateMarketStock(
+        state.season,
+        state.flags.oneTimeQuests.unlockedUpgrades,
+        state.tools,
+      );
+    }
     state.phase = 'playing';
   }
 
   private generateMarketStock(
     season: SeasonId,
     unlockedUpgrades: string[],
-    ownedTools: string[],
+    _ownedTools: string[],
   ): MarketStockItem[] {
     const stock: MarketStockItem[] = [];
     const seeds = [...this.seasonalSeedsBySeason[season]];
@@ -1344,14 +1391,10 @@ export class LocalGameEngineService implements GameEngineApi {
     }
 
     seeds.forEach((cardId) => stock.push({ cardId, stockTag: 'เมล็ด' }));
-    ['farm_plot', 'mill', 'loom', 'greenhouse', 'juice_extractor', 'baking_station', 'spa_kit'].forEach(
-      (cardId) => stock.push({ cardId, stockTag: 'พื้นที่/เครื่อง' }),
+    // Farm plots are self-dug (1 week, max 1/week); machine skills are earned via NPC quests.
+    ['mill', 'loom', 'greenhouse', 'juice_extractor', 'baking_station', 'spa_kit'].forEach(
+      (cardId) => stock.push({ cardId, stockTag: 'เครื่องแปรรูป' }),
     );
-    ['milling', 'weaving', 'soil_lore', 'frost_craft'].forEach((cardId) => {
-      if (!ownedTools.includes(cardId)) {
-        stock.push({ cardId, stockTag: 'ทักษะ' });
-      }
-    });
 
     return stock;
   }

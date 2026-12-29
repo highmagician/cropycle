@@ -7,11 +7,12 @@ import {
   SceneId,
   SeasonDefinition,
 } from '../../../../core/models/game-save.models';
+import { GameIconComponent } from '../../../../shared/components/game-icon/game-icon.component';
 
 @Component({
   selector: 'app-hud-overlay',
   standalone: true,
-  imports: [NgClass],
+  imports: [NgClass, GameIconComponent],
   templateUrl: './hud-overlay.component.html',
   styleUrl: './hud-overlay.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

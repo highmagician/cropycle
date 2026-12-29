@@ -2,11 +2,12 @@ import { NgClass } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { NpcId } from '../../../../core/models/game-save.models';
 import { GameStateService } from '../../../../core/services/game-state.service';
+import { GameIconComponent } from '../../../../shared/components/game-icon/game-icon.component';
 
 @Component({
   selector: 'app-mission-info-modal',
   standalone: true,
-  imports: [NgClass],
+  imports: [NgClass, GameIconComponent],
   templateUrl: './mission-info-modal.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

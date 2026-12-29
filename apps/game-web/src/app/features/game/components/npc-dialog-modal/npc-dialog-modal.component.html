@@ -56,8 +56,10 @@
           </div>
 
           @if (config().hearts !== undefined && config().hearts !== null) {
-            <div class="text-xs leading-none drop-shadow shrink-0 whitespace-nowrap">
-              {{ filledHearts }}{{ emptyHearts }}
+            <div class="flex items-center gap-0.5 drop-shadow shrink-0 whitespace-nowrap">
+              @for (i of heartIndices; track i) {
+                <app-game-icon [icon]="i <= (config().hearts ?? 0) ? 'heart' : 'heart_empty'" [fallback]="i <= (config().hearts ?? 0) ? '❤️' : '🤍'" [size]="13" />
+              }
             </div>
           }
 

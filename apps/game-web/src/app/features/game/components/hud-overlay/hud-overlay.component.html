@@ -25,7 +25,7 @@
     <!-- Row 1: Season Icon, Week 1-48, Year -->
     <div class="wood-pill rounded-xl px-2.5 py-1 flex items-center justify-between gap-2 text-xs font-bold tabular-nums">
       <span class="flex items-center gap-1.5 truncate">
-        <span aria-hidden="true">{{ season().icon }}</span>
+        <app-game-icon [icon]="season().id" [fallback]="season().icon" [size]="16" />
         <span>สัปดาห์ {{ week() }}/48</span>
       </span>
       <span class="text-[#ffebb8] shrink-0">ปี {{ year() }}</span>
@@ -45,22 +45,25 @@
     >
       @if (seasonalMission(); as m) {
         <span class="flex items-center gap-1.5 min-w-0 truncate">
-          <span aria-hidden="true" class="shrink-0">{{ m.icon }}</span>
+          <app-game-icon [icon]="m.icon" [size]="15" />
           <span class="truncate">{{ m.title }}</span>
         </span>
-        <span class="shrink-0 text-[11px] font-extrabold text-[#ffd89b]">
+        <span class="shrink-0 text-[11px] font-extrabold text-[#ffd89b] inline-flex items-center">
           @if (m.status === 'completed') {
-            ✅
+            <app-game-icon icon="medal" [size]="14" />
           } @else if (m.status === 'failed') {
-            ❌
+            <span>✕</span>
           } @else if (isMissionReady()) {
-            🎁
+            <app-game-icon icon="star" [size]="14" />
           } @else {
-            ?
+            <span>?</span>
           }
         </span>
       } @else {
-        <span class="truncate">🎯 เป้าหมายประจำฤดู</span>
+        <span class="truncate inline-flex items-center gap-1.5">
+          <app-game-icon icon="target" [size]="15" />
+          <span>เป้าหมายประจำฤดู</span>
+        </span>
         <span class="shrink-0 text-[11px] font-extrabold text-[#ffd89b]">?</span>
       }
     </button>
@@ -70,11 +73,17 @@
   <button
     type="button"
     [attr.data-tab]="nextScene()"
-    class="scene-switch-btn w-[88px] shrink-0 wood-panel wood-panel-gold rounded-2xl p-1.5 text-center cursor-pointer pointer-events-auto"
+    class="scene-switch-btn w-[88px] shrink-0 wood-panel wood-panel-gold rounded-2xl p-1.5 text-center cursor-pointer pointer-events-auto flex flex-col items-center"
     (click)="onToggleScene()"
   >
-    <div class="text-[11px] font-bold text-[#ffebb8] truncate">{{ nextSceneLabel() }}</div>
-    <div class="text-xl leading-tight my-0.5">{{ nextSceneIcon() }}</div>
+    <div class="text-[11px] font-bold text-[#ffebb8] truncate max-w-full">{{ nextSceneLabel() }}</div>
+    <div class="my-0.5 flex items-center justify-center">
+      <app-game-icon
+        [icon]="activeScene() === 'village' ? 'farm_plot' : (activeFestival()?.icon ?? 'village')"
+        [fallback]="nextSceneIcon()"
+        [size]="28"
+      />
+    </div>
     <div class="text-[10px] font-semibold text-[#f5d59c]">◀ เปลี่ยนฉาก</div>
   </button>
 </header>

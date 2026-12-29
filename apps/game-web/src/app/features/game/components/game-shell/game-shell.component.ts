@@ -46,6 +46,7 @@ import {
   NpcDialogModalComponent,
 } from '../npc-dialog-modal/npc-dialog-modal.component';
 import { TutorialSpotlightComponent } from '../tutorial-spotlight/tutorial-spotlight.component';
+import { GameIconComponent } from '../../../../shared/components/game-icon/game-icon.component';
 
 type ActiveDrawer = 'none' | 'bag' | 'plot' | 'quests' | 'recipes' | 'settings' | 'market' | 'npc';
 
@@ -106,6 +107,7 @@ type ActiveNpcDialog =
     MissionInfoModalComponent,
     NpcDialogModalComponent,
     TutorialSpotlightComponent,
+    GameIconComponent,
   ],
   templateUrl: './game-shell.component.html',
   styleUrl: './game-shell.component.scss',
@@ -879,13 +881,17 @@ export class GameShellComponent implements OnInit {
   }
 
   onPlotSelect(plot: PlotSlot): void {
-    if (plot.job) return;
+    if (plot.job || (plot.diggingWeeks ?? 0) > 0) return;
     this.selectedPlot.set(plot);
     this.activeDrawer.set('plot');
   }
 
   onHarvest(plotId: string): void {
     void this.store.harvestPlot(plotId);
+  }
+
+  onDigFarmPlot(): void {
+    void this.store.digFarmPlot();
   }
 
   onPlantSeed(seedId: string): void {

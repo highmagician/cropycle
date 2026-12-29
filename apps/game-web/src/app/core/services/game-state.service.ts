@@ -100,6 +100,11 @@ export class GameStateService {
       !s.plots.some((p) => p.job !== null)
     );
   });
+  readonly canDigPlot = computed(() => {
+    const s = this._state();
+    if (!s) return false;
+    return !s.flags.world.dugPlotThisWeek && s.tools.includes('hoe');
+  });
   readonly tutorialStep = computed<number | null>(
     () => this._state()?.flags.world.tutorialStep ?? null,
   );
@@ -287,6 +292,13 @@ export class GameStateService {
     const current = this._state();
     if (!current) return;
     const next = await this.engine.plantCrop(current, plotId, seedId);
+    this.commitState(next);
+  }
+
+  async digFarmPlot(): Promise<void> {
+    const current = this._state();
+    if (!current) return;
+    const next = await this.engine.digFarmPlot(current);
     this.commitState(next);
   }
 

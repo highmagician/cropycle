@@ -39,6 +39,8 @@ export interface PlotSlot {
   stationId: string; // e.g., 'farm_plot' | 'greenhouse' | 'mill' | 'loom' | 'juice_extractor' | 'baking_station' | 'spa_kit'
   kind: 'crop' | 'tool_station';
   job: ActivePlotJob | null;
+  /** Remaining weeks while digging a newly added farm plot (ready to plant when 0/undefined) */
+  diggingWeeks?: number;
 }
 
 export interface MarketStockItem {
@@ -163,6 +165,7 @@ export interface GameFlags {
   /** World & Season progression flags */
   world: {
     foragedThisWeek: boolean;
+    dugPlotThisWeek?: boolean;
     lastSeasonNotified: SeasonId;
     activeFestivalId: string | null;
     tutorialStep: number | null;

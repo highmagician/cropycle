@@ -28,7 +28,7 @@
     {
       "id": "debt_discount_10",
       "icon": "⚖️",
-      "label": "ลดหนี้เป้าหมายประจำปี -10G (120 → 110)"
+      "label": "ลดเป้าภารกิจประจำฤดู -10G"
     }
   ],
   "chains": [
@@ -41,14 +41,14 @@
           "npcId": "somsri",
           "reqHearts": 0,
           "title": "ช่วยป้าสมศรีค้นสมุดบันทึก",
-          "desc": "ป้าสมศรีจำได้ว่าเคยเก็บสมุดสูตรของคุณปู่ไว้หลังร้าน ขอผักสดไปจัดแผงหน่อยนะ",
+          "desc": "ป้าสมศรีจำได้ว่าเคยเก็บสมุดสูตรของคุณปู่ไว้หลังร้าน ขอผลผลิตฤดูร้อน (ข้าวสาลีและสตรอว์เบอร์รี) ไปจัดแผงหน่อยนะ",
           "reqs": [
             {
-              "cardId": "turnip",
+              "cardId": "wheat",
               "qty": 1
             },
             {
-              "cardId": "wheat",
+              "cardId": "strawberry",
               "qty": 1
             }
           ],
@@ -242,10 +242,10 @@
       {
         "id": "sq_somsri_1",
         "npcId": "somsri",
-        "title": "ผักสดหน้าร้านป้าสมศรี",
+        "title": "ข้าวสาลีสดหน้าร้านป้าสมศรี",
         "reqs": [
           {
-            "cardId": "turnip",
+            "cardId": "wheat",
             "qty": 2
           }
         ],
@@ -281,15 +281,15 @@
         "title": "มื้อเที่ยงช่างตีเหล็ก",
         "reqs": [
           {
-            "cardId": "turnip",
+            "cardId": "wheat",
             "qty": 2
           }
         ],
         "reward": {
           "type": "card",
-          "id": "wheat_seed",
-          "qty": 2,
-          "label": "🌾 เมล็ดข้าวสาลี ×2"
+          "id": "cotton_seed",
+          "qty": 1,
+          "label": "☁️ เมล็ดฝ้าย ×1"
         }
       },
       {
@@ -350,14 +350,14 @@
       {
         "id": "sq_kamphon_1",
         "npcId": "kamphon",
-        "title": "ตรวจคุณภาพผลผลิต",
+        "title": "ตรวจคุณภาพผลผลิตฤดูร้อน",
         "reqs": [
           {
             "cardId": "strawberry",
             "qty": 1
           },
           {
-            "cardId": "turnip",
+            "cardId": "cotton",
             "qty": 1
           }
         ],
