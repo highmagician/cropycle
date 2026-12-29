@@ -1,4 +1,4 @@
-name: Deploy Game Stack (game-api -> game-web)
+name: Deploy Game Web (game-web + admin-web)
 
 on:
   push:
@@ -6,22 +6,20 @@ on:
       - main
       - develop
     paths:
-      - 'apps/game-api/**'
       - 'apps/game-web/**'
       - 'apps/admin-web/**'
       - 'packages/shared/**'
       - 'firebase.json'
       - '.firebaserc'
-      - '.github/workflows/deploy-game-stack.yml'
+      - '.github/workflows/deploy-game-web.yml'
   pull_request:
     paths:
-      - 'apps/game-api/**'
       - 'apps/game-web/**'
       - 'apps/admin-web/**'
       - 'packages/shared/**'
       - 'firebase.json'
       - '.firebaserc'
-      - '.github/workflows/deploy-game-stack.yml'
+      - '.github/workflows/deploy-game-web.yml'
   workflow_dispatch:
     inputs:
       target_env:
@@ -34,53 +32,15 @@ on:
           - PROD
 
 concurrency:
-  group: game-stack-${{ github.ref }}
+  group: game-web-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   # =========================================================================
-  # PR PREVIEW PIPELINE: game-api (verify) -> game-web (Firebase Preview)
+  # PR PREVIEW PIPELINE: game-web + admin-web (Firebase Preview)
   # =========================================================================
-  game_api_pr:
-    name: 1. Game API (PR Verify)
-    if: >-
-      github.event_name == 'pull_request' &&
-      github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
-    environment: STG
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Check if apps/game-api is scaffolded
-        id: check
-        run: |
-          if [ -f apps/game-api/package.json ]; then
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "apps/game-api is not scaffolded yet — skipping API verify step."
-          fi
-
-      - name: Setup Node.js
-        if: steps.check.outputs.ready == 'true'
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: apps/game-api/package-lock.json
-
-      - name: Install, test & build Game API
-        if: steps.check.outputs.ready == 'true'
-        working-directory: apps/game-api
-        run: |
-          npm ci
-          npm run build --if-present
-          npm test --if-present
-
   game_web_pr:
-    name: 2. Game Web (PR Preview)
-    needs: [game_api_pr]
+    name: Game Web (PR Preview)
     if: >-
       github.event_name == 'pull_request' &&
       github.event.pull_request.head.repo.full_name == github.repository
@@ -114,6 +74,12 @@ jobs:
           npm run build:hosted
           cp -r dist/admin-web/browser ../game-web/dist/game-web/browser/admin
 
+      - name: Stage static Game API content (served at /api)
+        working-directory: apps/game-api
+        run: |
+          npm run build
+          cp -r dist/api ../game-web/dist/game-web/browser/api
+
       - name: Deploy Game Web Preview Channel
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
@@ -123,55 +89,10 @@ jobs:
           target: ${{ vars.FIREBASE_PR_HOSTING_TARGET || 'prod' }}
 
   # =========================================================================
-  # STG PIPELINE (develop / manual STG): game-api -> game-web
+  # STG PIPELINE (develop / manual STG): game-web + admin-web
   # =========================================================================
-  game_api_stg:
-    name: 1. Game API (Deploy STG)
-    if: >-
-      (github.event_name == 'push' && github.ref == 'refs/heads/develop') ||
-      (github.event_name == 'workflow_dispatch' && inputs.target_env == 'STG')
-    runs-on: ubuntu-latest
-    environment: STG
-    outputs:
-      deployed: ${{ steps.check.outputs.ready }}
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Check if apps/game-api is scaffolded
-        id: check
-        run: |
-          if [ -f apps/game-api/package.json ]; then
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "apps/game-api is not scaffolded yet — proceeding directly to game-web STG."
-          fi
-
-      - name: Setup Node.js
-        if: steps.check.outputs.ready == 'true'
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: apps/game-api/package-lock.json
-
-      - name: Build & test Game API
-        if: steps.check.outputs.ready == 'true'
-        working-directory: apps/game-api
-        run: |
-          npm ci
-          npm run build --if-present
-          npm test --if-present
-
-      - name: Deploy Game API (STG placeholder hook)
-        if: steps.check.outputs.ready == 'true'
-        working-directory: apps/game-api
-        run: npm run deploy:stg --if-present
-
   game_web_stg:
-    name: 2. Game Web (Deploy STG)
-    needs: [game_api_stg]
+    name: Game Web (Deploy STG)
     if: >-
       (github.event_name == 'push' && github.ref == 'refs/heads/develop') ||
       (github.event_name == 'workflow_dispatch' && inputs.target_env == 'STG')
@@ -200,6 +121,12 @@ jobs:
           npm ci
           npm run build:hosted
           cp -r dist/admin-web/browser ../game-web/dist/game-web/browser/admin
+
+      - name: Stage static Game API content (served at /api)
+        working-directory: apps/game-api
+        run: |
+          npm run build
+          cp -r dist/api ../game-web/dist/game-web/browser/api
 
       - name: Configure STG Hosting site override (optional)
         if: ${{ vars.FIREBASE_STG_SITE != '' }}
@@ -227,55 +154,10 @@ jobs:
           target: ${{ vars.FIREBASE_HOSTING_TARGET || 'stg' }}
 
   # =========================================================================
-  # PROD PIPELINE (main / manual PROD): game-api -> game-web
+  # PROD PIPELINE (main / manual PROD): game-web + admin-web
   # =========================================================================
-  game_api_prod:
-    name: 1. Game API (Deploy PROD)
-    if: >-
-      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
-      (github.event_name == 'workflow_dispatch' && inputs.target_env == 'PROD')
-    runs-on: ubuntu-latest
-    environment: PROD
-    outputs:
-      deployed: ${{ steps.check.outputs.ready }}
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Check if apps/game-api is scaffolded
-        id: check
-        run: |
-          if [ -f apps/game-api/package.json ]; then
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "apps/game-api is not scaffolded yet — proceeding directly to game-web PROD."
-          fi
-
-      - name: Setup Node.js
-        if: steps.check.outputs.ready == 'true'
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: apps/game-api/package-lock.json
-
-      - name: Build & test Game API
-        if: steps.check.outputs.ready == 'true'
-        working-directory: apps/game-api
-        run: |
-          npm ci
-          npm run build --if-present
-          npm test --if-present
-
-      - name: Deploy Game API (PROD placeholder hook)
-        if: steps.check.outputs.ready == 'true'
-        working-directory: apps/game-api
-        run: npm run deploy:prod --if-present
-
   game_web_prod:
-    name: 2. Game Web (Deploy PROD)
-    needs: [game_api_prod]
+    name: Game Web (Deploy PROD)
     if: >-
       (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
       (github.event_name == 'workflow_dispatch' && inputs.target_env == 'PROD')
@@ -304,6 +186,12 @@ jobs:
           npm ci
           npm run build:hosted
           cp -r dist/admin-web/browser ../game-web/dist/game-web/browser/admin
+
+      - name: Stage static Game API content (served at /api)
+        working-directory: apps/game-api
+        run: |
+          npm run build
+          cp -r dist/api ../game-web/dist/game-web/browser/api
 
       - name: Deploy Game Web to Firebase Hosting (PROD)
         uses: FirebaseExtended/action-hosting-deploy@v0

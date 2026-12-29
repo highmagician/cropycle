@@ -29,3 +29,6 @@ small, code { color:var(--muted); }
 .chain { display:flex; gap:10px; padding:10px 0; border-top:1px solid var(--line); margin-top:8px; }
 .npcs { display:grid; grid-template-columns:repeat(auto-fit, minmax(380px, 1fr)); gap:12px; align-items:start; }
 .npcs .card { margin:0; }
+.status { background:#fff; border:1px solid var(--line); border-radius:12px; padding:24px; text-align:center; color:var(--muted); }
+.status.error { color:#b91c1c; border-color:#fecaca; background:#fef2f2; }
+.reload { font-size:12px; padding:4px 10px; }

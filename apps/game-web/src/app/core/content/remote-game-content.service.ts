@@ -1,40 +1,35 @@
-import { Injectable } from '@angular/core';
-import { GameContentApi, GameContentBundle } from './game-content.api';
+import { Injectable, inject } from '@angular/core';
+import {
+  GAME_CONTENT_BASE_URL,
+  GameContentApi,
+  GameContentBundle,
+} from './game-content.api';
 
 /**
- * Mock Backend implementation of GameContentApi.
- * Lazily loads the modular content catalogs from core/data via dynamic import()
- * and caches the assembled GameContentBundle in memory (single-flight deduplication).
- *
- * When apps/game-api is ready, replace this provider in app.config.ts with
- * RemoteGameContentService (HttpClient) without changing any UI or store code.
+ * Fetches versioned static JSON game content from apps/game-api (/api/v1/content/bundle.json).
+ * Caches the loaded bundle in memory with single-flight deduplication and clears on error
+ * so subsequent calls can retry.
  */
 @Injectable()
-export class MockGameContentService implements GameContentApi {
+export class RemoteGameContentService implements GameContentApi {
+  private readonly baseUrl = inject(GAME_CONTENT_BASE_URL).replace(/\/+$/, '');
   private bundlePromise: Promise<GameContentBundle> | null = null;
 
   loadContentBundle(): Promise<GameContentBundle> {
     if (!this.bundlePromise) {
-      this.bundlePromise = import('../data/index').then((data) => ({
-        schemaVersion: data.CONTENT_SCHEMA_VERSION,
-        items: data.ITEM_CARDS,
-        stations: data.STATION_CARDS,
-        tools: data.TOOL_CARDS,
-        cards: data.CARDS,
-        qualityMultipliers: data.QUALITY_MULTIPLIERS,
-        recipes: data.RECIPES,
-        seasons: data.SEASONS,
-        seasonMap: data.SEASON_MAP,
-        festivals: data.FESTIVALS,
-        seasonalSeedsBySeason: data.SEASONAL_SEEDS_BY_SEASON,
-        npcs: data.NPCS,
-        roamingNpcIds: data.ROAMING_NPC_IDS,
-        questPerks: data.QUEST_PERKS,
-        questChains: data.QUEST_CHAINS,
-        shortQuestPool: data.SHORT_QUEST_POOL,
-        metaUpgrades: data.META_UPGRADES,
-        startingDecks: data.STARTING_DECKS,
-      }));
+      this.bundlePromise = fetch(`${this.baseUrl}/bundle.json`, {
+        headers: { Accept: 'application/json' },
+      })
+        .then(async (res) => {
+          if (!res.ok) {
+            throw new Error(`Failed to load game content (${res.status} ${res.statusText})`);
+          }
+          return (await res.json()) as GameContentBundle;
+        })
+        .catch((err) => {
+          this.bundlePromise = null;
+          throw err;
+        });
     }
     return this.bundlePromise;
   }

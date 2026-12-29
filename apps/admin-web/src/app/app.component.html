@@ -6,10 +6,19 @@
     <button [class.active]="tab() === 'npcs'" (click)="tab.set('npcs')">👥 บทพูด NPC</button>
   </nav>
   <span class="spacer"></span>
+  <button class="reload" (click)="loadContent()" [disabled]="loading()">🔄 รีโหลด</button>
   <span class="ro">อ่านอย่างเดียว</span>
 </header>
 
 <main>
+@if (loading() && !bundle()) {
+  <div class="status">กำลังโหลดข้อมูลเกมจาก /api/v1/content/bundle.json ...</div>
+} @else if (error() && !bundle()) {
+  <div class="status error">
+    <p>โหลดข้อมูลเกมไม่สำเร็จ: {{ error() }}</p>
+    <button (click)="loadContent()">ลองใหม่</button>
+  </div>
+} @else {
 @switch (tab()) {
   @case ('items') {
     <div class="bar">
@@ -51,7 +60,7 @@
 
   @case ('quests') {
     <h2>เนื้อเรื่องหลัก (เรียงตามลำดับ)</h2>
-    @for (m of story; track m.id) {
+    @for (m of story(); track m.id) {
       <article class="card">
         <div class="head"><span class="step">{{ m.storyOrder }}</span> {{ m.icon }} <b>{{ m.title }}</b>
           <span class="tag">ฤดู{{ season(m.season) }}</span><span class="tag">{{ npcAvatar(m.npcId) }} {{ npcName(m.npcId) }}</span></div>
@@ -67,7 +76,7 @@
     }
 
     <h2>ภารกิจประจำฤดู (วนซ้ำหลังจบเนื้อเรื่อง)</h2>
-    @for (m of repeat; track m.id) {
+    @for (m of repeat(); track m.id) {
       <article class="card">
         <div class="head">{{ m.icon }} <b>{{ m.title }}</b>
           <span class="tag">ฤดู{{ season(m.season) }}</span><span class="tag">{{ npcAvatar(m.npcId) }} {{ npcName(m.npcId) }}</span></div>
@@ -82,7 +91,7 @@
     }
 
     <h2>เควสต์ต่อเนื่องของ NPC</h2>
-    @for (ch of chains; track ch.id) {
+    @for (ch of chains(); track ch.id) {
       <article class="card">
         <div class="head">{{ ch.icon }} <b>{{ ch.title }}</b></div>
         @for (s of ch.steps; track $index) {
@@ -103,7 +112,7 @@
 
   @case ('npcs') {
     <div class="npcs">
-    @for (n of npcs; track n.id) {
+    @for (n of npcs(); track n.id) {
       <article class="card">
         <div class="head"><span class="big">{{ n.avatar }}</span> <b>{{ n.name }}</b> <span class="tag">{{ n.role }}</span>
           <span class="tag">ฉาก: {{ n.placement.scene }}</span><span class="tag">{{ n.placement.interaction }}</span></div>
@@ -112,5 +121,6 @@
     }
     </div>
   }
+}
 }
 </main>

@@ -1,6 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { GameContentStore } from '../content/game-content.store';
-import { GAME_CONSTANTS } from '../data/progression.data';
+import { GAME_CONSTANTS } from '../constants/game-data.constants';
 import { GAME_ENGINE_API } from '../engine/game-engine.api';
 import {
   AssetBreakdown,
@@ -253,10 +253,8 @@ export class GameStateService {
   async load(saveId = 'default'): Promise<void> {
     this._isBusy.set(true);
     try {
-      const [, loaded] = await Promise.all([
-        this.content.ensureLoaded(),
-        this.engine.loadState(saveId),
-      ]);
+      await this.content.ensureLoaded();
+      const loaded = await this.engine.loadState(saveId);
       this._state.set(loaded);
 
       // Initialize Firebase Auth + Firestore Auto-Sync

@@ -1,19 +1,10 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import {
-  CARDS,
-  FESTIVALS,
   GAME_CONSTANTS,
-  NPCS,
-  QUALITY_MULTIPLIERS,
-  QUEST_CHAINS,
-  RECIPES,
-  REPEATABLE_SEASONAL_MISSIONS,
-  ROAMING_NPC_IDS,
-  SEASONAL_SEEDS_BY_SEASON,
-  SEASONAL_STORY_MISSIONS,
-  SEASONS,
   generateShortQuestsForSeason,
 } from '../constants/game-data.constants';
+import { GameContentBundle } from '../content/game-content.api';
+import { GameContentStore } from '../content/game-content.store';
 import {
   ActiveSeasonalMissionState,
   AssetBreakdown,
@@ -42,11 +33,54 @@ import { addInventoryCards, removeInventoryCards } from './inventory.helpers';
 
 @Injectable()
 export class LocalGameEngineService implements GameEngineApi {
+  private readonly content = inject(GameContentStore);
+
+  private get bundle(): GameContentBundle {
+    return this.content.requireBundle();
+  }
+  private get cards() {
+    return this.bundle.cards;
+  }
+  private get recipes() {
+    return this.bundle.recipes;
+  }
+  private get seasons() {
+    return this.bundle.seasons;
+  }
+  private get festivals() {
+    return this.bundle.festivals;
+  }
+  private get npcs() {
+    return this.bundle.npcs;
+  }
+  private get roamingNpcIds() {
+    return this.bundle.roamingNpcIds;
+  }
+  private get questChains() {
+    return this.bundle.questChains;
+  }
+  private get shortQuestPool() {
+    return this.bundle.shortQuestPool;
+  }
+  private get qualityMultipliers() {
+    return this.bundle.qualityMultipliers;
+  }
+  private get seasonalSeedsBySeason() {
+    return this.bundle.seasonalSeedsBySeason;
+  }
+  private get seasonalStoryMissions() {
+    return this.bundle.seasonalStoryMissions;
+  }
+  private get repeatableSeasonalMissions() {
+    return this.bundle.repeatableSeasonalMissions;
+  }
+
   // =========================================================================
   // GameEngineApi Implementation (Synchronous Evaluation + Immediate Persist)
   // =========================================================================
 
-  loadState(saveId: string): Promise<GameSaveState> {
+  async loadState(saveId: string): Promise<GameSaveState> {
+    await this.content.ensureLoaded();
     const key = this.storageKey(saveId);
     try {
       const raw = localStorage.getItem(key);
@@ -54,7 +88,7 @@ export class LocalGameEngineService implements GameEngineApi {
         const parsed = JSON.parse(raw) as GameSaveState;
         if (parsed && parsed.saveId && Array.isArray(parsed.plots)) {
           this.ensureMigratedState(parsed);
-          return Promise.resolve(parsed);
+          return parsed;
         }
       }
     } catch {
@@ -63,10 +97,11 @@ export class LocalGameEngineService implements GameEngineApi {
 
     const fresh = this.createInitialState(saveId);
     this.persist(fresh);
-    return Promise.resolve(fresh);
+    return fresh;
   }
 
-  resetProgress(saveId: string): Promise<GameSaveState> {
+  async resetProgress(saveId: string): Promise<GameSaveState> {
+    await this.content.ensureLoaded();
     try {
       localStorage.removeItem(this.storageKey(saveId));
     } catch {
@@ -74,19 +109,19 @@ export class LocalGameEngineService implements GameEngineApi {
     }
     const fresh = this.createInitialState(saveId);
     this.persist(fresh);
-    return Promise.resolve(fresh);
+    return fresh;
   }
 
   plantCrop(state: GameSaveState, plotId: string, seedId: string): Promise<GameSaveState> {
     const next = this.cloneState(state);
     const plot = next.plots.find((p) => p.id === plotId);
-    const seedDef = CARDS[seedId];
+    const seedDef = this.cards[seedId];
 
     if (!plot || plot.job || !seedDef || seedDef.subtype !== 'seed') {
       return Promise.resolve(state);
     }
 
-    const recipe = RECIPES.find(
+    const recipe = this.recipes.find(
       (r) =>
         r.stations.includes(plot.stationId) &&
         r.inputs.length === 1 &&
@@ -108,7 +143,7 @@ export class LocalGameEngineService implements GameEngineApi {
     }
 
     const { outputId, qty, quality } = plot.job;
-    const outDef = CARDS[outputId];
+    const outDef = this.cards[outputId];
     if (!outDef) {
       return Promise.resolve(state);
     }
@@ -149,7 +184,7 @@ export class LocalGameEngineService implements GameEngineApi {
   craftItem(state: GameSaveState, payload: CraftPayload): Promise<GameSaveState> {
     const next = this.cloneState(state);
     const plot = next.plots.find((p) => p.id === payload.plotId);
-    const recipe = RECIPES.find((r) => r.id === payload.recipeId);
+    const recipe = this.recipes.find((r) => r.id === payload.recipeId);
 
     if (!plot || plot.job || !recipe || !recipe.stations.includes(plot.stationId)) {
       return Promise.resolve(state);
@@ -178,8 +213,8 @@ export class LocalGameEngineService implements GameEngineApi {
       next.flags.world.tutorialStep = 4;
     }
 
-    const outDef = CARDS[recipe.outputCardId];
-    const stationDef = CARDS[plot.stationId];
+    const outDef = this.cards[recipe.outputCardId];
+    const stationDef = this.cards[plot.stationId];
     next.activeBroadcasts = this.buildBroadcasts(
       next,
       this.createBroadcast(
@@ -225,7 +260,7 @@ export class LocalGameEngineService implements GameEngineApi {
     let buyCost = 0;
     for (const item of payload.buy) {
       if (item.qty <= 0) continue;
-      const def = CARDS[item.cardId];
+      const def = this.cards[item.cardId];
       if (!def) return Promise.resolve(state);
       const actualQty = def.type === 'tool' ? 1 : item.qty;
       buyCost += this.getBuyValue(next, item.cardId) * actualQty;
@@ -243,7 +278,7 @@ export class LocalGameEngineService implements GameEngineApi {
     let boughtWheatSeed = false;
     for (const item of payload.buy) {
       if (item.qty <= 0) continue;
-      const def = CARDS[item.cardId];
+      const def = this.cards[item.cardId];
       if (!def) continue;
       const actualQty = def.type === 'tool' ? 1 : item.qty;
       if (def.id === 'wheat_seed') boughtWheatSeed = true;
@@ -278,7 +313,7 @@ export class LocalGameEngineService implements GameEngineApi {
 
     // Remove newly owned one-time skills from market stock
     next.marketStock = next.marketStock.filter(
-      (m) => !(CARDS[m.cardId]?.type === 'tool' && next.tools.includes(m.cardId)),
+      (m) => !(this.cards[m.cardId]?.type === 'tool' && next.tools.includes(m.cardId)),
     );
 
     next.activeBroadcasts = this.buildBroadcasts(
@@ -349,7 +384,7 @@ export class LocalGameEngineService implements GameEngineApi {
     next.activeScene = 'farm';
     next.flags.world.foragedThisWeek = false;
 
-    const activeFestival = FESTIVALS[next.week] ?? null;
+    const activeFestival = this.festivals[next.week] ?? null;
     next.flags.world.activeFestivalId = activeFestival ? activeFestival.id : null;
     next.villageVisitors = this.rollVillageVisitors(next.week);
 
@@ -382,8 +417,11 @@ export class LocalGameEngineService implements GameEngineApi {
         next.flags.oneTimeQuests.unlockedUpgrades,
         next.tools,
       );
-      const nextSeasonIdx = SEASONS.findIndex((s) => s.id === nextSeason);
-      next.shortQuests = generateShortQuestsForSeason(Math.max(0, nextSeasonIdx));
+      const nextSeasonIdx = this.seasons.findIndex((s) => s.id === nextSeason);
+      next.shortQuests = generateShortQuestsForSeason(
+        Math.max(0, nextSeasonIdx),
+        this.shortQuestPool,
+      );
 
       // Quest-earned perk: free seasonal seed at the start of every new season
       if (next.flags.oneTimeQuests.unlockedUpgrades.includes('mint_seasonal_seed')) {
@@ -407,7 +445,7 @@ export class LocalGameEngineService implements GameEngineApi {
       next.flags.world.pendingSeasonIntro = true;
       const newMission = next.seasonalMission;
       const missionUnit = newMission.objectiveType === 'deliver_items' ? ' ชิ้น' : 'G';
-      const seasonDef = SEASONS.find((s) => s.id === nextSeason)!;
+      const seasonDef = this.seasons.find((s) => s.id === nextSeason)!;
       extraNotice = this.createBroadcast(
         newMission.npcId,
         `เข้าสู่${yearChanged ? `ปีที่ ${next.year} ` : ''}${seasonDef.th} แล้ว! ภารกิจประจำฤดู: ${newMission.icon} "${newMission.title}" (เป้า ${newMission.targetAssets}${missionUnit})`,
@@ -489,7 +527,7 @@ export class LocalGameEngineService implements GameEngineApi {
   }
 
   completeQuestChainStep(state: GameSaveState, chainId: string): Promise<GameSaveState> {
-    const chain = QUEST_CHAINS.find((c) => c.id === chainId);
+    const chain = this.questChains.find((c) => c.id === chainId);
     if (!chain) return Promise.resolve(state);
 
     const idx = state.flags.oneTimeQuests.questChainProgress[chainId] ?? 0;
@@ -541,7 +579,7 @@ export class LocalGameEngineService implements GameEngineApi {
     }
     this.grantQuestReward(next, nextSq.reward);
 
-    const npc = NPCS[npcId];
+    const npc = this.npcs[npcId];
     const hearts = next.flags.npcFavor[npcId] ?? 0;
     const line = npc.dialogues[Math.min(npc.dialogues.length - 1, hearts)] ?? '';
     next.activeBroadcasts = this.buildBroadcasts(
@@ -583,13 +621,13 @@ export class LocalGameEngineService implements GameEngineApi {
       if (!state.tools.includes(reward.id)) {
         state.tools.push(reward.id);
         state.marketStock = state.marketStock.filter(
-          (m) => !(CARDS[m.cardId]?.type === 'tool' && state.tools.includes(m.cardId)),
+          (m) => !(this.cards[m.cardId]?.type === 'tool' && state.tools.includes(m.cardId)),
         );
       } else {
         addInventoryCards(state.inventory, GAME_CONSTANTS.GOLD_CARD_ID, 1, 5, () => this.uid());
       }
     } else if (reward.type === 'card' && reward.id) {
-      const def = CARDS[reward.id];
+      const def = this.cards[reward.id];
       addInventoryCards(state.inventory, reward.id, def?.tier ?? 0, reward.qty ?? 1, () => this.uid());
     } else if (reward.type === 'meta') {
       if (reward.id && !state.flags.oneTimeQuests.unlockedUpgrades.includes(reward.id)) {
@@ -824,7 +862,7 @@ export class LocalGameEngineService implements GameEngineApi {
       next.flags.world.foragedThisWeek = false;
       next.villageVisitors = this.rollVillageVisitors(2);
 
-      const wheatDef = CARDS['wheat'];
+      const wheatDef = this.cards['wheat'];
       for (let i = 0; i < 2; i++) {
         next.inventory.push({
           uid: this.uid(),
@@ -879,7 +917,7 @@ export class LocalGameEngineService implements GameEngineApi {
 
   getSeasonByWeek(week: number): SeasonId {
     const idx = Math.min(3, Math.max(0, Math.floor((week - 1) / GAME_CONSTANTS.WEEKS_PER_SEASON)));
-    return SEASONS[idx].id;
+    return this.seasons[idx].id;
   }
 
   getDebtTarget(state: GameSaveState): number {
@@ -896,7 +934,7 @@ export class LocalGameEngineService implements GameEngineApi {
    * - Processed Goods gain +1 from Artisan Seal and +1 from quest perk mint_processed_bonus
    */
   getSellValue(state: GameSaveState, cardId: string, quality: CardQuality = 'normal'): number {
-    const def = CARDS[cardId];
+    const def = this.cards[cardId];
     if (!def) return 0;
     if (def.id === GAME_CONSTANTS.GOLD_CARD_ID) return 1;
     if (def.tier === 0 || def.subtype === 'seed') return 0;
@@ -907,7 +945,7 @@ export class LocalGameEngineService implements GameEngineApi {
       if (state.flags.oneTimeQuests.unlockedUpgrades.includes('mint_processed_bonus')) val += 1;
     }
 
-    const mult = QUALITY_MULTIPLIERS[quality]?.mult ?? 1;
+    const mult = this.qualityMultipliers[quality]?.mult ?? 1;
     return Math.round(val * mult);
   }
 
@@ -919,7 +957,7 @@ export class LocalGameEngineService implements GameEngineApi {
    * - Quest perk tom_station_discount reduces Station Buy Value by 2 (min 2)
    */
   getBuyValue(state: GameSaveState, cardId: string): number {
-    const def = CARDS[cardId];
+    const def = this.cards[cardId];
     if (!def) return 0;
     if (def.id === GAME_CONSTANTS.GOLD_CARD_ID) return 1;
 
@@ -950,14 +988,14 @@ export class LocalGameEngineService implements GameEngineApi {
     let producingValue = 0;
 
     for (const plot of state.plots) {
-      stationsValue += CARDS[plot.stationId]?.assetValue ?? 0;
+      stationsValue += this.cards[plot.stationId]?.assetValue ?? 0;
       if (plot.job) {
         producingValue +=
           this.getSellValue(state, plot.job.outputId, plot.job.quality) * plot.job.qty;
       }
     }
 
-    const toolsValue = state.tools.reduce((sum, tid) => sum + (CARDS[tid]?.assetValue ?? 0), 0);
+    const toolsValue = state.tools.reduce((sum, tid) => sum + (this.cards[tid]?.assetValue ?? 0), 0);
 
     let goldValue = 0;
     let goodsValue = producingValue;
@@ -1044,7 +1082,7 @@ export class LocalGameEngineService implements GameEngineApi {
       tools: initialTools,
       marketStock: this.generateMarketStock('summer', [], initialTools),
       villageVisitors: this.rollVillageVisitors(1),
-      shortQuests: generateShortQuestsForSeason(0),
+      shortQuests: generateShortQuestsForSeason(0, this.shortQuestPool),
       seasonalMission: null,
       flags: {
         world: {
@@ -1133,7 +1171,7 @@ export class LocalGameEngineService implements GameEngineApi {
         const basePerPlot = season === 'winter' && !hasWinterGlass ? 22 : 34;
         cropPotential += basePerPlot + (hasSoilLore ? 8 : 0) + (hasQuickHoe ? 6 : 0);
       } else {
-        const reqTool = CARDS[plot.stationId]?.reqTool;
+        const reqTool = this.cards[plot.stationId]?.reqTool;
         if (!reqTool || state.tools.includes(reqTool)) {
           stationPotential += 18 + (hasProcessedBonus ? 4 : 0);
         }
@@ -1141,7 +1179,7 @@ export class LocalGameEngineService implements GameEngineApi {
     }
 
     const liquidBagValue = assets.goodsValue + assets.goldValue;
-    const seedCount = state.inventory.filter((c) => CARDS[c.cardId]?.subtype === 'seed').length;
+    const seedCount = state.inventory.filter((c) => this.cards[c.cardId]?.subtype === 'seed').length;
     const bagMomentum = Math.min(45, Math.round(liquidBagValue * 0.25 + seedCount * 2));
 
     const discount = state.flags.oneTimeQuests.unlockedUpgrades.includes('debt_discount_10')
@@ -1174,10 +1212,10 @@ export class LocalGameEngineService implements GameEngineApi {
   ): ActiveSeasonalMissionState {
     const completedIds = state.flags.oneTimeQuests.completedSeasonalMissionIds ?? [];
     const failedIds = state.flags.oneTimeQuests.failedSeasonalMissionIds ?? [];
-    const nextStory = SEASONAL_STORY_MISSIONS.find(
+    const nextStory = this.seasonalStoryMissions.find(
       (m) => !completedIds.includes(m.id) && !failedIds.includes(m.id),
     );
-    const def: SeasonalMissionDefinition = nextStory ?? REPEATABLE_SEASONAL_MISSIONS[season];
+    const def: SeasonalMissionDefinition = nextStory ?? this.repeatableSeasonalMissions[season];
 
     const assets = this.calculateAssetBreakdown(state);
     const targetAssets = this.calculateSeasonalMissionTarget(
@@ -1268,7 +1306,7 @@ export class LocalGameEngineService implements GameEngineApi {
       Math.max(0, Math.floor(((state.week || 1) - 1) / GAME_CONSTANTS.WEEKS_PER_SEASON)),
     );
     if (!state.shortQuests || Object.keys(state.shortQuests).length === 0) {
-      state.shortQuests = generateShortQuestsForSeason(seasonIdx);
+      state.shortQuests = generateShortQuestsForSeason(seasonIdx, this.shortQuestPool);
     }
     if (!state.flags.oneTimeQuests.completedSeasonalMissionIds) {
       state.flags.oneTimeQuests.completedSeasonalMissionIds = [];
@@ -1300,7 +1338,7 @@ export class LocalGameEngineService implements GameEngineApi {
     ownedTools: string[],
   ): MarketStockItem[] {
     const stock: MarketStockItem[] = [];
-    const seeds = [...SEASONAL_SEEDS_BY_SEASON[season]];
+    const seeds = [...this.seasonalSeedsBySeason[season]];
     if (unlockedUpgrades.includes('frostberry_stock') && !seeds.includes('frostberry_seed')) {
       seeds.push('frostberry_seed');
     }
@@ -1319,10 +1357,10 @@ export class LocalGameEngineService implements GameEngineApi {
   }
 
   private rollVillageVisitors(week: number): Array<Exclude<NpcId, 'grandpa' | 'somsri'>> {
-    if (FESTIVALS[week]) {
-      return [...ROAMING_NPC_IDS];
+    if (this.festivals[week]) {
+      return [...this.roamingNpcIds];
     }
-    const pool = [...ROAMING_NPC_IDS];
+    const pool = [...this.roamingNpcIds];
     // Deterministic-friendly rotation ensuring Kamphon visits at season starts & year end
     const count = (week % 3) + 1;
     const chosen = pool.slice(0, count);
@@ -1343,8 +1381,8 @@ export class LocalGameEngineService implements GameEngineApi {
     if (primary) {
       list.push(primary);
     } else {
-      const seasonDef = SEASONS.find((s) => s.id === state.season)!;
-      const grandpaQuotes = NPCS.grandpa.dialogues;
+      const seasonDef = this.seasons.find((s) => s.id === state.season)!;
+      const grandpaQuotes = this.npcs.grandpa.dialogues;
       list.push(
         this.createBroadcast(
           'grandpa',
@@ -1366,7 +1404,7 @@ export class LocalGameEngineService implements GameEngineApi {
     return {
       id: this.uid(),
       speakerId,
-      speakerName: NPCS[speakerId]?.name ?? speakerId,
+      speakerName: this.npcs[speakerId]?.name ?? speakerId,
       text,
       tone,
       createdAtWeek: week,
