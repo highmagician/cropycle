@@ -38,6 +38,7 @@ import {
   TradePayload,
 } from '../models/game-save.models';
 import { GameEngineApi } from './game-engine.api';
+import { addInventoryCards, removeInventoryCards } from './inventory.helpers';
 
 @Injectable()
 export class LocalGameEngineService implements GameEngineApi {
@@ -112,14 +113,7 @@ export class LocalGameEngineService implements GameEngineApi {
       return Promise.resolve(state);
     }
 
-    for (let i = 0; i < qty; i++) {
-      next.inventory.push({
-        uid: this.uid(),
-        cardId: outputId,
-        tier: outDef.tier,
-        quality,
-      });
-    }
+    addInventoryCards(next.inventory, outputId, outDef.tier, qty, () => this.uid(), quality);
 
     plot.job = null;
 
@@ -168,14 +162,7 @@ export class LocalGameEngineService implements GameEngineApi {
 
     // Consume required input cards from inventory
     for (const inp of recipe.inputs) {
-      let remainingToRemove = inp.qty;
-      next.inventory = next.inventory.filter((card) => {
-        if (remainingToRemove > 0 && card.cardId === inp.cardId) {
-          remainingToRemove--;
-          return false;
-        }
-        return true;
-      });
+      next.inventory = removeInventoryCards(next.inventory, inp.cardId, inp.qty);
     }
 
     plot.job = {
@@ -574,14 +561,7 @@ export class LocalGameEngineService implements GameEngineApi {
 
   private consumeReqs(state: GameSaveState, reqs: QuestRequirement[]): void {
     for (const req of reqs) {
-      let toRemove = req.qty;
-      state.inventory = state.inventory.filter((card) => {
-        if (toRemove > 0 && card.cardId === req.cardId) {
-          toRemove--;
-          return false;
-        }
-        return true;
-      });
+      state.inventory = removeInventoryCards(state.inventory, req.cardId, req.qty);
     }
   }
 
@@ -606,26 +586,11 @@ export class LocalGameEngineService implements GameEngineApi {
           (m) => !(CARDS[m.cardId]?.type === 'tool' && state.tools.includes(m.cardId)),
         );
       } else {
-        for (let i = 0; i < 5; i++) {
-          state.inventory.push({
-            uid: this.uid(),
-            cardId: GAME_CONSTANTS.GOLD_CARD_ID,
-            tier: 1,
-            quality: 'normal',
-          });
-        }
+        addInventoryCards(state.inventory, GAME_CONSTANTS.GOLD_CARD_ID, 1, 5, () => this.uid());
       }
     } else if (reward.type === 'card' && reward.id) {
       const def = CARDS[reward.id];
-      const qty = reward.qty ?? 1;
-      for (let i = 0; i < qty; i++) {
-        state.inventory.push({
-          uid: this.uid(),
-          cardId: reward.id,
-          tier: def?.tier ?? 0,
-          quality: 'normal',
-        });
-      }
+      addInventoryCards(state.inventory, reward.id, def?.tier ?? 0, reward.qty ?? 1, () => this.uid());
     } else if (reward.type === 'meta') {
       if (reward.id && !state.flags.oneTimeQuests.unlockedUpgrades.includes(reward.id)) {
         state.flags.oneTimeQuests.unlockedUpgrades.push(reward.id);

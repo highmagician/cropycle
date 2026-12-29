@@ -3,7 +3,6 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { GAME_ASSETS } from '../../../../core/constants/game-assets.constants';
 import {
   ActiveSeasonalMissionState,
-  AssetBreakdown,
   FestivalDefinition,
   SceneId,
   SeasonDefinition,
@@ -23,20 +22,12 @@ export class HudOverlayComponent {
   readonly year = input.required<number>();
   readonly week = input.required<number>();
   readonly season = input.required<SeasonDefinition>();
-  readonly weeksUntilNextSeason = input.required<number>();
-  readonly weeksUntilYearEnd = input.required<number>();
-  readonly goldCount = input.required<number>();
-  readonly bagCount = input.required<number>();
-  readonly assets = input.required<AssetBreakdown>();
-  readonly debtTarget = input.required<number>();
   readonly missionCurrentValue = input.required<number>();
-  readonly missionUnit = input<string>('G');
   readonly seasonalMission = input<ActiveSeasonalMissionState | null>(null);
   readonly activeFestival = input<FestivalDefinition | null>(null);
   readonly activeScene = input.required<SceneId>();
 
   readonly settingsClick = output<void>();
-  readonly journalClick = output<void>();
   readonly missionClick = output<void>();
   readonly sceneToggle = output<SceneId>();
 
@@ -57,12 +48,6 @@ export class HudOverlayComponent {
   readonly isMissionReady = computed(() => {
     const m = this.seasonalMission();
     return Boolean(m && m.status === 'active' && this.missionCurrentValue() >= m.targetAssets);
-  });
-
-  readonly countdownText = computed(() => {
-    const fest = this.activeFestival();
-    if (fest) return `🎉 ${fest.name}!`;
-    return `เปลี่ยนฤดู: อีก ${this.weeksUntilNextSeason()}w`;
   });
 
   onToggleScene(): void {
