@@ -53,3 +53,10 @@
   min-width: 0;
   min-height: 0;
 }
+
+/* Shared parchment sheet surface for drawers and standalone modals */
+.drawer-sheet {
+  background: linear-gradient(180deg, #fdf7ea 0%, #efe2c4 100%);
+  border: 2.5px solid #9d6c40;
+  box-shadow: 0 14px 36px rgba(18, 9, 2, 0.65);
+}
