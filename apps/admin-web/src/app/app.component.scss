@@ -3,7 +3,7 @@ header { display:flex; gap:16px; align-items:center; padding:10px 20px; backgrou
 h1 { font-size:18px; margin:0; }
 h2 { font-size:16px; margin:24px 0 8px; }
 h4 { margin:0 0 4px; font-size:12px; color:var(--muted); }
-nav { display:flex; gap:6px; }
+nav { display:flex; gap:6px; flex-wrap:wrap; }
 nav button.active { background:var(--accent); color:#fff; border-color:var(--accent); }
 .spacer { flex:1; }
 .ro { background:#eee; border-radius:99px; padding:2px 10px; font-size:12px; color:var(--muted); }
