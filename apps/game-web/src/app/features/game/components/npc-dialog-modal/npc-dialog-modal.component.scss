@@ -116,19 +116,21 @@
   color: #fff6e5;
 }
 
-/* Mobile Landscape & Large Desktop: 2-column layout (Left: Full-height Banner + NPC + Speech, Right: Choices/Items) */
+/* Mobile Landscape & Large Desktop: 2-column layout (Left: Choices/Items, Right: Full-height Banner + NPC + Speech) */
+/* Cap card height to 46vw / 460px while speaker is 48% of min(96vw, 960px) so banner height never exceeds its width (<= 1:1) */
 @media (orientation: landscape) and (min-width: 560px), (min-width: 1024px) {
   .npc-dialog-card {
     width: 100%;
     height: 100%;
     max-width: min(96vw, 960px);
-    max-height: min(90dvh, 640px);
-    flex-direction: row;
+    max-height: min(90dvh, 46vw, 460px);
+    flex-direction: row-reverse;
     align-items: stretch;
   }
 
   .npc-dialog-speaker {
-    width: 44%;
+    flex: 0 0 48%;
+    width: 48%;
     min-height: 0;
   }
 
@@ -156,11 +158,11 @@
   }
 
   .npc-dialog-panel {
-    flex: 1 1 56%;
+    flex: 1 1 52%;
     min-width: 0;
     min-height: 0;
     border-top: none;
-    border-left: 2.5px solid #a97648;
+    border-right: 2.5px solid #a97648;
   }
 }
 
@@ -170,11 +172,12 @@
     width: 100%;
     height: 100%;
     max-width: 96vw;
-    max-height: 94dvh;
+    max-height: min(94dvh, 46vw);
   }
 
   .npc-dialog-speaker {
-    width: 44%;
+    flex: 0 0 48%;
+    width: 48%;
   }
 
   .npc-dialog-banner-stage {
