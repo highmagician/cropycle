@@ -1,5 +1,5 @@
-<section class="font-ui px-3 sm:px-4 pt-2 pb-4">
-  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-x-3 gap-y-4 items-start">
+<section class="font-ui px-3 sm:px-6 pt-2 pb-6 max-w-[1180px] mx-auto">
+  <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-x-3 sm:gap-x-5 gap-y-4 sm:gap-y-6 items-start">
     @for (plot of plots(); track plot.id) {
       @let unlocked = hasRequiredTool(plot.stationId);
       @let digging = isDigging(plot);
@@ -15,7 +15,7 @@
         (click)="onCardClick(plot)"
       >
         <!-- Station / Plot PNG Sprite + Crop / Timer Overlay -->
-        <div class="ground-station-art relative w-full flex items-end justify-center h-[120px]">
+        <div class="ground-station-art relative w-full flex items-end justify-center h-[120px] sm:h-[128px]">
           <img
             [src]="getStationSpriteUrl(plot.stationId)"
             [alt]="getStationName(plot.stationId)"
@@ -64,7 +64,7 @@
           @if (digging) {
             <span class="timer-pill absolute top-1.5 left-1.5 px-2 py-0.5 rounded-full text-[11px] font-extrabold pointer-events-none inline-flex items-center gap-1">
               <app-game-icon icon="hoe" [size]="14" />
-              <span>{{ plot.diggingWeeks }}w · 1 MD</span>
+              <span>{{ plot.diggingWeeks }}w</span>
             </span>
           } @else if (plot.job) {
             @let job = plot.job;
@@ -102,28 +102,25 @@
                 [class.production-fade-in]="animatingStart"
               >
                 <app-game-icon icon="hourglass" [size]="13" />
-                <span>{{ job.remainingWeeks }}w · 1 MD</span>
+                <span>{{ job.remainingWeeks }}w</span>
               </span>
             }
           } @else if (!unlocked) {
             <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
               <span class="lock-pill px-2.5 py-1 rounded-full text-[11px] font-bold inline-flex items-center gap-1">
                 <app-game-icon [icon]="getRequiredToolId(plot.stationId)" [size]="15" />
-                <span>ต้องมี {{ getRequiredToolName(plot.stationId) }}</span>
+                <span>{{ getRequiredToolName(plot.stationId) }}</span>
               </span>
             </div>
           }
         </div>
 
-        <!-- Wooden Plaque Label (Noto Sans Thai) -->
+        <!-- Compact Wooden Signpost Plaque (clean & minimal) -->
         @if (digging) {
           <div class="ground-plaque text-center">
             <div class="text-xs font-extrabold leading-tight truncate inline-flex items-center gap-1">
               <app-game-icon icon="hoe" [size]="13" />
-              <span>กำลังขุดแปลง</span>
-            </div>
-            <div class="text-[11px] font-semibold text-amber-800 leading-tight truncate">
-              พร้อมปลูกในอีก {{ plot.diggingWeeks }}w · แตะยกเลิกได้
+              <span>กำลังขุด · {{ plot.diggingWeeks }}w</span>
             </div>
           </div>
         } @else if (plot.job) {
@@ -146,11 +143,11 @@
           } @else {
             <div class="ground-plaque text-center">
               <div class="text-xs font-extrabold leading-tight truncate">
-                {{ plot.kind === 'crop' ? getOutputName(job.outputId) + ' · ' + job.remainingWeeks + 'w' : getStationName(plot.stationId) }}
+                {{ plot.kind === 'crop' ? getOutputName(job.outputId) : getStationName(plot.stationId) }}
               </div>
               @if (plot.kind !== 'crop') {
-                <div class="text-[11px] font-semibold text-ink-muted leading-tight truncate">
-                  {{ getJobOutputsLabel(job) }} · {{ job.remainingWeeks }}w
+                <div class="text-[10px] font-semibold text-ink-muted leading-tight truncate">
+                  {{ getJobOutputsLabel(job) }}
                 </div>
               }
             </div>
@@ -160,14 +157,12 @@
             <div class="text-xs font-extrabold leading-tight truncate">
               {{ getStationName(plot.stationId) }}
             </div>
-            <div class="text-[11px] font-semibold text-ink-muted leading-tight truncate inline-flex items-center justify-center gap-1">
-              @if (!unlocked) {
-                <app-game-icon [icon]="getRequiredToolId(plot.stationId)" [size]="13" />
+            @if (!unlocked) {
+              <div class="text-[10px] font-semibold text-ink-muted leading-tight truncate inline-flex items-center justify-center gap-1">
+                <app-game-icon [icon]="getRequiredToolId(plot.stationId)" [size]="12" />
                 <span>{{ getRequiredToolName(plot.stationId) }}</span>
-              } @else {
-                <span>{{ plot.kind === 'crop' ? 'แตะเพื่อลงเมล็ด (1 MD)' : 'แตะเพื่อแปรรูป (1 MD)' }}</span>
-              }
-            </div>
+              </div>
+            }
           </div>
         }
       </div>

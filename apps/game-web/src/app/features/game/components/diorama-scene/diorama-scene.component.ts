@@ -72,6 +72,7 @@ export class DioramaSceneComponent {
 
   private walkTimer: ReturnType<typeof setTimeout> | null = null;
   private depthRafId: number | null = null;
+  private resizeObserver: ResizeObserver | null = null;
   private cachedFigurines: DepthEntry[] = [];
   private figurinesDirty = true;
   private lastDepthSortAt = 0;
@@ -86,11 +87,22 @@ export class DioramaSceneComponent {
   private suppressNextClick = false;
   private suppressClickTimer: ReturnType<typeof setTimeout> | null = null;
 
-  /** Unified walkable ground ratio across BOTH Farm and Village scenes (bottom ~38% of stage) */
-  private readonly WALKABLE_GROUND_TOP_RATIO = 0.62;
-
   constructor() {
     this.startDepthSortLoop();
+
+    // Observe stage viewport size for resize-safe avatar bounds clamping
+    effect(() => {
+      const stageEl = this.stageRef()?.nativeElement;
+      if (!stageEl) return;
+
+      this.resizeObserver?.disconnect();
+      if (typeof ResizeObserver !== 'undefined') {
+        this.resizeObserver = new ResizeObserver(() => {
+          this.ngZone.run(() => this.clampAvatarWithinStage());
+        });
+        this.resizeObserver.observe(stageEl);
+      }
+    });
 
     // Mark figurine cache dirty whenever scene or visitors change
     effect(() => {
@@ -105,13 +117,16 @@ export class DioramaSceneComponent {
       this.cancelActiveWalk();
       requestAnimationFrame(() => this.resetPlayerToDefaultGround());
     });
+
+    this.destroyRef.onDestroy(() => {
+      this.resizeObserver?.disconnect();
+      this.resizeObserver = null;
+    });
   }
 
   /**
    * Bird's-eye view depth sorting: avatars further down the stage (larger foot Y)
    * are closer to the camera and always render in front of avatars higher up.
-   * Optimized to avoid layout thrashing (batched DOM reads before writes),
-   * cache figurine references, throttle when idle, and pause when tab is hidden.
    */
   private startDepthSortLoop(): void {
     this.ngZone.runOutsideAngular(() => {
@@ -139,7 +154,6 @@ export class DioramaSceneComponent {
             }
 
             if (this.cachedFigurines.length > 0) {
-              // Phase 1: Batch all layout reads to avoid forced synchronous reflow per item
               const stageTop = stage.getBoundingClientRect().top;
               const nextZList = new Array<string>(this.cachedFigurines.length);
               for (let i = 0; i < this.cachedFigurines.length; i++) {
@@ -148,7 +162,6 @@ export class DioramaSceneComponent {
                 nextZList[i] = String(Math.max(20, 100 + Math.round(footY)));
               }
 
-              // Phase 2: Batch all style writes
               for (let i = 0; i < this.cachedFigurines.length; i++) {
                 const fig = this.cachedFigurines[i].fig;
                 const nextZ = nextZList[i];
@@ -246,7 +259,7 @@ export class DioramaSceneComponent {
     this.swipePointerId = null;
   }
 
-  /** Tap anywhere on the diorama stage to walk the player avatar within the unified ground area */
+  /** Tap anywhere on the stage to walk the player avatar within the walkable yard/plaza */
   onStageClick(event: MouseEvent): void {
     if (this.suppressNextClick) {
       this.suppressNextClick = false;
@@ -254,7 +267,7 @@ export class DioramaSceneComponent {
     }
 
     const target = event.target as HTMLElement | null;
-    if (target?.closest('[data-npc-figurine]')) {
+    if (target?.closest('[data-npc-figurine]') || target?.closest('[data-village-landmark]')) {
       return;
     }
 
@@ -267,7 +280,7 @@ export class DioramaSceneComponent {
     const avW = avRect.width || 44;
     const avH = avRect.height || 66;
 
-    // Aim avatar feet at the tapped point
+    // Aim avatar feet at the tapped point (scroll-safe because both use viewport rects)
     const rawLeft = event.clientX - stageRect.left - avW / 2;
     const rawTop = event.clientY - stageRect.top - avH + 10;
 
@@ -295,7 +308,7 @@ export class DioramaSceneComponent {
   }
 
   /**
-   * Public method callable from GameShellComponent (e.g. when selecting an NPC from the menu cards).
+   * Public method callable from GameShellComponent.
    * Walks the player avatar to the NPC's figurine in the scene, then invokes onArrive.
    */
   walkToNpc(npcId: NpcId, onArrive: () => void): void {
@@ -313,10 +326,9 @@ export class DioramaSceneComponent {
     const tgtLeft = tgtRect.left - stageRect.left;
     const tgtTop = tgtRect.top - stageRect.top;
 
-    // For Auntie Somsri at the left stall, stand slightly in front & to the right of her stall
     const preferLeft =
       npcId === 'somsri' || tgtLeft < stageRect.width * 0.28 ? tgtLeft + 44 : tgtLeft - 42;
-    const preferTop = npcId === 'somsri' ? tgtTop + 26 : tgtTop + 4;
+    const preferTop = npcId === 'somsri' ? tgtTop + 20 : tgtTop + 4;
 
     this.walkPlayerTo(preferLeft, preferTop, {
       badge: '💬',
@@ -326,19 +338,37 @@ export class DioramaSceneComponent {
   }
 
   // =========================================================================
-  // Unified Walkable Bounds & Smooth Walking Engine
+  // Walkable Bounds & Smooth Walking Engine
   // =========================================================================
 
   private getUnifiedGroundBounds(stage: HTMLElement, avW: number, avH: number) {
     const stageRect = stage.getBoundingClientRect();
-    const minLeft = 8;
-    const maxLeft = Math.max(minLeft, stageRect.width - avW - 8);
-    const maxTop = Math.max(4, stageRect.height - avH - 4);
-    // Identical walkable ground horizon across BOTH Farm and Village scenes
-    const groundTopY = stageRect.height * this.WALKABLE_GROUND_TOP_RATIO;
+    const minLeft = 12;
+    const maxLeft = Math.max(minLeft, stageRect.width - avW - 12);
+    // Leave clearance above the floating bottom dock in full-bleed village mode
+    const bottomInset = this.scene() === 'village' ? 76 : 10;
+    const maxTop = Math.max(4, stageRect.height - avH - bottomInset);
+    const groundTopRatio = this.scene() === 'farm' ? 0.58 : 0.56;
+    const groundTopY = stageRect.height * groundTopRatio;
     const rawMinTop = groundTopY - avH + 14;
     const minTop = Math.max(4, Math.min(maxTop, rawMinTop));
     return { stageRect, minLeft, maxLeft, minTop, maxTop };
+  }
+
+  private clampAvatarWithinStage(): void {
+    const stage = this.stageRef()?.nativeElement;
+    const avatar = this.playerRef()?.nativeElement;
+    if (!stage || !avatar || !avatar.style.top || avatar.style.top === 'auto') {
+      return;
+    }
+    const avRect = avatar.getBoundingClientRect();
+    const bounds = this.getUnifiedGroundBounds(stage, avRect.width || 44, avRect.height || 66);
+    const curLeft = parseFloat(avatar.style.left);
+    const curTop = parseFloat(avatar.style.top);
+    if (Number.isFinite(curLeft) && Number.isFinite(curTop)) {
+      avatar.style.left = `${Math.max(bounds.minLeft, Math.min(bounds.maxLeft, curLeft))}px`;
+      avatar.style.top = `${Math.max(bounds.minTop, Math.min(bounds.maxTop, curTop))}px`;
+    }
   }
 
   private resetPlayerToDefaultGround(): void {
@@ -347,8 +377,13 @@ export class DioramaSceneComponent {
     avatar.style.transition = 'none';
     avatar.style.top = '';
     avatar.style.right = '';
-    avatar.style.left = this.scene() === 'farm' ? '70%' : '44%';
-    avatar.style.bottom = '4%';
+    if (this.scene() === 'farm') {
+      avatar.style.left = '54%';
+      avatar.style.bottom = '14%';
+    } else {
+      avatar.style.left = '48%';
+      avatar.style.bottom = '16%';
+    }
   }
 
   private walkPlayerTo(
@@ -375,7 +410,6 @@ export class DioramaSceneComponent {
     const avH = avRect.height || 66;
     const bounds = this.getUnifiedGroundBounds(stage, avW, avH);
 
-    // Freeze avatar at its exact current visual coordinates (works smoothly even mid-walk)
     const curLeft = avRect.left - bounds.stageRect.left;
     const curTop = avRect.top - bounds.stageRect.top;
     avatar.style.transition = 'none';
@@ -390,7 +424,7 @@ export class DioramaSceneComponent {
 
     const dist = Math.hypot(destLeft - curLeft, destTop - curTop);
     const durationMs =
-      dist < 16 ? 200 : Math.round(Math.max(420, Math.min(1300, (dist / 115) * 1000)));
+      dist < 16 ? 200 : Math.round(Math.max(380, Math.min(1150, (dist / 130) * 1000)));
 
     if (opts.showRipple) {
       this.spawnRipple(destLeft + avW / 2, destTop + avH - 8);
