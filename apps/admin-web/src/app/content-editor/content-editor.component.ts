@@ -4,7 +4,7 @@ import {
   getItemSprite,
   resolveGameIconSrc,
 } from '../../../../game-web/src/app/core/constants/game-assets.constants';
-import type { GameContentBundle } from '../../../../game-web/src/app/core/content/game-content.api';
+import type { GameContentBundle } from '../../../../game-web/src/app/core/content/game-content.types';
 import {
   getRecipeOutputs,
   getRecipeReqAttributes,

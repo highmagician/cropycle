@@ -6,7 +6,7 @@ import { FIREBASE_CONFIG } from '../../../../game-web/src/app/core/constants/fir
 import type {
   GameContentBundle,
   GameContentEnv,
-} from '../../../../game-web/src/app/core/content/game-content.api';
+} from '../../../../game-web/src/app/core/content/game-content.types';
 import {
   buildCompactFirestoreSaveDoc,
   hydrateGameSave,

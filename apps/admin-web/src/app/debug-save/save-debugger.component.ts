@@ -2,7 +2,7 @@ import { Component, OnInit, computed, inject, input, signal } from '@angular/cor
 import { FormsModule } from '@angular/forms';
 import { resolveGameIconSrc } from '../../../../game-web/src/app/core/constants/game-assets.constants';
 import { GAME_CONSTANTS } from '../../../../game-web/src/app/core/constants/game-data.constants';
-import type { GameContentBundle } from '../../../../game-web/src/app/core/content/game-content.api';
+import type { GameContentBundle } from '../../../../game-web/src/app/core/content/game-content.types';
 import {
   compactGameSave,
   hydrateGameSave,

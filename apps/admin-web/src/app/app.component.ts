@@ -5,7 +5,7 @@ import {
   GameContentBundle,
   GameContentEnv,
   resolveGameContentEnv,
-} from '../../../game-web/src/app/core/content/game-content.api';
+} from '../../../game-web/src/app/core/content/game-content.types';
 
 import { AdminUsersComponent } from './admin-users/admin-users.component';
 import {
