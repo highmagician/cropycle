@@ -31,36 +31,38 @@
       <!-- =================================================================== -->
       @if (store.activeScene() === 'farm') {
         <!-- Farm Scene: Single continuous seamless land, infinite vertical scroll -->
-        <div
-          class="farm-world-scroll"
-          [style.backgroundImage]="'url(' + farmGroundTileUrl() + ')'"
-        >
-          <!-- Top Hero: Centered Cottage + Wide Valley Horizon + Avatar Yard (scrolls out naturally) -->
-          <div class="farm-hero-stage relative w-full">
-            <app-diorama-scene
-              scene="farm"
-              [season]="store.seasonId()"
-              [visitors]="store.villageVisitors()"
-              [activeFestival]="store.activeFestival()"
-              (npcSelect)="onNpcSelect($event)"
-              (shopSelect)="onOpenDrawer('market')"
-              (sceneSwipe)="onSwitchScene($event)"
-            />
-          </div>
+        <div class="farm-world-scroll">
+          <div
+            class="farm-world-canvas"
+            [style.backgroundImage]="'url(' + farmGroundTileUrl() + ')'"
+          >
+            <!-- Top Hero: Centered Cottage + Wide Valley Horizon + Avatar Yard (scrolls out naturally) -->
+            <div class="farm-hero-stage relative w-full">
+              <app-diorama-scene
+                scene="farm"
+                [season]="store.seasonId()"
+                [visitors]="store.villageVisitors()"
+                [activeFestival]="store.activeFestival()"
+                (npcSelect)="onNpcSelect($event)"
+                (shopSelect)="onOpenDrawer('market')"
+                (sceneSwipe)="onSwitchScene($event)"
+              />
+            </div>
 
-          <!-- Seamless Continuation: Crop Plots & Crafting Stations on Tiled Ground -->
-          <main class="farm-plots-area relative z-20">
-            <app-farming-grid
-              [plots]="store.plots()"
-              [ownedTools]="store.ownedTools()"
-              [canDigPlot]="store.canDigPlot()"
-              [remainingManDays]="store.remainingManDays()"
-              (plotSelect)="onPlotSelect($event)"
-              (harvestClick)="onHarvest($event)"
-              (digPlotClick)="onDigFarmPlot()"
-              (cancelPlotClick)="onRequestCancelPlot($event)"
-            />
-          </main>
+            <!-- Seamless Continuation: Crop Plots & Crafting Stations on Tiled Ground -->
+            <main class="farm-plots-area relative z-20">
+              <app-farming-grid
+                [plots]="store.plots()"
+                [ownedTools]="store.ownedTools()"
+                [canDigPlot]="store.canDigPlot()"
+                [remainingManDays]="store.remainingManDays()"
+                (plotSelect)="onPlotSelect($event)"
+                (harvestClick)="onHarvest($event)"
+                (digPlotClick)="onDigFarmPlot()"
+                (cancelPlotClick)="onRequestCancelPlot($event)"
+              />
+            </main>
+          </div>
         </div>
       } @else {
         <!-- Village Scene: Full-viewport wide crafted village square, zero scroll, popup-first -->
