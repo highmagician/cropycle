@@ -1,11 +1,25 @@
-.diorama-viewport {
-  border-bottom: 2.5px solid #9d6c40;
-  background: linear-gradient(180deg, #87c4e8 0%, #c8e3c0 55%, #a67c4e 100%);
+.world-stage-viewport {
+  background: transparent;
+}
+
+.world-stage-viewport--village {
+  background: #3d2817;
 }
 
 .scene-layer {
-  background-position: center 56%;
+  background-position: center 48%;
   transition: background-image 0.35s ease;
+}
+
+/* Feather bottom 16% of farm horizon artwork so it melts seamlessly into the tiled farm ground below */
+.scene-layer--farm {
+  background-position: center 42%;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 80%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 80%, transparent 100%);
+}
+
+.scene-layer--village {
+  background-position: center 52%;
 }
 
 .mini-stage {
@@ -14,42 +28,19 @@
   touch-action: pan-y;
 }
 
-/* Subtle Miniature Tilt-Shift Edge Blur & Seasonal Atmospheric Tint */
-.tilt-shift-vignette {
-  &::before,
-  &::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
-    pointer-events: none;
-  }
-
-  &::before {
-    top: 0;
-    height: 18%;
-    backdrop-filter: blur(1.2px);
-    mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.85), transparent);
-  }
-
-  &::after {
-    bottom: 0;
-    height: 16%;
-    backdrop-filter: blur(1.4px);
-    mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.8), transparent);
-  }
-
+/* Gentle seasonal color atmosphere without any artificial tilt-shift blur */
+.season-atmosphere {
   &.tint-spring {
-    background: linear-gradient(180deg, rgba(255, 228, 236, 0.1) 0%, transparent 45%, rgba(45, 26, 12, 0.2) 100%);
+    background: linear-gradient(180deg, rgba(255, 232, 240, 0.08) 0%, transparent 38%);
   }
   &.tint-summer {
-    background: linear-gradient(180deg, rgba(255, 210, 110, 0.14) 0%, transparent 45%, rgba(55, 30, 10, 0.24) 100%);
+    background: linear-gradient(180deg, rgba(255, 224, 130, 0.08) 0%, transparent 38%);
   }
   &.tint-autumn {
-    background: linear-gradient(180deg, rgba(220, 120, 50, 0.18) 0%, transparent 45%, rgba(55, 24, 10, 0.28) 100%);
+    background: linear-gradient(180deg, rgba(230, 132, 56, 0.1) 0%, transparent 38%);
   }
   &.tint-winter {
-    background: linear-gradient(180deg, rgba(165, 215, 255, 0.22) 0%, rgba(180, 220, 255, 0.08) 45%, rgba(20, 35, 55, 0.28) 100%);
+    background: linear-gradient(180deg, rgba(175, 218, 255, 0.14) 0%, transparent 40%);
   }
 }
 
@@ -79,13 +70,13 @@
   flex-direction: column;
   align-items: center;
   transition: transform 0.15s ease;
-  filter: drop-shadow(0 5px 5px rgba(28, 14, 4, 0.55));
+  filter: drop-shadow(0 5px 5px rgba(28, 14, 4, 0.52));
 }
 
 .mini-chibi {
-  height: 62px;
+  height: 60px;
   width: auto;
-  max-width: 56px;
+  max-width: 54px;
   object-fit: contain;
   display: block;
   pointer-events: none;
@@ -97,7 +88,7 @@
   height: 8px;
   margin-top: -5px;
   border-radius: 9999px;
-  background: radial-gradient(ellipse at center, rgba(25, 12, 3, 0.58) 0%, rgba(25, 12, 3, 0) 74%);
+  background: radial-gradient(ellipse at center, rgba(25, 12, 3, 0.56) 0%, rgba(25, 12, 3, 0) 74%);
 }
 
 .mini-label {
@@ -110,14 +101,14 @@
   font-size: 11px;
   font-weight: 800;
   white-space: nowrap;
-  box-shadow: 0 2px 5px rgba(20, 10, 3, 0.4);
+  box-shadow: 0 2px 5px rgba(20, 10, 3, 0.38);
 }
 
 .player-avatar {
   pointer-events: none;
 
   .mini-chibi {
-    filter: drop-shadow(0 0 6px rgba(245, 201, 105, 0.75)) drop-shadow(0 4px 4px rgba(28, 14, 4, 0.45));
+    filter: drop-shadow(0 0 6px rgba(245, 201, 105, 0.72)) drop-shadow(0 4px 4px rgba(28, 14, 4, 0.45));
   }
 
   .player-label {
@@ -142,29 +133,31 @@
   50% { transform: rotate(6deg); }
 }
 
+/* Farm Grandpa stroll stays centered around the cottage yard */
 @keyframes strollGrandpa {
-  0% { left: 14%; bottom: 6%; }
-  35% { left: 46%; bottom: 16%; }
-  70% { left: 62%; bottom: 8%; }
-  100% { left: 14%; bottom: 6%; }
+  0% { left: 36%; bottom: 16%; }
+  35% { left: 48%; bottom: 24%; }
+  70% { left: 58%; bottom: 15%; }
+  100% { left: 36%; bottom: 16%; }
 }
 
+/* Village plaza stroll paths stay within the central cobblestone square above bottom dock */
 @keyframes strollPath0 {
-  0% { left: 10%; bottom: 8%; }
-  50% { left: 42%; bottom: 18%; }
-  100% { left: 10%; bottom: 8%; }
+  0% { left: 34%; bottom: 18%; }
+  50% { left: 52%; bottom: 26%; }
+  100% { left: 34%; bottom: 18%; }
 }
 
 @keyframes strollPath1 {
-  0% { left: 66%; bottom: 10%; }
-  50% { left: 26%; bottom: 12%; }
-  100% { left: 66%; bottom: 10%; }
+  0% { left: 62%; bottom: 22%; }
+  50% { left: 42%; bottom: 20%; }
+  100% { left: 62%; bottom: 22%; }
 }
 
 @keyframes strollPath2 {
-  0% { left: 26%; bottom: 20%; }
-  50% { left: 56%; bottom: 18%; }
-  100% { left: 26%; bottom: 20%; }
+  0% { left: 54%; bottom: 28%; }
+  50% { left: 72%; bottom: 24%; }
+  100% { left: 54%; bottom: 28%; }
 }
 
 @keyframes walkRipple {
@@ -201,4 +194,11 @@
   transform-origin: top center;
   animation: lanternSway 3.2s ease-in-out infinite;
   filter: drop-shadow(0 0 8px rgba(255, 210, 95, 0.85));
+}
+
+@media (max-width: 639px) {
+  .mini-chibi {
+    height: 52px;
+    max-width: 48px;
+  }
 }

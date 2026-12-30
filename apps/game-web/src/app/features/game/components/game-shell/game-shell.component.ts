@@ -14,6 +14,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import {
   GAME_ASSETS,
   getDialogSceneBackground,
+  getFarmGroundTile,
   getNpcBustSprite,
   getNpcDefaultDialogScene,
 } from '../../../../core/constants/game-assets.constants';
@@ -136,6 +137,7 @@ export class GameShellComponent implements OnInit {
     return this.store.content.recipes();
   }
   readonly villagerIds: Array<Exclude<NpcId, 'grandpa'>> = ['somsri', 'tom', 'mint', 'kamphon'];
+  readonly farmGroundTileUrl = computed(() => getFarmGroundTile(this.store.seasonId()));
 
   readonly activeDrawer = signal<ActiveDrawer>('none');
   readonly selectedPlot = signal<PlotSlot | null>(null);
@@ -978,6 +980,9 @@ export class GameShellComponent implements OnInit {
 
   onSwitchScene(scene: SceneId): void {
     this.closeDrawer();
+    this.closeItemInfo();
+    this.closeMissionInfo();
+    this.closeCancelPlotModal();
     if (scene === 'village' && !this.hasVillageHistoryEntry) {
       // Push /play/village on top of /play/farm inside this real user gesture so
       // Chrome/Android Back naturally steps back from village -> farm.

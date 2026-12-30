@@ -1,84 +1,56 @@
-<div class="shell-viewport w-full min-h-[100dvh] flex items-center justify-center">
+<div class="shell-viewport w-full min-h-[100dvh]">
   <div
-    class="game-shell diorama-stage w-full flex flex-col relative overflow-hidden shadow-2xl"
+    class="game-shell w-full relative overflow-hidden"
     [class.diorama-playing]="store.phase() === 'playing'"
     [ngClass]="[store.season().themeClass, 'scene-' + store.activeScene()]"
   >
     @if (store.state(); as state) {
       <!-- =================================================================== -->
-      <!-- PHASE: PLAYING (Portrait Stack -> Landscape 44/56 -> Desktop 5/7)   -->
+      <!-- OVERLAY TOP HUD (Thin floating bar, never obscures the horizon)     -->
       <!-- =================================================================== -->
-        <!-- LEFT / TOP PANE: Diorama Showcase + Overlaid HUD -->
-        <div class="diorama-showcase relative flex flex-col justify-between shrink-0">
-          <!-- HUD Overlay (pinned top on portrait, embedded top of showcase on landscape/desktop) -->
-          <div class="hud-slot relative z-30">
-            <app-hud-overlay
-              [year]="store.year()"
-              [week]="store.week()"
-              [season]="store.season()"
-              [missionCurrentValue]="store.seasonalMissionCurrentValue()"
-              [seasonalMission]="store.seasonalMission()"
-              [activeFestival]="store.activeFestival()"
-              [activeScene]="store.activeScene()"
-              [usedManDays]="store.usedManDays()"
-              [maxManDays]="store.maxManDays"
-              (settingsClick)="onOpenDrawer('settings')"
-              (missionClick)="openMissionInfo()"
-              (sceneToggle)="onSwitchScene($event)"
-            />
-          </div>
+      <div class="hud-layer">
+        <app-hud-overlay
+          [year]="store.year()"
+          [week]="store.week()"
+          [season]="store.season()"
+          [goldCount]="store.goldCount()"
+          [missionCurrentValue]="store.seasonalMissionCurrentValue()"
+          [seasonalMission]="store.seasonalMission()"
+          [activeFestival]="store.activeFestival()"
+          [activeScene]="store.activeScene()"
+          [usedManDays]="store.usedManDays()"
+          [maxManDays]="store.maxManDays"
+          (settingsClick)="onOpenDrawer('settings')"
+          (missionClick)="openMissionInfo()"
+          (sceneToggle)="onSwitchScene($event)"
+        />
+      </div>
 
-          <!-- Diorama Layered Background & Animated Chibi Stage -->
-          <div class="diorama-stage-fill absolute inset-0 z-10">
-            <app-diorama-scene
-              [scene]="store.activeScene()"
-              [season]="store.seasonId()"
-              [visitors]="store.villageVisitors()"
-              [activeFestival]="store.activeFestival()"
-              (npcSelect)="onNpcSelect($event)"
-              (shopSelect)="onOpenDrawer('market')"
-              (sceneSwipe)="onSwitchScene($event)"
-            />
-          </div>
-        </div>
-
-        <!-- RIGHT / BOTTOM PANE: Wooden Workbench + Scene Tabs + Bottom Dock -->
-        <div class="wood-workbench workbench-surface flex-1 flex flex-col justify-between min-w-0 min-h-0 relative z-20">
-          <!-- Landscape & Desktop 2-Scene Switcher Tabs -->
-          <div class="workbench-tabs hidden lg:flex px-4 pt-3 pb-1 items-center justify-between gap-2 shrink-0 font-ui">
-            <div class="flex items-center gap-2">
-              <button
-                type="button"
-                data-tab="farm"
-                class="px-3.5 py-1 rounded-full text-xs font-bold transition cursor-pointer inline-flex items-center gap-1.5"
-                [ngClass]="store.activeScene() === 'farm' ? 'tab-btn-active' : 'tab-btn-idle'"
-                (click)="onSwitchScene('farm')"
-              >
-                <app-game-icon icon="farm" fallback="🏡" [size]="16" /> ที่นา
-              </button>
-              <button
-                type="button"
-                data-tab="village"
-                class="px-3.5 py-1 rounded-full text-xs font-bold transition cursor-pointer inline-flex items-center gap-1.5"
-                [ngClass]="store.activeScene() === 'village' ? 'tab-btn-active' : 'tab-btn-idle'"
-                (click)="onSwitchScene('village')"
-              >
-                @if (store.activeFestival(); as fest) {
-                  <app-game-icon icon="festival" fallback="🎉" [size]="16" /> {{ fest.name }}
-                } @else {
-                  <app-game-icon icon="village" fallback="🏘️" [size]="16" /> หมู่บ้าน
-                }
-              </button>
+      <!-- =================================================================== -->
+      <!-- FULL-BLEED CRAFTED WORLD VIEWPORT (Farm Scroll / Village Fit)       -->
+      <!-- =================================================================== -->
+      @if (store.activeScene() === 'farm') {
+        <!-- Farm Scene: Single continuous seamless land, infinite vertical scroll -->
+        <div class="farm-world-scroll">
+          <div
+            class="farm-world-canvas"
+            [style.backgroundImage]="'url(' + farmGroundTileUrl() + ')'"
+          >
+            <!-- Top Hero: Centered Cottage + Wide Valley Horizon + Avatar Yard (scrolls out naturally) -->
+            <div class="farm-hero-stage relative w-full">
+              <app-diorama-scene
+                scene="farm"
+                [season]="store.seasonId()"
+                [visitors]="store.villageVisitors()"
+                [activeFestival]="store.activeFestival()"
+                (npcSelect)="onNpcSelect($event)"
+                (shopSelect)="onOpenDrawer('market')"
+                (sceneSwipe)="onSwitchScene($event)"
+              />
             </div>
-            <span class="hidden xl:inline text-xs font-bold text-[#3f2512] bg-[#fbf4e4]/85 px-3 py-1 rounded-full border border-[#b98552]">
-              {{ store.activeScene() === 'farm' ? 'แตะแปลงว่างเพื่อลงปลูก/ผลิต หรือขุดแปลงใหม่' : 'แตะร้านค้าหรือชาวบ้านเพื่อเปิดเมนู' }}
-            </span>
-          </div>
 
-          <!-- Scrollable Workbench Body -->
-          <main class="workbench-scroll flex-1 flex flex-col min-h-0 overflow-y-auto no-scrollbar">
-            <!-- Active Scene Body -->
-            @if (store.activeScene() === 'farm') {
+            <!-- Seamless Continuation: Crop Plots & Crafting Stations on Tiled Ground -->
+            <main class="farm-plots-area relative z-20">
               <app-farming-grid
                 [plots]="store.plots()"
                 [ownedTools]="store.ownedTools()"
@@ -89,74 +61,39 @@
                 (digPlotClick)="onDigFarmPlot()"
                 (cancelPlotClick)="onRequestCancelPlot($event)"
               />
-            } @else {
-              <!-- Village Scene Barter Stall & Present Villagers -->
-              <section class="font-ui px-3 sm:px-4 pt-2 pb-4 space-y-3">
-                <button
-                  type="button"
-                  data-action="open-market"
-                  class="village-stall-card w-full rounded-2xl p-3 flex items-center justify-between gap-3 text-left cursor-pointer"
-                  (click)="onMenuMarketClick()"
-                >
-                  <div class="min-w-0">
-                    <div class="text-sm font-extrabold text-ink inline-flex items-center gap-1.5">
-                      <app-game-icon icon="shop" fallback="🏪" [size]="18" /> ร้านแลกเปลี่ยนป้าสมศรี
-                    </div>
-                    <div class="text-xs text-ink-muted truncate">
-                      สินค้าประจำฤดู {{ store.marketStock().length }} รายการ (Buy &gt; Sell · Tier 0 = 0G · Gold = 1G)
-                    </div>
-                  </div>
-                  <span class="px-3 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-bold shrink-0">
-                    เข้าร้าน
-                  </span>
-                </button>
-
-                <div class="grid grid-cols-2 gap-2.5">
-                  @for (npcId of presentVillageNpcs(); track npcId) {
-                    @let npc = getNpc(npcId);
-                    @let hearts = getNpcHearts(npcId);
-                    <button
-                      type="button"
-                      class="villager-card rounded-2xl p-2.5 text-left cursor-pointer flex items-center gap-2"
-                      (click)="onMenuNpcSelect(npcId)"
-                    >
-                      <img
-                        [src]="getNpcPortrait(npcId)"
-                        [alt]="npc.name"
-                        class="w-10 h-10 rounded-xl border-2 border-wood-rim object-cover object-top shrink-0"
-                      />
-                      <div class="min-w-0">
-                        <div class="text-xs font-extrabold text-ink truncate">{{ npc.name }}</div>
-                        <div class="flex items-center gap-0.5 mt-0.5">
-                          @for (i of [1, 2, 3, 4, 5]; track i) {
-                            <app-game-icon [icon]="i <= hearts ? 'heart' : 'heart_empty'" [fallback]="i <= hearts ? '❤️' : '🤍'" [size]="11" />
-                          }
-                        </div>
-                        <div class="text-[11px] text-ink-muted truncate mt-0.5 inline-flex items-center gap-1">
-                          <app-game-icon icon="chat" fallback="💬" [size]="12" /> แตะเพื่อคุย &amp; ส่งเควสต์
-                        </div>
-                      </div>
-                    </button>
-                  }
-                </div>
-              </section>
-            }
-          </main>
-
-          <!-- Bottom Action Dock (fixed on portrait, flush bottom of right pane on landscape/desktop) -->
-          <div class="dock-slot shrink-0">
-            <app-bottom-action-bar
-              [bagCount]="store.bagCount()"
-              [week]="store.week()"
-              [canForage]="store.canForage()"
-              [isBusy]="store.isBusy()"
-              (bagClick)="onOpenDrawer('bag')"
-              (questClick)="onOpenDrawer('quests')"
-              (forageClick)="onForage()"
-              (endWeekClick)="onEndWeek()"
-            />
+            </main>
           </div>
         </div>
+      } @else {
+        <!-- Village Scene: Full-viewport wide crafted village square, zero scroll, popup-first -->
+        <div class="village-world-viewport relative w-full">
+          <app-diorama-scene
+            scene="village"
+            [season]="store.seasonId()"
+            [visitors]="store.villageVisitors()"
+            [activeFestival]="store.activeFestival()"
+            (npcSelect)="onNpcSelect($event)"
+            (shopSelect)="onOpenDrawer('market')"
+            (sceneSwipe)="onSwitchScene($event)"
+          />
+        </div>
+      }
+
+      <!-- =================================================================== -->
+      <!-- FLOATING BOTTOM ACTION DOCK                                         -->
+      <!-- =================================================================== -->
+      <div class="dock-layer">
+        <app-bottom-action-bar
+          [bagCount]="store.bagCount()"
+          [week]="store.week()"
+          [canForage]="store.canForage()"
+          [isBusy]="store.isBusy()"
+          (bagClick)="onOpenDrawer('bag')"
+          (questClick)="onOpenDrawer('quests')"
+          (forageClick)="onForage()"
+          (endWeekClick)="onEndWeek()"
+        />
+      </div>
 
       <!-- =================================================================== -->
       <!-- ACTION DRAWERS (Plot, Bag, Barter Market, Quest Log, Recipes, Settings) -->
