@@ -53,6 +53,7 @@ export class TutorialSpotlightComponent {
   readonly activeScene = input<SceneId>('farm');
   readonly isShopOpen = input<boolean>(false);
   readonly isPlotDrawerOpen = input<boolean>(false);
+  readonly isRecipeDetailOpen = input<boolean>(false);
   readonly offerSum = input<number>(0);
   readonly cartCount = input<number>(0);
   readonly canConfirmTrade = input<boolean>(false);
@@ -162,13 +163,23 @@ export class TutorialSpotlightComponent {
             text: '“กลับมาที่นาแล้ว! แตะที่ แปลงปลูก ที่ว่างอยู่เพื่อเปิดหน้าต่างเลือกเมล็ดพันธุ์ได้เลยหลาน”',
           };
         }
+        if (this.isRecipeDetailOpen()) {
+          return {
+            key: 's8c-confirm-plant',
+            stepNum: 8,
+            weekLabel: 'สัปดาห์ 2 · ขั้น 8/10',
+            selector: '[data-recipe-action="start"]',
+            hint: 'แตะปุ่ม "สั่งปลูก (1 MD)"',
+            text: '“ดูรายละเอียดเวลาปลูกและผลผลิตแล้ว แตะปุ่ม สั่งปลูก เพื่อลงเมล็ดไชเท้าได้เลยหลาน!”',
+          };
+        }
         return {
           key: 's8b-plant-radish',
           stepNum: 8,
           weekLabel: 'สัปดาห์ 2 · ขั้น 8/10',
           selector: '[data-item-tile="turnip_seed"], [data-item-tile^="turnip_seed::"]',
-          hint: 'แตะ "เมล็ดไชเท้า" เพื่อสั่งปลูก',
-          text: '“แตะที่ เมล็ดไชเท้า หนึ่งครั้งเพื่อลงปลูกได้เลย! ไชเท้าปลูกง่ายโตไว ฤดูร้อนใช้เวลาแค่ 1 สัปดาห์ (1 MD) ก็เก็บเกี่ยวได้แล้ว”',
+          hint: 'แตะ "เมล็ดไชเท้า" เพื่อดูรายละเอียดและสั่งปลูก',
+          text: '“แตะที่ เมล็ดไชเท้า เพื่อดูรายละเอียดและลงปลูกได้เลย! ไชเท้าปลูกง่ายโตไว ฤดูร้อนใช้เวลาแค่ 1 สัปดาห์ (1 MD) ก็เก็บเกี่ยวได้แล้ว”',
         };
       case 9:
         return {

@@ -48,6 +48,7 @@ import {
   NpcDialogConfig,
   NpcDialogModalComponent,
 } from '../npc-dialog-modal/npc-dialog-modal.component';
+import { RecipeDetailModalComponent } from '../recipe-detail-modal/recipe-detail-modal.component';
 import { TutorialSpotlightComponent } from '../tutorial-spotlight/tutorial-spotlight.component';
 import { GameIconComponent } from '../../../../shared/components/game-icon/game-icon.component';
 
@@ -109,6 +110,7 @@ type ActiveNpcDialog =
     ItemStackGridComponent,
     MissionInfoModalComponent,
     NpcDialogModalComponent,
+    RecipeDetailModalComponent,
     TutorialSpotlightComponent,
     GameIconComponent,
   ],
@@ -375,49 +377,59 @@ export class GameShellComponent implements OnInit {
   readonly plotSeedTiles = computed<ItemGridTile[]>(() => {
     const cards = this.store.content.cards();
     const recipes = this.store.content.recipes();
-    return this.store.availableSeeds().map((seed) => {
-      const card = cards[seed.cardId];
-      const growRecipe = recipes.find((r) => r.inputs.some((inp) => inp.cardId === seed.cardId));
-      const turns = growRecipe?.turns;
-      return {
-        key: seed.cardId,
-        cardId: seed.cardId,
-        icon: card?.icon ?? '🌱',
-        name: card?.th ?? seed.cardId,
-        maxQty: seed.count,
-        selectedQty: 0,
-        ownedCount: seed.count,
-        priceText: turns ? `⏳ ${turns}w` : `×${seed.count}`,
-        priceKind: 'buy',
-        tone: 'emerald',
-        actionLabel: 'ลงปลูก',
-        confirmLabel: '✓ ยืนยัน',
-        dataModalRecipe: growRecipe?.id ?? this.getSeedRecipeId(seed.cardId) ?? undefined,
-      };
-    });
+    return this.store
+      .availableSeeds()
+      .filter((seed) => {
+        const growRecipe = recipes.find((r) => r.inputs.some((inp) => inp.cardId === seed.cardId));
+        if (!growRecipe) return true;
+        return growRecipe.inputs.every((inp) => this.store.countInInventory(inp.cardId) >= 1);
+      })
+      .map((seed) => {
+        const card = cards[seed.cardId];
+        const growRecipe = recipes.find((r) => r.inputs.some((inp) => inp.cardId === seed.cardId));
+        const turns = growRecipe?.turns;
+        return {
+          key: seed.cardId,
+          cardId: seed.cardId,
+          icon: card?.icon ?? '🌱',
+          name: card?.th ?? seed.cardId,
+          maxQty: seed.count,
+          selectedQty: 0,
+          ownedCount: seed.count,
+          priceText: turns ? `⏳ ${turns}w` : `×${seed.count}`,
+          priceKind: 'buy',
+          tone: 'emerald',
+          actionLabel: 'ลงปลูก',
+          dataModalRecipe: growRecipe?.id ?? this.getSeedRecipeId(seed.cardId) ?? undefined,
+        };
+      });
   });
 
   readonly plotCraftTiles = computed<ItemGridTile[]>(() => {
     const plot = this.selectedPlot();
     if (!plot || plot.kind === 'crop') return [];
     const cards = this.store.content.cards();
-    return this.store.getRecipesForStation(plot.stationId).map((recipe) => {
-      const outCard = cards[recipe.outputCardId];
-      return {
-        key: recipe.id,
-        cardId: recipe.outputCardId,
-        icon: outCard?.icon ?? '⚙️',
-        name: outCard?.th ?? recipe.outputCardId,
-        maxQty: 1,
-        selectedQty: 0,
-        priceText: `⏳ ${recipe.turns}w`,
-        priceKind: 'sell',
-        tone: 'amber',
-        actionLabel: 'ผลิต',
-        confirmLabel: '✓ ยืนยัน',
-        dataModalRecipe: recipe.id,
-      };
-    });
+    return this.store
+      .getRecipesForStation(plot.stationId)
+      .filter((recipe) =>
+        recipe.inputs.every((inp) => this.store.countInInventory(inp.cardId) >= 1),
+      )
+      .map((recipe) => {
+        const outCard = cards[recipe.outputCardId];
+        return {
+          key: recipe.id,
+          cardId: recipe.outputCardId,
+          icon: outCard?.icon ?? '⚙️',
+          name: outCard?.th ?? recipe.outputCardId,
+          maxQty: 1,
+          selectedQty: 0,
+          priceText: `⏳ ${recipe.turns}w`,
+          priceKind: 'sell',
+          tone: 'amber',
+          actionLabel: 'ผลิต',
+          dataModalRecipe: recipe.id,
+        };
+      });
   });
 
   readonly bagTiles = computed<ItemGridTile[]>(() => {
@@ -452,11 +464,67 @@ export class GameShellComponent implements OnInit {
   readonly inspectedCardId = signal<string | null>(null);
 
   onOpenItemInfo(cardId: string): void {
+    const card = this.store.content.cards()[cardId];
+    if (card?.subtype === 'seed') {
+      const growRecipe = this.store.content
+        .recipes()
+        .find((r) => r.inputs.some((inp) => inp.cardId === cardId));
+      if (growRecipe) {
+        const activePlot =
+          this.activeDrawer() === 'plot' && this.selectedPlot()?.kind === 'crop'
+            ? this.selectedPlot()
+            : null;
+        this.inspectedRecipe.set({ recipe: growRecipe, plot: activePlot });
+        return;
+      }
+    }
     this.inspectedCardId.set(cardId);
   }
 
   closeItemInfo(): void {
     this.inspectedCardId.set(null);
+  }
+
+  readonly inspectedRecipe = signal<{ recipe: RecipeDefinition; plot: PlotSlot | null } | null>(
+    null,
+  );
+
+  onInspectPlotSeed(seedId: string): void {
+    const plot = this.selectedPlot();
+    if (!plot) return;
+    const growRecipe = this.store.content
+      .recipes()
+      .find((r) => r.inputs.some((inp) => inp.cardId === seedId));
+    if (!growRecipe) {
+      this.onPlantSeed(seedId);
+      return;
+    }
+    this.inspectedRecipe.set({ recipe: growRecipe, plot });
+  }
+
+  onInspectPlotRecipe(recipeId: string): void {
+    const plot = this.selectedPlot();
+    if (!plot) return;
+    const recipe = this.store.content.recipes().find((r) => r.id === recipeId);
+    if (!recipe) return;
+    this.inspectedRecipe.set({ recipe, plot });
+  }
+
+  onOpenRecipeDetail(recipe: RecipeDefinition): void {
+    this.inspectedRecipe.set({ recipe, plot: null });
+  }
+
+  closeRecipeDetail(): void {
+    this.inspectedRecipe.set(null);
+  }
+
+  onStartRecipeFromModal(recipe: RecipeDefinition): void {
+    const current = this.inspectedRecipe();
+    const plot = current?.plot;
+    if (!plot) return;
+    this.inspectedRecipe.set(null);
+    void this.store.craftItem({ plotId: plot.id, recipeId: recipe.id });
+    this.closeDrawer();
   }
 
   readonly presentVillageNpcs = computed<Array<Exclude<NpcId, 'grandpa'>>>(() => [
@@ -783,6 +851,8 @@ export class GameShellComponent implements OnInit {
   private closeTopmostPopup(): void {
     if (this.cancelTargetPlot()) {
       this.closeCancelPlotModal();
+    } else if (this.inspectedRecipe()) {
+      this.closeRecipeDetail();
     } else if (this.inspectedCardId()) {
       this.closeItemInfo();
     } else if (this.missionInfoOpen()) {
@@ -1365,6 +1435,7 @@ export class GameShellComponent implements OnInit {
   closeDrawer(): void {
     this.activeDrawer.set('none');
     this.selectedPlot.set(null);
+    this.inspectedRecipe.set(null);
     this.selectedNpcId.set(null);
     this.npcDialogView.set({ mode: 'choices' });
     this.clearTradeSelection();
