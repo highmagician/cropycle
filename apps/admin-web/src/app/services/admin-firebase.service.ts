@@ -3,6 +3,11 @@ import type { FirebaseApp } from 'firebase/app';
 import type { Auth, User } from 'firebase/auth';
 import type { Firestore } from 'firebase/firestore/lite';
 import { FIREBASE_CONFIG } from '../../../../game-web/src/app/core/constants/firebase.config';
+import type { GameContentBundle } from '../../../../game-web/src/app/core/content/game-content.api';
+import {
+  buildCompactFirestoreSaveDoc,
+  hydrateGameSave,
+} from '../../../../game-web/src/app/core/engine/save-codec.helpers';
 import type { GameSaveState } from '../../../../game-web/src/app/core/models/game-save.models';
 
 export const BOOTSTRAP_OWNER_EMAIL = 'highmagician@gmail.com';
@@ -208,7 +213,10 @@ export class AdminFirebaseService {
     return list.sort((a, b) => b.lastSeenAt - a.lastSeenAt);
   }
 
-  async loadPlayerSave(uid: string): Promise<LoadedCloudSave | null> {
+  async loadPlayerSave(
+    uid: string,
+    bundle: GameContentBundle | null = null,
+  ): Promise<LoadedCloudSave | null> {
     const cleanUid = uid.trim();
     if (!cleanUid) return null;
     const fs = await this.ensureFirestore();
@@ -223,11 +231,12 @@ export class AdminFirebaseService {
       deviceId?: string;
     };
     const savedAt = Number(data.savedAt ?? Date.now());
-    if (!data.run || !Array.isArray(data.run['plots']) || !data.run['flags']) {
+    const hydrated = hydrateGameSave(data.run, bundle);
+    if (!hydrated) {
       throw new Error('เซฟนี้เป็นฟอร์แมตเก่าที่ยังไม่รองรับการแก้ไขโดยตรงใน Admin');
     }
     const save: GameSaveState = {
-      ...(data.run as unknown as GameSaveState),
+      ...hydrated,
       updatedAt: new Date(savedAt).toISOString(),
     };
     return {
@@ -244,45 +253,8 @@ export class AdminFirebaseService {
     const fs = await this.ensureFirestore();
     if (!fs) throw new Error('Firestore ยังไม่พร้อมใช้งาน');
 
-    const savedAt = Math.max(1, Math.floor(savedAtMs || Date.now()));
     const ref = fs.mod.doc(fs.db, 'users', cleanUid, 'saves', 'cropycle');
-    const payload = {
-      meta: {
-        cycle: state.year,
-        victories: state.flags.oneTimeQuests.victories,
-        bestAssetValue: state.flags.oneTimeQuests.bestAssetValue,
-        npcHearts: state.flags.npcFavor,
-        questProgress: state.flags.oneTimeQuests.questChainProgress,
-        completedShortQuestIds: state.flags.oneTimeQuests.completedShortQuestIds,
-        completedSeasonalMissionIds: state.flags.oneTimeQuests.completedSeasonalMissionIds ?? [],
-        failedSeasonalMissionIds: state.flags.oneTimeQuests.failedSeasonalMissionIds ?? [],
-        unlockedUpgrades: state.flags.oneTimeQuests.unlockedUpgrades,
-        tutorialDone: state.flags.world.tutorialDone,
-        tutorialRewardClaimed: state.flags.world.tutorialRewardClaimed,
-      },
-      run: {
-        saveId: state.saveId,
-        year: state.year,
-        season: state.season,
-        week: state.week,
-        inventory: state.inventory,
-        plots: state.plots,
-        tools: state.tools,
-        marketStock: state.marketStock,
-        villageVisitors: state.villageVisitors,
-        shortQuests: state.shortQuests,
-        seasonalMission: state.seasonalMission ?? null,
-        flags: state.flags,
-        activeBroadcasts: state.activeBroadcasts,
-        activeScene: state.activeScene,
-        phase: state.phase,
-        updatedAt: new Date(savedAt).toISOString(),
-        version: state.version,
-      },
-      savedAt,
-      deviceId: 'admin_web',
-      schemaVersion: 1,
-    };
+    const payload = buildCompactFirestoreSaveDoc(state, savedAtMs, 'admin_web');
     await fs.mod.setDoc(ref, payload);
   }
 

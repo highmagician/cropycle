@@ -6,6 +6,7 @@ import {
 } from '../constants/game-data.constants';
 import { GameContentBundle } from '../content/game-content.api';
 import { GameContentStore } from '../content/game-content.store';
+import { compactGameSave, hydrateGameSave } from './save-codec.helpers';
 import {
   ActiveSeasonalMissionState,
   AssetBreakdown,
@@ -86,10 +87,10 @@ export class LocalGameEngineService implements GameEngineApi {
     try {
       const raw = localStorage.getItem(key);
       if (raw) {
-        const parsed = JSON.parse(raw) as GameSaveState;
-        if (parsed && parsed.saveId && Array.isArray(parsed.plots)) {
-          this.ensureMigratedState(parsed);
-          return parsed;
+        const hydrated = hydrateGameSave(JSON.parse(raw), this.bundle);
+        if (hydrated && hydrated.saveId && Array.isArray(hydrated.plots)) {
+          this.ensureMigratedState(hydrated);
+          return hydrated;
         }
       }
     } catch {
@@ -1613,7 +1614,7 @@ export class LocalGameEngineService implements GameEngineApi {
 
   private persist(state: GameSaveState): void {
     try {
-      localStorage.setItem(this.storageKey(state.saveId), JSON.stringify(state));
+      localStorage.setItem(this.storageKey(state.saveId), JSON.stringify(compactGameSave(state)));
     } catch {
       // Ignore storage quota / private-mode errors gracefully
     }

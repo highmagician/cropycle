@@ -8,6 +8,11 @@ import {
   generateShortQuestsForSeason,
 } from '../constants/game-data.constants';
 import { GameContentStore } from '../content/game-content.store';
+import {
+  buildCompactFirestoreSaveDoc,
+  compactGameSave,
+  hydrateGameSave,
+} from '../engine/save-codec.helpers';
 import { GameSaveState, InventoryCard, PlotSlot, SeasonId } from '../models/game-save.models';
 
 export type CloudSyncStatus = 'idle' | 'syncing' | 'synced' | 'conflict' | 'offline' | 'error';
@@ -508,43 +513,7 @@ export class CloudSyncService {
   // =========================================================================
 
   private buildFirestorePayload(state: GameSaveState, savedAt: number) {
-    return {
-      meta: {
-        cycle: state.year,
-        victories: state.flags.oneTimeQuests.victories,
-        bestAssetValue: state.flags.oneTimeQuests.bestAssetValue,
-        npcHearts: state.flags.npcFavor,
-        questProgress: state.flags.oneTimeQuests.questChainProgress,
-        completedShortQuestIds: state.flags.oneTimeQuests.completedShortQuestIds,
-        completedSeasonalMissionIds: state.flags.oneTimeQuests.completedSeasonalMissionIds ?? [],
-        failedSeasonalMissionIds: state.flags.oneTimeQuests.failedSeasonalMissionIds ?? [],
-        unlockedUpgrades: state.flags.oneTimeQuests.unlockedUpgrades,
-        tutorialDone: state.flags.world.tutorialDone,
-        tutorialRewardClaimed: state.flags.world.tutorialRewardClaimed,
-      },
-      run: {
-        saveId: state.saveId,
-        year: state.year,
-        season: state.season,
-        week: state.week,
-        inventory: state.inventory,
-        plots: state.plots,
-        tools: state.tools,
-        marketStock: state.marketStock,
-        villageVisitors: state.villageVisitors,
-        shortQuests: state.shortQuests,
-        seasonalMission: state.seasonalMission ?? null,
-        flags: state.flags,
-        activeBroadcasts: state.activeBroadcasts,
-        activeScene: state.activeScene,
-        phase: state.phase,
-        updatedAt: new Date(savedAt).toISOString(),
-        version: state.version,
-      },
-      savedAt,
-      deviceId: this.getDeviceId(),
-      schemaVersion: 1,
-    };
+    return buildCompactFirestoreSaveDoc(state, savedAt, this.getDeviceId());
   }
 
   private hydrateFromCloudDoc(
@@ -552,10 +521,11 @@ export class CloudSyncService {
     run: Record<string, unknown>,
     savedAt: number,
   ): GameSaveState | null {
-    // Native Angular GameSaveState format
-    if (Array.isArray(run['plots']) && run['flags']) {
+    // Native Angular GameSaveState format (compact or legacy full)
+    const hydrated = hydrateGameSave(run, this.content.bundle());
+    if (hydrated) {
       return {
-        ...(run as unknown as GameSaveState),
+        ...hydrated,
         updatedAt: new Date(savedAt).toISOString(),
       };
     }
@@ -693,16 +663,18 @@ export class CloudSyncService {
   }
 
   private computeHash(state: GameSaveState): string {
+    const compact = compactGameSave(state);
     const str = JSON.stringify({
-      y: state.year,
-      w: state.week,
-      s: state.season,
-      inv: state.inventory,
-      plots: state.plots,
-      tools: state.tools,
-      flags: state.flags,
-      sq: state.shortQuests,
-      phase: state.phase,
+      y: compact.year,
+      w: compact.week,
+      s: compact.season,
+      inv: compact.inventory,
+      plots: compact.plots,
+      tools: compact.tools,
+      flags: compact.flags,
+      sq: compact.shortQuests,
+      sm: compact.seasonalMission,
+      phase: compact.phase,
     });
     let h = 2166136261;
     for (let i = 0; i < str.length; i++) {

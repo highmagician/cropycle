@@ -3,6 +3,10 @@ import { FormsModule } from '@angular/forms';
 import { resolveGameIconSrc } from '../../../../game-web/src/app/core/constants/game-assets.constants';
 import { GAME_CONSTANTS } from '../../../../game-web/src/app/core/constants/game-data.constants';
 import type { GameContentBundle } from '../../../../game-web/src/app/core/content/game-content.api';
+import {
+  compactGameSave,
+  hydrateGameSave,
+} from '../../../../game-web/src/app/core/engine/save-codec.helpers';
 import type {
   ActivePlotJob,
   CardDefinition,
@@ -216,9 +220,12 @@ export class SaveDebuggerComponent implements OnInit {
         this.dirty.set(false);
         return;
       }
-      const parsed = JSON.parse(raw) as GameSaveState;
-      this.save.set(parsed);
-      this.rawJson.set(JSON.stringify(parsed, null, 2));
+      const hydrated = hydrateGameSave(JSON.parse(raw), this.bundle());
+      if (!hydrated) {
+        throw new Error('โครงสร้างเซฟไม่ถูกต้อง');
+      }
+      this.save.set(hydrated);
+      this.rawJson.set(this.formatCompactJson(hydrated));
       this.dirty.set(false);
     } catch (err) {
       this.notice.set({
@@ -312,7 +319,7 @@ export class SaveDebuggerComponent implements OnInit {
     this.notice.set(null);
     this.jsonError.set(null);
     try {
-      const loaded = await this.fb.loadPlayerSave(uid);
+      const loaded = await this.fb.loadPlayerSave(uid, this.bundle());
       this.loadedCloudUid.set(uid);
       if (!loaded) {
         this.save.set(null);
@@ -322,7 +329,7 @@ export class SaveDebuggerComponent implements OnInit {
         return;
       }
       this.save.set(loaded.save);
-      this.rawJson.set(JSON.stringify(loaded.save, null, 2));
+      this.rawJson.set(this.formatCompactJson(loaded.save));
       this.dirty.set(false);
       this.flash('ok', `☁️ โหลดเซฟของ ${uid} สำเร็จ`);
     } catch (err) {
@@ -351,7 +358,7 @@ export class SaveDebuggerComponent implements OnInit {
 
       await this.fb.savePlayerSave(uid, toWrite, savedAtMs);
       this.save.set(toWrite);
-      this.rawJson.set(JSON.stringify(toWrite, null, 2));
+      this.rawJson.set(this.formatCompactJson(toWrite));
       this.dirty.set(false);
       this.flash('ok', `☁️ บันทึกเซฟขึ้น Firestore (${uid}) เรียบร้อยแล้ว`);
     } catch (err) {
@@ -391,9 +398,9 @@ export class SaveDebuggerComponent implements OnInit {
       if (this.bumpUpdatedAtOnSave()) {
         toWrite.updatedAt = new Date().toISOString();
       }
-      localStorage.setItem(this.selectedKey(), JSON.stringify(toWrite));
+      localStorage.setItem(this.selectedKey(), JSON.stringify(compactGameSave(toWrite)));
       this.save.set(toWrite);
-      this.rawJson.set(JSON.stringify(toWrite, null, 2));
+      this.rawJson.set(this.formatCompactJson(toWrite));
       this.dirty.set(false);
       this.refreshKeyList();
       this.flash('ok', `💾 บันทึกลง ${this.selectedKey()} เรียบร้อยแล้ว (รีเฟรชหน้าเกมเพื่อดูผลทันที)`);
@@ -421,7 +428,7 @@ export class SaveDebuggerComponent implements OnInit {
     const current = this.save();
     if (!current) return;
     try {
-      await navigator.clipboard.writeText(JSON.stringify(current, null, 2));
+      await navigator.clipboard.writeText(this.formatCompactJson(current));
       this.flash('ok', '📋 คัดลอก Save JSON ลงคลิปบอร์ดแล้ว');
     } catch {
       this.flash('err', 'ไม่สามารถคัดลอกลงคลิปบอร์ดได้');
@@ -431,7 +438,7 @@ export class SaveDebuggerComponent implements OnInit {
   downloadJson(): void {
     const current = this.save();
     if (!current) return;
-    const blob = new Blob([JSON.stringify(current, null, 2)], { type: 'application/json' });
+    const blob = new Blob([this.formatCompactJson(current)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -447,14 +454,14 @@ export class SaveDebuggerComponent implements OnInit {
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        const parsed = JSON.parse(String(reader.result ?? '')) as GameSaveState;
-        if (!parsed || typeof parsed !== 'object' || !parsed.flags) {
+        const hydrated = hydrateGameSave(JSON.parse(String(reader.result ?? '')), this.bundle());
+        if (!hydrated) {
           throw new Error('โครงสร้างไฟล์ไม่ใช่ GameSaveState');
         }
-        this.save.set(parsed);
-        this.rawJson.set(JSON.stringify(parsed, null, 2));
+        this.save.set(hydrated);
+        this.rawJson.set(this.formatCompactJson(hydrated));
         this.dirty.set(true);
-        this.flash('ok', '📥 นำเข้า JSON สำเร็จ (กดปุ่ม "บันทึกลง LocalStorage" เพื่อใช้งาน)');
+        this.flash('ok', '📥 นำเข้า JSON สำเร็จ (กดปุ่มบันทึกเพื่อใช้งาน)');
       } catch (err) {
         this.flash('err', `นำเข้าไม่สำเร็จ: ${err instanceof Error ? err.message : 'Invalid JSON'}`);
       } finally {
@@ -836,14 +843,14 @@ export class SaveDebuggerComponent implements OnInit {
   applyRawJson(): void {
     this.jsonError.set(null);
     try {
-      const parsed = JSON.parse(this.rawJson()) as GameSaveState;
-      if (!parsed || typeof parsed !== 'object' || !parsed.flags) {
-        throw new Error('JSON ต้องเป็น GameSaveState ที่มี flags');
+      const hydrated = hydrateGameSave(JSON.parse(this.rawJson()), this.bundle());
+      if (!hydrated) {
+        throw new Error('JSON ต้องเป็น GameSaveState ที่มี plots และ flags');
       }
-      this.save.set(parsed);
-      this.rawJson.set(JSON.stringify(parsed, null, 2));
+      this.save.set(hydrated);
+      this.rawJson.set(this.formatCompactJson(hydrated));
       this.dirty.set(true);
-      this.flash('ok', '✅ อัปเดตจาก Raw JSON แล้ว (อย่าลืมกด "บันทึกลง LocalStorage")');
+      this.flash('ok', '✅ อัปเดตจาก Raw JSON แล้ว (อย่าลืมกดปุ่มบันทึก)');
     } catch (err) {
       this.jsonError.set(err instanceof Error ? err.message : 'Invalid JSON');
     }
@@ -852,7 +859,7 @@ export class SaveDebuggerComponent implements OnInit {
   syncRawJsonFromState(): void {
     const current = this.save();
     if (!current) return;
-    this.rawJson.set(JSON.stringify(current, null, 2));
+    this.rawJson.set(this.formatCompactJson(current));
     this.jsonError.set(null);
   }
 
@@ -872,13 +879,17 @@ export class SaveDebuggerComponent implements OnInit {
     return resolveGameIconSrc(key);
   }
 
+  private formatCompactJson(state: GameSaveState): string {
+    return JSON.stringify(compactGameSave(state), null, 2);
+  }
+
   private mutate(fn: (draft: GameSaveState) => void): void {
     const current = this.save();
     if (!current) return;
     const draft = this.clone(current);
     fn(draft);
     this.save.set(draft);
-    this.rawJson.set(JSON.stringify(draft, null, 2));
+    this.rawJson.set(this.formatCompactJson(draft));
     this.dirty.set(true);
   }
 
