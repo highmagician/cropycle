@@ -259,9 +259,6 @@ export class SaveDebuggerComponent implements OnInit {
     this.rawJson.set('');
     this.dirty.set(false);
     await this.fb.init();
-    if (this.fb.isAdmin()) {
-      await this.refreshPlayers();
-    }
   }
 
   async onCloudSignIn(): Promise<void> {
@@ -269,9 +266,6 @@ export class SaveDebuggerComponent implements OnInit {
     const ok = await this.fb.signInWithGoogle();
     if (ok) {
       await this.fb.refreshRole();
-      if (this.fb.isAdmin()) {
-        await this.refreshPlayers();
-      }
     }
   }
 
@@ -294,6 +288,7 @@ export class SaveDebuggerComponent implements OnInit {
       if (list.length > 0 && !this.selectedPlayerUid()) {
         this.selectedPlayerUid.set(list[0].uid);
       }
+      this.flash('ok', `☁️ โหลดรายชื่อผู้เล่นแล้ว (${list.length} บัญชี)`);
     } catch (err) {
       this.flash(
         'err',
@@ -304,11 +299,8 @@ export class SaveDebuggerComponent implements OnInit {
     }
   }
 
-  async onSelectPlayer(uid: string): Promise<void> {
+  onSelectPlayer(uid: string): void {
     this.selectedPlayerUid.set(uid);
-    if (uid) {
-      await this.loadCloudSave(uid);
-    }
   }
 
   async loadCloudSave(uidOverride?: string): Promise<void> {

@@ -33,20 +33,25 @@
     <option value="stg">STG</option>
     <option value="prod">PROD</option>
   </select>
-  <button class="reload" (click)="loadContent()" [disabled]="loading()">🔄 รีโหลด</button>
+  <button class="reload" (click)="loadFromFirestore()" [disabled]="loading()">
+    ☁️ โหลด {{ contentEnv().toUpperCase() }}
+  </button>
   <button
     class="reload primary"
     (click)="publishCurrentToFirestore()"
     [disabled]="loading() || publishing() || !bundle()"
   >
-    {{ publishing() ? '⏳ กำลังบันทึก...' : '☁️ บันทึก ' + contentEnv().toUpperCase() }}{{ contentDirty() ? ' *' : '' }}
+    {{ publishing() ? '⏳ กำลังบันทึก...' : '💾 บันทึก ' + contentEnv().toUpperCase() }}{{ contentDirty() ? ' *' : '' }}
+  </button>
+  <button class="reload" (click)="loadStaticBundle()" [disabled]="loading()" title="โหลดค่าเริ่มต้นจาก Static JSON (ไม่ใช้โควต้า Firestore)">
+    📦 Static
   </button>
   <span class="ro">
     {{
       contentSource() === 'firestore'
         ? '☁️ Firestore (' + contentEnv() + ')'
         : contentSource() === 'static'
-          ? '📦 Static Fallback'
+          ? '📦 Static (0 reads)'
           : 'กำลังโหลด...'
     }}
   </span>
@@ -57,11 +62,11 @@
   <div class="status" style="margin-bottom: 12px; padding: 10px 14px; text-align: left;">{{ msg }}</div>
 }
 @if (loading() && !bundle()) {
-  <div class="status">กำลังโหลดข้อมูลเกมจาก Firestore / Static bundle ...</div>
+  <div class="status">กำลังโหลดข้อมูลเกมจาก Static bundle ...</div>
 } @else if (error() && !bundle()) {
   <div class="status error">
     <p>โหลดข้อมูลเกมไม่สำเร็จ: {{ error() }}</p>
-    <button (click)="loadContent()">ลองใหม่</button>
+    <button (click)="loadStaticBundle()">ลองใหม่</button>
   </div>
 } @else {
   @switch (tab()) {

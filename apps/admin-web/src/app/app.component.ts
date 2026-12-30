@@ -44,7 +44,7 @@ export class AppComponent implements OnInit {
 
   ngOnInit(): void {
     void this.fb.init();
-    void this.loadContent();
+    void this.loadStaticBundle();
   }
 
   onChangeEnv(env: GameContentEnv): void {
@@ -55,7 +55,9 @@ export class AppComponent implements OnInit {
       return;
     }
     this.contentEnv.set(env);
-    void this.loadContent();
+    this.contentNotice.set(
+      `เลือก Environment: ${env.toUpperCase()} แล้ว — กด "☁️ โหลด ${env.toUpperCase()}" เพื่อดึงข้อมูลจาก Firestore`,
+    );
   }
 
   onBundleChange(next: GameContentBundle): void {
@@ -63,23 +65,12 @@ export class AppComponent implements OnInit {
     this.contentDirty.set(true);
   }
 
-  async loadContent(): Promise<void> {
+  /** Loads static /api/v1/content/bundle.json (0 Firestore reads). */
+  async loadStaticBundle(): Promise<void> {
     this.loading.set(true);
     this.error.set(null);
     this.contentNotice.set(null);
-    const env = this.contentEnv();
     try {
-      // 1. Try Firestore `game_content/{env}` first
-      const cloudDoc = await this.fb.loadGameContent(env).catch(() => null);
-      if (cloudDoc) {
-        this.bundle.set(cloudDoc.bundle);
-        this.contentSource.set('firestore');
-        this.contentUpdatedAt.set(cloudDoc.updatedAt);
-        this.contentDirty.set(false);
-        return;
-      }
-
-      // 2. Fallback to static bundle.json (before first seed)
       const res = await fetch(CONTENT_BUNDLE_URL, {
         cache: 'no-store',
         headers: { Accept: 'application/json' },
@@ -92,7 +83,41 @@ export class AppComponent implements OnInit {
       this.contentUpdatedAt.set(null);
       this.contentDirty.set(false);
     } catch (err) {
-      this.error.set(err instanceof Error ? err.message : 'ไม่สามารถโหลดข้อมูลเกมจาก backend ได้');
+      this.error.set(err instanceof Error ? err.message : 'ไม่สามารถโหลด Static bundle ได้');
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  /** Explicitly loads game_content/{env} from Firestore on user click only. */
+  async loadFromFirestore(): Promise<void> {
+    if (
+      this.contentDirty() &&
+      !window.confirm('มีการแก้ไขที่ยังไม่บันทึก ต้องการโหลดทับจาก Firestore หรือไม่?')
+    ) {
+      return;
+    }
+    this.loading.set(true);
+    this.error.set(null);
+    this.contentNotice.set(null);
+    const env = this.contentEnv();
+    try {
+      const cloudDoc = await this.fb.loadGameContent(env);
+      if (!cloudDoc) {
+        this.contentNotice.set(
+          `ℹ️ ยังไม่มีข้อมูลบน Firestore game_content/${env} (ตอนนี้แสดงข้อมูล Static อยู่ — กด "☁️ บันทึก ${env.toUpperCase()}" เพื่อ Seed ได้)`,
+        );
+        return;
+      }
+      this.bundle.set(cloudDoc.bundle);
+      this.contentSource.set('firestore');
+      this.contentUpdatedAt.set(cloudDoc.updatedAt);
+      this.contentDirty.set(false);
+      this.contentNotice.set(`☁️ โหลดข้อมูลจาก Firestore game_content/${env} เรียบร้อยแล้ว`);
+    } catch (err) {
+      this.contentNotice.set(
+        `❌ โหลดจาก Firestore ไม่สำเร็จ: ${err instanceof Error ? err.message : 'Error'}`,
+      );
     } finally {
       this.loading.set(false);
     }
