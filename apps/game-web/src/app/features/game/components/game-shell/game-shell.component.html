@@ -163,7 +163,9 @@
       <!-- =================================================================== -->
       @if (activeDrawer() !== 'none' && activeDrawer() !== 'npc') {
         <div
-          class="fixed inset-0 z-50 bg-black/60 flex items-end justify-center p-2"
+          class="fixed inset-0 z-50 bg-black/60 flex justify-center p-2"
+          [class.items-center]="activeDrawer() === 'plot'"
+          [class.items-end]="activeDrawer() !== 'plot'"
           (click)="closeDrawer()"
         >
           <div
