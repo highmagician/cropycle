@@ -7,6 +7,7 @@
         @switch (store.cloudSync.status()) {
           @case ('synced') { ✅ ซิงก์แล้ว }
           @case ('syncing') { ⏳ กำลังซิงก์... }
+          @case ('conflict') { ⚠️ รอเลือกเซฟ }
           @case ('offline') { 📡 ออฟไลน์ }
           @case ('error') { ⚠️ ขัดข้อง }
           @default { ยังไม่เชื่อมต่อ }
