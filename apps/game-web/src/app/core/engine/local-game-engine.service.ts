@@ -509,9 +509,13 @@ export class LocalGameEngineService implements GameEngineApi {
       next.week += 1;
     }
 
+    const prevSeason = next.season;
     const nextSeason = this.getSeasonByWeek(next.week);
-    const seasonChanged = yearChanged || nextSeason !== next.season;
+    const seasonChanged = yearChanged || nextSeason !== prevSeason;
     next.season = nextSeason;
+    if (seasonChanged && nextSeason !== prevSeason) {
+      this.adjustCropGrowthForSeasonTransition(next.plots, prevSeason, nextSeason);
+    }
     next.activeScene = 'farm';
     next.flags.world.foragedThisWeek = false;
     next.flags.world.dugPlotThisWeek = false;
@@ -1205,6 +1209,44 @@ export class LocalGameEngineService implements GameEngineApi {
       turns,
       qty,
     };
+  }
+
+  /**
+   * Adjusts remaining growth time for open-air crops still growing across a season boundary.
+   * Growth already progressed 1 week under `prevSeason` before entering `nextSeason`:
+   * - In-season -> Off-season: remaining weeks double (x2) because off-season grows at half speed.
+   * - Off-season -> In-season: remaining weeks halve (ceil(r / 2), min 1) as full speed resumes.
+   * Greenhouse plots and tool crafting stations are unaffected by off-season penalties.
+   */
+  private adjustCropGrowthForSeasonTransition(
+    plots: PlotSlot[],
+    prevSeason: SeasonId,
+    nextSeason: SeasonId,
+  ): void {
+    for (const plot of plots) {
+      if (plot.kind !== 'crop' || plot.stationId === 'greenhouse') continue;
+      const job = plot.job;
+      if (!job || job.remainingWeeks <= 0) continue;
+
+      const recipe = this.recipes.find((r) => r.id === job.recipeId);
+      if (!recipe?.favSeasons?.length) continue;
+
+      const wasOffSeason = !recipe.favSeasons.includes(prevSeason);
+      const isNowOffSeason = !recipe.favSeasons.includes(nextSeason);
+
+      if (!wasOffSeason && isNowOffSeason) {
+        const prevRemaining = job.remainingWeeks;
+        job.remainingWeeks = prevRemaining * 2;
+        job.totalWeeks += job.remainingWeeks - prevRemaining;
+      } else if (wasOffSeason && !isNowOffSeason) {
+        const prevRemaining = job.remainingWeeks;
+        job.remainingWeeks = Math.max(1, Math.ceil(prevRemaining / 2));
+        job.totalWeeks = Math.max(
+          job.remainingWeeks,
+          job.totalWeeks - (prevRemaining - job.remainingWeeks),
+        );
+      }
+    }
   }
 
   // =========================================================================
