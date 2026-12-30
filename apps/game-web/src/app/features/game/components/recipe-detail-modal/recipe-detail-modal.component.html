@@ -8,8 +8,11 @@
       class="drawer-sheet font-ui w-full max-w-[380px] max-h-[88dvh] rounded-3xl flex flex-col overflow-hidden text-ink shadow-2xl"
       (click)="$event.stopPropagation()"
     >
-      <!-- Fixed Top Header: Top-Left Close + Recipe Kind Badge -->
+      <!-- Fixed Top Header: Recipe Kind Badge + Top-Right Close -->
       <div class="shrink-0 flex items-center justify-between gap-2 border-b border-wood-rim/40 px-4 pt-3 pb-2">
+        <span class="px-2.5 py-0.5 rounded-full bg-amber-900/10 text-amber-950 text-[11px] font-bold truncate">
+          {{ info.isCropRecipe ? '🌱 สูตรปลูกพืช' : '⚙️ สูตรผลิต' }} · {{ info.stationName }}
+        </span>
         <button
           type="button"
           class="px-2.5 py-1 rounded-xl bg-wood-mid text-white text-xs font-bold cursor-pointer shrink-0"
@@ -17,9 +20,6 @@
         >
           ✕ ปิด
         </button>
-        <span class="px-2.5 py-0.5 rounded-full bg-amber-900/10 text-amber-950 text-[11px] font-bold truncate">
-          {{ info.isCropRecipe ? '🌱 สูตรปลูกพืช' : '⚙️ สูตรผลิต' }} · {{ info.stationName }}
-        </span>
       </div>
 
       <!-- Scrollable Recipe Detail Body -->
