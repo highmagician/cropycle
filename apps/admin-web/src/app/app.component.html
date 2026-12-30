@@ -10,10 +10,13 @@
     <button [class.active]="tab() === 'npcs'" (click)="tab.set('npcs')">
       <img class="mini-icon" [src]="iconSrc('somsri')" alt="" /> บทพูด NPC
     </button>
+    <button [class.active]="tab() === 'debug'" (click)="tab.set('debug')">
+      <img class="mini-icon" [src]="iconSrc('settings')" alt="" /> Debug Save
+    </button>
   </nav>
   <span class="spacer"></span>
   <button class="reload" (click)="loadContent()" [disabled]="loading()">🔄 รีโหลด</button>
-  <span class="ro">อ่านอย่างเดียว</span>
+  <span class="ro">{{ tab() === 'debug' ? '🛠️ แก้ไข Local Save' : 'อ่านอย่างเดียว' }}</span>
 </header>
 
 <main>
@@ -170,6 +173,10 @@
       </article>
     }
     </div>
+  }
+
+  @case ('debug') {
+    <app-save-debugger [bundle]="bundle()" />
   }
 }
 }

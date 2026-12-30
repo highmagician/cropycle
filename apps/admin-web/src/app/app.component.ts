@@ -9,7 +9,9 @@ import type {
   QuestRequirement,
 } from '../../../game-web/src/app/core/models/game-save.models';
 
-type Tab = 'items' | 'quests' | 'npcs';
+import { SaveDebuggerComponent } from './debug-save/save-debugger.component';
+
+type Tab = 'items' | 'quests' | 'npcs' | 'debug';
 
 const CONTENT_BUNDLE_URL = '/api/v1/content/bundle.json';
 const SEASON_TH: Record<string, string> = { spring: 'ใบไม้ผลิ', summer: 'ร้อน', autumn: 'ใบไม้ร่วง', winter: 'หนาว' };
@@ -18,7 +20,7 @@ const TYPE_TH: Record<string, string> = { station: 'สถานี', tool: 'ท
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, SaveDebuggerComponent],
   styleUrl: './app.component.scss',
   templateUrl: './app.component.html',
 })
