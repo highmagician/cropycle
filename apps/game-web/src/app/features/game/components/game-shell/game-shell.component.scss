@@ -178,7 +178,8 @@
 
 /* Prevent standalone modal host elements from creating implicit grid rows */
 app-mission-info-modal,
-app-item-detail-modal {
+app-item-detail-modal,
+app-recipe-detail-modal {
   display: contents;
 }
 
