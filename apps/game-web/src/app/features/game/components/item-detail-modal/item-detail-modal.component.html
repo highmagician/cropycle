@@ -70,15 +70,19 @@
 
         <!-- Growth / Production Duration & Recipe -->
         @if (info.growRecipe; as rec) {
-          @let out = getCard(rec.outputCardId);
           <div class="rounded-xl p-2.5 bg-white/85 border border-wood-rim/50 space-y-1 text-xs">
             <div class="font-extrabold text-ink inline-flex items-center gap-1">
               <app-game-icon icon="seed_wheat" fallback="🌱" [size]="14" /> ระยะเวลาปลูก: <span class="text-emerald-800">{{ rec.turns }} สัปดาห์</span>
             </div>
-            <div class="text-[11px] text-ink-muted inline-flex items-center gap-1">
+            <div class="text-[11px] text-ink-muted flex items-center gap-1 flex-wrap">
               <span>ผลผลิตที่ได้:</span>
-              <app-game-icon [icon]="out.id" [fallback]="out.icon" [size]="14" />
-              <strong>{{ out.th }} ×{{ rec.qty }}</strong>
+              @for (o of getOutputs(rec); track o.cardId; let last = $last) {
+                @let out = getCard(o.cardId);
+                <span class="inline-flex items-center gap-0.5">
+                  <app-game-icon [icon]="out.id" [fallback]="out.icon" [size]="14" />
+                  <strong>{{ out.th }} ×{{ o.qty }}</strong>{{ last ? '' : ' + ' }}
+                </span>
+              }
             </div>
             @if (info.seasonsLabel) {
               <div class="text-[11px] text-ink-muted">ฤดูที่เหมาะสม: {{ info.seasonsLabel }}</div>
@@ -89,6 +93,16 @@
           <div class="rounded-xl p-2.5 bg-white/85 border border-wood-rim/50 space-y-1 text-xs">
             <div class="font-extrabold text-ink inline-flex items-center gap-1">
               <app-game-icon icon="hourglass" fallback="⏳" [size]="14" /> ระยะเวลา{{ info.card.subtype === 'crop' ? 'ปลูก' : 'ผลิต' }}: <span class="text-amber-800">{{ rec.turns }} สัปดาห์</span>
+            </div>
+            <div class="text-[11px] text-ink-muted flex items-center gap-1 flex-wrap">
+              <span>ผลผลิตที่ได้:</span>
+              @for (o of getOutputs(rec); track o.cardId; let last = $last) {
+                @let out = getCard(o.cardId);
+                <span class="inline-flex items-center gap-0.5">
+                  <app-game-icon [icon]="out.id" [fallback]="out.icon" [size]="14" />
+                  <strong>{{ out.th }} ×{{ o.qty }}</strong>{{ last ? '' : ' + ' }}
+                </span>
+              }
             </div>
             <div class="text-[11px] text-ink-muted flex items-center gap-1 flex-wrap">
               <span>วัตถุดิบ:</span>

@@ -33,6 +33,8 @@ import {
   SeasonalMissionObjectiveType,
   TradeOfferItem,
   TradePayload,
+  getJobOutputs,
+  getRecipeOutputs,
 } from '../models/game-save.models';
 import { GameEngineApi } from './game-engine.api';
 import { addInventoryCards, removeInventoryCards } from './inventory.helpers';
@@ -263,13 +265,20 @@ export class LocalGameEngineService implements GameEngineApi {
       return Promise.resolve(state);
     }
 
-    const { outputId, qty, quality } = plot.job;
-    const outDef = this.cards[outputId];
-    if (!outDef) {
-      return Promise.resolve(state);
+    const { outputId, quality } = plot.job;
+    const jobOutputs = getJobOutputs(plot.job);
+    const addedLabels: string[] = [];
+
+    for (const out of jobOutputs) {
+      const def = this.cards[out.cardId];
+      if (!def || out.qty <= 0) continue;
+      addInventoryCards(next.inventory, out.cardId, def.tier, out.qty, () => this.uid(), quality);
+      addedLabels.push(`${def.icon} ${def.th} ×${out.qty}`);
     }
 
-    addInventoryCards(next.inventory, outputId, outDef.tier, qty, () => this.uid(), quality);
+    if (addedLabels.length === 0) {
+      return Promise.resolve(state);
+    }
 
     plot.job = null;
 
@@ -280,7 +289,7 @@ export class LocalGameEngineService implements GameEngineApi {
         next,
         this.createBroadcast(
           'grandpa',
-          '“เยี่ยมมากหลาน! ผ่านการฝึกสอนครบแล้ว — เก็บเกี่ยว 🥬 ไชเท้า ×2 ชุดแรกเข้ากระเป๋าสำเร็จ! จากนี้ลุยสะสมของส่งหนี้ 40G ให้เสี่ยกำพลได้เลย!”',
+          `“เยี่ยมมากหลาน! ผ่านการฝึกสอนครบแล้ว — เก็บเกี่ยว ${addedLabels.join(' + ')} ชุดแรกเข้ากระเป๋าสำเร็จ! จากนี้ลุยสะสมของส่งหนี้ 40G ให้เสี่ยกำพลได้เลย!”`,
           'festival',
           next.week,
         ),
@@ -290,7 +299,7 @@ export class LocalGameEngineService implements GameEngineApi {
         next,
         this.createBroadcast(
           'grandpa',
-          `เก็บเกี่ยว ${outDef.icon} ${outDef.th} ×${qty} เข้ากระเป๋าเรียบร้อยแล้วนะหลาน!`,
+          `เก็บเกี่ยว ${addedLabels.join(' + ')} เข้ากระเป๋าเรียบร้อยแล้วนะหลาน!`,
           'tip',
           next.week,
         ),
@@ -325,10 +334,12 @@ export class LocalGameEngineService implements GameEngineApi {
       next.inventory = removeInventoryCards(next.inventory, inp.cardId, inp.qty);
     }
 
+    const primaryOut = evalResult.outputs[0] ?? { cardId: recipe.outputCardId, qty: evalResult.qty };
     plot.job = {
       recipeId: recipe.id,
-      outputId: recipe.outputCardId,
-      qty: evalResult.qty,
+      outputId: primaryOut.cardId,
+      qty: primaryOut.qty,
+      outputs: evalResult.outputs.length > 1 ? evalResult.outputs : undefined,
       remainingWeeks: evalResult.turns,
       totalWeeks: evalResult.turns,
       quality: 'normal',
@@ -341,13 +352,18 @@ export class LocalGameEngineService implements GameEngineApi {
       next.flags.world.tutorialStep = 9;
     }
 
-    const outDef = this.cards[recipe.outputCardId];
+    const outputsLabel = evalResult.outputs
+      .map((o) => {
+        const def = this.cards[o.cardId];
+        return `${def?.icon ?? ''} ${def?.th ?? o.cardId} ×${o.qty}`.trim();
+      })
+      .join(' + ');
     const stationDef = this.cards[plot.stationId];
     next.activeBroadcasts = this.buildBroadcasts(
       next,
       this.createBroadcast(
         'grandpa',
-        `วาง ${outDef?.icon ?? ''} ${outDef?.th ?? recipe.outputCardId} ×${evalResult.qty} บน ${stationDef?.th ?? plot.stationId} (⏳ ${evalResult.turns} สัปดาห์ · 1 MD)`,
+        `วาง ${outputsLabel} บน ${stationDef?.th ?? plot.stationId} (⏳ ${evalResult.turns} สัปดาห์ · 1 MD)`,
         'tip',
         next.week,
       ),
@@ -1144,8 +1160,9 @@ export class LocalGameEngineService implements GameEngineApi {
     for (const plot of state.plots) {
       stationsValue += this.cards[plot.stationId]?.assetValue ?? 0;
       if (plot.job) {
-        producingValue +=
-          this.getSellValue(state, plot.job.outputId, plot.job.quality) * plot.job.qty;
+        for (const out of getJobOutputs(plot.job)) {
+          producingValue += this.getSellValue(state, out.cardId, plot.job.quality) * out.qty;
+        }
       }
     }
 
@@ -1205,11 +1222,18 @@ export class LocalGameEngineService implements GameEngineApi {
       turns = Math.max(1, turns - 1);
     }
 
-    let qty = recipe.qty;
+    let bonusQty = 0;
     if (plot.kind === 'crop') {
-      if (state.tools.includes('soil_lore')) qty += 1;
-      if (season === 'autumn' && recipe.favSeasons?.includes('autumn')) qty += 1;
+      if (state.tools.includes('soil_lore')) bonusQty += 1;
+      if (season === 'autumn' && recipe.favSeasons?.includes('autumn')) bonusQty += 1;
     }
+
+    const baseOutputs = getRecipeOutputs(recipe);
+    const outputs = baseOutputs.map((out, idx) => ({
+      cardId: out.cardId,
+      qty: idx === 0 ? out.qty + bonusQty : out.qty,
+    }));
+    const qty = outputs[0]?.qty ?? recipe.qty + bonusQty;
 
     return {
       canStart: !plot.job && hasTool && hasAllInputs && !isWinterBlocked,
@@ -1218,6 +1242,7 @@ export class LocalGameEngineService implements GameEngineApi {
       isWinterBlocked,
       turns,
       qty,
+      outputs,
     };
   }
 

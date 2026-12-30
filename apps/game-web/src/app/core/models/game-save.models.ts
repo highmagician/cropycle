@@ -25,10 +25,19 @@ export interface InventoryStack {
   unitSellValue: number;
 }
 
+export interface RecipeOutput {
+  cardId: string;
+  qty: number;
+}
+
 export interface ActivePlotJob {
   recipeId: string;
+  /** Primary output card ID (used for plot sprite/icon & backward compatibility) */
   outputId: string;
+  /** Primary output quantity */
   qty: number;
+  /** Full list of outputs when a recipe yields multiple items */
+  outputs?: RecipeOutput[];
   remainingWeeks: number;
   totalWeeks: number;
   quality: CardQuality;
@@ -37,6 +46,15 @@ export interface ActivePlotJob {
   startedWeek?: number;
   /** Exact input cards consumed when starting this job */
   consumedInputs?: Array<{ cardId: string; qty: number }>;
+}
+
+export function getJobOutputs(
+  job: Pick<ActivePlotJob, 'outputId' | 'qty' | 'outputs'>,
+): RecipeOutput[] {
+  if (job.outputs && job.outputs.length > 0) {
+    return job.outputs;
+  }
+  return [{ cardId: job.outputId, qty: job.qty }];
 }
 
 export interface PlotSlot {
@@ -305,11 +323,24 @@ export interface RecipeDefinition {
   stations: string[];
   reqTool: string;
   inputs: Array<{ cardId: string; qty: number }>;
+  /** Primary output card ID (used for plot sprite/icon & backward compatibility) */
   outputCardId: string;
+  /** Primary output quantity */
   qty: number;
+  /** Optional multi-output list (when present & non-empty, supersedes single outputCardId/qty) */
+  outputs?: RecipeOutput[];
   turns: number;
   favSeasons?: SeasonId[];
   winterHardy?: boolean;
+}
+
+export function getRecipeOutputs(
+  recipe: Pick<RecipeDefinition, 'outputCardId' | 'qty' | 'outputs'>,
+): RecipeOutput[] {
+  if (recipe.outputs && recipe.outputs.length > 0) {
+    return recipe.outputs;
+  }
+  return [{ cardId: recipe.outputCardId, qty: recipe.qty }];
 }
 
 export interface SeasonDefinition {

@@ -173,7 +173,7 @@
         <article class="card">
           <div class="head">
             <img class="mini-icon" [src]="itemSpriteSrc(r.outputCardId)" [alt]="r.outputCardId" />
-            <b>{{ cardName(r.outputCardId) }} ×{{ r.qty }}</b>
+            <b>{{ recipeOutputsLabel(r) }}</b>
             <span class="tag">{{ r.turns }}w</span>
             <small><code>{{ r.id }}</code></small>
             <span class="spacer"></span>
@@ -185,13 +185,6 @@
 
           @if (editingRecipeId() === r.id) {
             <div class="form-grid" style="margin-top: 10px;">
-              <label>
-                ผลผลิต (outputCardId)
-                <select [ngModel]="r.outputCardId" (ngModelChange)="updateRecipeField(r.id, 'outputCardId', $event)">
-                  @for (c of allCards(); track c.id) { <option [value]="c.id">{{ c.th }} ({{ c.id }})</option> }
-                </select>
-              </label>
-              <label>จำนวนผลผลิต (qty) <input type="number" min="1" [ngModel]="r.qty" (ngModelChange)="updateRecipeField(r.id, 'qty', +$event || 1)" /></label>
               <label>เวลา (turns/สัปดาห์) <input type="number" min="1" [ngModel]="r.turns" (ngModelChange)="updateRecipeField(r.id, 'turns', +$event || 1)" /></label>
               <label>
                 เครื่องมือ (reqTool)
@@ -221,6 +214,21 @@
                 <input type="checkbox" [checked]="!!r.winterHardy" (change)="updateRecipeField(r.id, 'winterHardy', !r.winterHardy)" />
                 <span>❄️ ทนหนาว</span>
               </label>
+            </div>
+            <div class="sub-list">
+              <div class="head">
+                <h4>ผลผลิต (outputs — อันแรกคือผลผลิตหลัก)</h4>
+                <button type="button" (click)="addRecipeOutput(r.id)">+ เพิ่มผลผลิต</button>
+              </div>
+              @for (out of recipeOutputs(r); track $index) {
+                <div class="inline-edit">
+                  <select [ngModel]="out.cardId" (ngModelChange)="updateRecipeOutput(r.id, $index, $event, out.qty)">
+                    @for (c of allCards(); track c.id) { <option [value]="c.id">{{ c.th }} ({{ c.id }})</option> }
+                  </select>
+                  <input class="w-qty" type="number" min="1" [ngModel]="out.qty" (ngModelChange)="updateRecipeOutput(r.id, $index, out.cardId, $event)" />
+                  <button type="button" class="danger" [disabled]="recipeOutputs(r).length <= 1" (click)="removeRecipeOutput(r.id, $index)">×</button>
+                </div>
+              }
             </div>
             <div class="sub-list">
               <div class="head">

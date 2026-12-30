@@ -14,7 +14,7 @@ import {
   getStationSprite,
 } from '../../../../core/constants/game-assets.constants';
 import { GameContentStore } from '../../../../core/content/game-content.store';
-import { PlotSlot } from '../../../../core/models/game-save.models';
+import { ActivePlotJob, PlotSlot, getJobOutputs } from '../../../../core/models/game-save.models';
 import { GameIconComponent } from '../../../../shared/components/game-icon/game-icon.component';
 
 export interface IngredientDropPiece {
@@ -198,6 +198,12 @@ export class FarmingGridComponent {
     const reqTool = this.content.cards()[stationId]?.reqTool;
     if (!reqTool) return true;
     return this.ownedTools().includes(reqTool);
+  }
+
+  getJobOutputsLabel(job: ActivePlotJob): string {
+    return getJobOutputs(job)
+      .map((o) => `${this.getOutputName(o.cardId)} ×${o.qty}`)
+      .join(' + ');
   }
 
   isDigging(plot: PlotSlot): boolean {

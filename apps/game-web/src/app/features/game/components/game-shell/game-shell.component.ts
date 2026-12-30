@@ -24,9 +24,11 @@ import {
   InventoryStack,
   NpcId,
   PlotSlot,
+  RecipeDefinition,
   SceneId,
   TradeOfferItem,
   TradePurchaseItem,
+  getRecipeOutputs,
 } from '../../../../core/models/game-save.models';
 import { GameStateService } from '../../../../core/services/game-state.service';
 import { BottomActionBarComponent } from '../bottom-action-bar/bottom-action-bar.component';
@@ -1412,5 +1414,9 @@ export class GameShellComponent implements OnInit {
 
   getSeedRecipeId(seedCardId: string): string {
     return `grow_${seedCardId.replace('_seed', '')}`;
+  }
+
+  getRecipeOutputs(recipe: RecipeDefinition) {
+    return getRecipeOutputs(recipe);
   }
 }

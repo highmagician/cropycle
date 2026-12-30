@@ -82,6 +82,19 @@ export function validateBundle(bundle) {
     if (!cardIds.has(recipe.outputCardId)) {
       errors.push(`Recipe ${recipe.id}: unknown outputCardId "${recipe.outputCardId}"`);
     }
+    if (Array.isArray(recipe.outputs)) {
+      if (recipe.outputs.length === 0) {
+        errors.push(`Recipe ${recipe.id}: outputs array must not be empty`);
+      }
+      for (const out of recipe.outputs) {
+        if (!cardIds.has(out.cardId)) {
+          errors.push(`Recipe ${recipe.id}: unknown output cardId "${out.cardId}"`);
+        }
+        if (typeof out.qty !== 'number' || out.qty < 1) {
+          errors.push(`Recipe ${recipe.id}: invalid output qty "${out.qty}" for "${out.cardId}"`);
+        }
+      }
+    }
   }
 
   for (const chain of bundle.questChains) {

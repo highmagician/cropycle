@@ -651,10 +651,16 @@ export class SaveDebuggerComponent implements OnInit {
       const p = s.plots.find((x) => x.id === plotId);
       if (!p) return;
       delete p.diggingWeeks;
+      const outputs =
+        recipe.outputs && recipe.outputs.length > 0
+          ? recipe.outputs.map((o) => ({ cardId: o.cardId, qty: o.qty }))
+          : [{ cardId: recipe.outputCardId, qty: recipe.qty }];
+      const primary = outputs[0];
       const job: ActivePlotJob = {
         recipeId: recipe.id,
-        outputId: recipe.outputCardId,
-        qty: recipe.qty,
+        outputId: primary.cardId,
+        qty: primary.qty,
+        outputs: outputs.length > 1 ? outputs : undefined,
         remainingWeeks: recipe.turns,
         totalWeeks: recipe.turns,
         quality: 'normal',

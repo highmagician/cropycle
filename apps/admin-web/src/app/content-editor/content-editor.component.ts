@@ -5,16 +5,18 @@ import {
   resolveGameIconSrc,
 } from '../../../../game-web/src/app/core/constants/game-assets.constants';
 import type { GameContentBundle } from '../../../../game-web/src/app/core/content/game-content.api';
-import type {
-  CardDefinition,
-  CardTier,
-  DialogueLine,
-  NpcDefinition,
-  NpcId,
-  RecipeDefinition,
-  SeasonId,
-  SeasonalMissionDefinition,
-  SeasonalMissionObjectiveType,
+import {
+  getRecipeOutputs,
+  type CardDefinition,
+  type CardTier,
+  type DialogueLine,
+  type NpcDefinition,
+  type NpcId,
+  type RecipeDefinition,
+  type RecipeOutput,
+  type SeasonId,
+  type SeasonalMissionDefinition,
+  type SeasonalMissionObjectiveType,
 } from '../../../../game-web/src/app/core/models/game-save.models';
 
 type CardType = CardDefinition['type'];
@@ -162,12 +164,11 @@ export class ContentEditorComponent {
     const cards = this.bundle().cards ?? {};
     return (this.bundle().recipes ?? []).filter((r) => {
       if (!q) return true;
-      const out = cards[r.outputCardId];
-      return (
-        r.id.toLowerCase().includes(q) ||
-        r.outputCardId.toLowerCase().includes(q) ||
-        (out?.th ?? '').toLowerCase().includes(q)
-      );
+      if (r.id.toLowerCase().includes(q)) return true;
+      return getRecipeOutputs(r).some((o) => {
+        const out = cards[o.cardId];
+        return o.cardId.toLowerCase().includes(q) || (out?.th ?? '').toLowerCase().includes(q);
+      });
     });
   });
 
@@ -389,6 +390,67 @@ export class ContentEditorComponent {
       draft.recipes = draft.recipes.map((r) =>
         r.id === recipeId ? { ...r, inputs: r.inputs.filter((_, i) => i !== idx) } : r,
       );
+    });
+  }
+
+  recipeOutputs(recipe: RecipeDefinition): RecipeOutput[] {
+    return getRecipeOutputs(recipe);
+  }
+
+  recipeOutputsLabel(recipe: RecipeDefinition): string {
+    return getRecipeOutputs(recipe)
+      .map((o) => `${this.cardName(o.cardId)} ×${o.qty}`)
+      .join(' + ');
+  }
+
+  addRecipeOutput(recipeId: string): void {
+    const fallback = this.allCards()[0]?.id ?? 'turnip';
+    this.mutate((draft) => {
+      draft.recipes = draft.recipes.map((r) => {
+        if (r.id !== recipeId) return r;
+        const nextOutputs: RecipeOutput[] = [...getRecipeOutputs(r), { cardId: fallback, qty: 1 }];
+        return {
+          ...r,
+          outputCardId: nextOutputs[0].cardId,
+          qty: nextOutputs[0].qty,
+          outputs: nextOutputs,
+        };
+      });
+    });
+  }
+
+  updateRecipeOutput(recipeId: string, idx: number, cardId: string, qty: number): void {
+    const cleanQty = Math.max(1, Math.floor(Number(qty) || 1));
+    this.mutate((draft) => {
+      draft.recipes = draft.recipes.map((r) => {
+        if (r.id !== recipeId) return r;
+        const nextOutputs = getRecipeOutputs(r).map((o, i) =>
+          i === idx ? { cardId, qty: cleanQty } : o,
+        );
+        return {
+          ...r,
+          outputCardId: nextOutputs[0].cardId,
+          qty: nextOutputs[0].qty,
+          outputs: nextOutputs.length > 1 ? nextOutputs : undefined,
+        };
+      });
+    });
+  }
+
+  removeRecipeOutput(recipeId: string, idx: number): void {
+    this.mutate((draft) => {
+      draft.recipes = draft.recipes.map((r) => {
+        if (r.id !== recipeId) return r;
+        const current = getRecipeOutputs(r);
+        if (current.length <= 1) return r;
+        const nextOutputs = current.filter((_, i) => i !== idx);
+        return {
+          ...r,
+          outputCardId: nextOutputs[0].cardId,
+          qty: nextOutputs[0].qty,
+          outputs: nextOutputs.length > 1 ? nextOutputs : undefined,
+        };
+      });
     });
   }
 

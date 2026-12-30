@@ -466,11 +466,16 @@
                   @let out = getCard(rec.outputCardId);
                   <div class="rounded-xl p-2.5 bg-white/85 border border-wood-rim/60 space-y-1">
                     <div class="flex items-center justify-between gap-2">
-                      <span class="font-extrabold inline-flex items-center gap-1.5">
-                        <app-game-icon [icon]="out.id" [fallback]="out.icon" [size]="18" />
-                        {{ out.th }} ×{{ rec.qty }}
+                      <span class="font-extrabold inline-flex items-center gap-1 flex-wrap">
+                        @for (ro of getRecipeOutputs(rec); track ro.cardId; let last = $last) {
+                          @let roCard = getCard(ro.cardId);
+                          <span class="inline-flex items-center gap-1">
+                            <app-game-icon [icon]="roCard.id" [fallback]="roCard.icon" [size]="18" />
+                            {{ roCard.th }} ×{{ ro.qty }}{{ last ? '' : ' + ' }}
+                          </span>
+                        }
                       </span>
-                      <span class="text-[11px] font-bold text-amber-800 inline-flex items-center gap-1">
+                      <span class="text-[11px] font-bold text-amber-800 inline-flex items-center gap-1 shrink-0">
                         <app-game-icon icon="hourglass" fallback="⏳" [size]="12" /> {{ rec.turns }}w · ขาย {{ out.sellValue }}G
                       </span>
                     </div>
