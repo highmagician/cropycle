@@ -72,6 +72,7 @@ export class CloudSyncService {
 
   private lastReadAt = 0;
   private lastSyncedHash: string | null = null;
+  private profileSyncedForUid: string | null = null;
   private dirty = false;
   private writeTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -144,6 +145,7 @@ export class CloudSyncService {
             this._pendingConflict.set(null);
             this._status.set('idle');
             this.lastSyncedHash = null;
+            this.profileSyncedForUid = null;
           }
         });
 
@@ -266,6 +268,7 @@ export class CloudSyncService {
     this.lastReadAt = now;
 
     try {
+      void this.syncUserProfile(fs, user);
       const ref = fs.mod.doc(fs.db, 'users', user.uid, 'saves', 'cropycle');
       const snap = await fs.mod.getDoc(ref);
       const localState = this.getStateFn?.() ?? null;
@@ -478,6 +481,26 @@ export class CloudSyncService {
       completedQuests: completedSeasonal + completedChains + completedShorts,
       updatedAt: updatedAtMs,
     };
+  }
+
+  private async syncUserProfile(
+    fs: { db: Firestore; mod: FirestoreLiteModule },
+    user: User,
+  ): Promise<void> {
+    if (this.profileSyncedForUid === user.uid) return;
+    try {
+      const profileRef = fs.mod.doc(fs.db, 'users', user.uid);
+      await fs.mod.setDoc(profileRef, {
+        uid: user.uid,
+        email: (user.email ?? '').slice(0, 120),
+        displayName: (user.displayName ?? '').slice(0, 100),
+        photoURL: (user.photoURL ?? '').slice(0, 500),
+        lastSeenAt: Date.now(),
+      });
+      this.profileSyncedForUid = user.uid;
+    } catch {
+      // Non-fatal: save sync must keep working even if profile rules aren't deployed yet
+    }
   }
 
   // =========================================================================

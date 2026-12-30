@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, input, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { resolveGameIconSrc } from '../../../../game-web/src/app/core/constants/game-assets.constants';
 import { GAME_CONSTANTS } from '../../../../game-web/src/app/core/constants/game-data.constants';
@@ -15,9 +15,15 @@ import type {
   SeasonId,
   SeasonalMissionDefinition,
 } from '../../../../game-web/src/app/core/models/game-save.models';
+import {
+  AdminFirebaseService,
+  BOOTSTRAP_OWNER_EMAIL,
+  PlayerProfileRecord,
+} from '../services/admin-firebase.service';
 
 type VillagerId = Exclude<NpcId, 'grandpa'>;
 type DebugSection = 'world' | 'inventory' | 'plots' | 'tools' | 'quests' | 'json';
+type StorageMode = 'local' | 'firestore';
 
 interface InventoryGroup {
   key: string;
@@ -52,7 +58,9 @@ const VILLAGERS: VillagerId[] = ['somsri', 'tom', 'mint', 'kamphon'];
   styleUrl: './save-debugger.component.scss',
 })
 export class SaveDebuggerComponent implements OnInit {
+  readonly fb = inject(AdminFirebaseService);
   readonly bundle = input<GameContentBundle | null>(null);
+  readonly bootstrapOwnerEmail = BOOTSTRAP_OWNER_EMAIL;
 
   readonly sections: Array<{ id: DebugSection; label: string }> = [
     { id: 'world', label: '🗓️ เวลา & โลก' },
@@ -63,6 +71,7 @@ export class SaveDebuggerComponent implements OnInit {
     { id: 'json', label: '{ } Raw JSON' },
   ];
 
+  readonly storageMode = signal<StorageMode>('local');
   readonly activeSection = signal<DebugSection>('world');
   readonly availableKeys = signal<string[]>([]);
   readonly selectedKey = signal<string>(`${GAME_CONSTANTS.STORAGE_PREFIX}default`);
@@ -70,6 +79,14 @@ export class SaveDebuggerComponent implements OnInit {
   readonly dirty = signal(false);
   readonly bumpUpdatedAtOnSave = signal(true);
   readonly notice = signal<{ kind: 'ok' | 'err'; text: string } | null>(null);
+
+  // Firestore mode state
+  readonly players = signal<PlayerProfileRecord[]>([]);
+  readonly selectedPlayerUid = signal<string>('');
+  readonly manualUid = signal<string>('');
+  readonly cloudLoading = signal(false);
+  readonly cloudSaving = signal(false);
+  readonly loadedCloudUid = signal<string | null>(null);
 
   // Inventory add form
   readonly addCardId = signal<string>('gold_coin');
@@ -214,6 +231,156 @@ export class SaveDebuggerComponent implements OnInit {
   onSelectKey(key: string): void {
     this.selectedKey.set(key);
     this.loadSelectedSave();
+  }
+
+  async setStorageMode(mode: StorageMode): Promise<void> {
+    if (this.storageMode() === mode) return;
+    this.storageMode.set(mode);
+    this.notice.set(null);
+    this.jsonError.set(null);
+
+    if (mode === 'local') {
+      this.loadedCloudUid.set(null);
+      this.refreshKeyList();
+      this.loadSelectedSave();
+      return;
+    }
+
+    this.save.set(null);
+    this.rawJson.set('');
+    this.dirty.set(false);
+    await this.fb.init();
+    if (this.fb.isAdmin()) {
+      await this.refreshPlayers();
+    }
+  }
+
+  async onCloudSignIn(): Promise<void> {
+    this.notice.set(null);
+    const ok = await this.fb.signInWithGoogle();
+    if (ok) {
+      await this.fb.refreshRole();
+      if (this.fb.isAdmin()) {
+        await this.refreshPlayers();
+      }
+    }
+  }
+
+  async onCloudSignOut(): Promise<void> {
+    await this.fb.signOutUser();
+    this.players.set([]);
+    this.loadedCloudUid.set(null);
+    this.save.set(null);
+    this.rawJson.set('');
+    this.dirty.set(false);
+  }
+
+  async refreshPlayers(): Promise<void> {
+    if (!this.fb.isAdmin()) return;
+    this.cloudLoading.set(true);
+    this.notice.set(null);
+    try {
+      const list = await this.fb.listPlayers();
+      this.players.set(list);
+      if (list.length > 0 && !this.selectedPlayerUid()) {
+        this.selectedPlayerUid.set(list[0].uid);
+      }
+    } catch (err) {
+      this.flash(
+        'err',
+        `โหลดรายชื่อผู้เล่นไม่สำเร็จ: ${err instanceof Error ? err.message : 'Permission denied'}`,
+      );
+    } finally {
+      this.cloudLoading.set(false);
+    }
+  }
+
+  async onSelectPlayer(uid: string): Promise<void> {
+    this.selectedPlayerUid.set(uid);
+    if (uid) {
+      await this.loadCloudSave(uid);
+    }
+  }
+
+  async loadCloudSave(uidOverride?: string): Promise<void> {
+    const uid = (uidOverride ?? this.manualUid().trim()) || this.selectedPlayerUid().trim();
+    if (!uid) {
+      this.flash('err', 'กรุณาเลือกผู้เล่นหรือกรอก UID ก่อน');
+      return;
+    }
+    this.cloudLoading.set(true);
+    this.notice.set(null);
+    this.jsonError.set(null);
+    try {
+      const loaded = await this.fb.loadPlayerSave(uid);
+      this.loadedCloudUid.set(uid);
+      if (!loaded) {
+        this.save.set(null);
+        this.rawJson.set('');
+        this.dirty.set(false);
+        this.flash('err', `ไม่พบเซฟบน Firestore สำหรับ UID: ${uid}`);
+        return;
+      }
+      this.save.set(loaded.save);
+      this.rawJson.set(JSON.stringify(loaded.save, null, 2));
+      this.dirty.set(false);
+      this.flash('ok', `☁️ โหลดเซฟของ ${uid} สำเร็จ`);
+    } catch (err) {
+      this.flash('err', `โหลดเซฟไม่สำเร็จ: ${err instanceof Error ? err.message : 'Error'}`);
+    } finally {
+      this.cloudLoading.set(false);
+    }
+  }
+
+  async saveCurrent(): Promise<void> {
+    if (this.storageMode() === 'local') {
+      this.saveToLocalStorage();
+      return;
+    }
+    const current = this.save();
+    const uid = this.loadedCloudUid() || this.manualUid().trim() || this.selectedPlayerUid().trim();
+    if (!current || !uid || this.cloudSaving()) return;
+
+    this.cloudSaving.set(true);
+    try {
+      const toWrite = this.clone(current);
+      const savedAtMs = this.bumpUpdatedAtOnSave()
+        ? Date.now()
+        : Math.max(1, Math.floor(Date.parse(toWrite.updatedAt) || Date.now()));
+      toWrite.updatedAt = new Date(savedAtMs).toISOString();
+
+      await this.fb.savePlayerSave(uid, toWrite, savedAtMs);
+      this.save.set(toWrite);
+      this.rawJson.set(JSON.stringify(toWrite, null, 2));
+      this.dirty.set(false);
+      this.flash('ok', `☁️ บันทึกเซฟขึ้น Firestore (${uid}) เรียบร้อยแล้ว`);
+    } catch (err) {
+      this.flash('err', `บันทึกขึ้น Firestore ไม่สำเร็จ: ${err instanceof Error ? err.message : 'Error'}`);
+    } finally {
+      this.cloudSaving.set(false);
+    }
+  }
+
+  async deleteCurrentSave(): Promise<void> {
+    if (this.storageMode() === 'local') {
+      this.deleteSave();
+      return;
+    }
+    const uid = this.loadedCloudUid() || this.manualUid().trim() || this.selectedPlayerUid().trim();
+    if (!uid) return;
+    if (!window.confirm(`ต้องการลบเซฟบน Firestore ของ UID "${uid}" ใช่หรือไม่?`)) return;
+    this.cloudSaving.set(true);
+    try {
+      await this.fb.deletePlayerSave(uid);
+      this.save.set(null);
+      this.rawJson.set('');
+      this.dirty.set(false);
+      this.flash('ok', `🗑️ ลบเซฟบน Firestore ของ ${uid} เรียบร้อยแล้ว`);
+    } catch (err) {
+      this.flash('err', `ลบไม่สำเร็จ: ${err instanceof Error ? err.message : 'Error'}`);
+    } finally {
+      this.cloudSaving.set(false);
+    }
   }
 
   saveToLocalStorage(): void {

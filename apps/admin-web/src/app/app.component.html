@@ -13,10 +13,13 @@
     <button [class.active]="tab() === 'debug'" (click)="tab.set('debug')">
       <img class="mini-icon" [src]="iconSrc('settings')" alt="" /> Debug Save
     </button>
+    <button [class.active]="tab() === 'admins'" (click)="tab.set('admins')">
+      <img class="mini-icon" [src]="iconSrc('npc_kamphon')" alt="" /> จัดการ Admin
+    </button>
   </nav>
   <span class="spacer"></span>
   <button class="reload" (click)="loadContent()" [disabled]="loading()">🔄 รีโหลด</button>
-  <span class="ro">{{ tab() === 'debug' ? '🛠️ แก้ไข Local Save' : 'อ่านอย่างเดียว' }}</span>
+  <span class="ro">{{ tab() === 'debug' ? '🛠️ Debug Save' : tab() === 'admins' ? '👑 จัดการสิทธิ์' : 'อ่านอย่างเดียว' }}</span>
 </header>
 
 <main>
@@ -177,6 +180,10 @@
 
   @case ('debug') {
     <app-save-debugger [bundle]="bundle()" />
+  }
+
+  @case ('admins') {
+    <app-admin-users />
   }
 }
 }

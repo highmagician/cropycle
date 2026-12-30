@@ -1,0 +1,169 @@
+<section class="adm-root">
+  <!-- Auth & Role Header -->
+  <div class="card adm-row">
+    @if (fb.user(); as u) {
+      <div class="adm-user">
+        @if (u.photoURL) {
+          <img class="avatar" [src]="u.photoURL" [alt]="u.displayName || u.email || 'User'" />
+        }
+        <div>
+          <div class="adm-name">
+            <b>{{ u.displayName || 'ผู้ใช้งาน' }}</b>
+            @if (fb.isOwner()) {
+              <span class="pill owner">👑 Owner</span>
+            } @else if (fb.isAdmin()) {
+              <span class="pill admin">🛡️ Admin</span>
+            } @else {
+              <span class="pill none">⛔ ไม่มีสิทธิ์ Admin</span>
+            }
+          </div>
+          <div class="muted">{{ u.email }}</div>
+        </div>
+      </div>
+      <div class="adm-actions">
+        @if (fb.isAdmin()) {
+          <button type="button" (click)="loadAdmins()" [disabled]="loading()">🔄 โหลดรายชื่อใหม่</button>
+        }
+        <button type="button" (click)="onSignOut()">ออกจากระบบ</button>
+      </div>
+    } @else {
+      <div>
+        <h3>🔐 เข้าสู่ระบบจัดการ Admin</h3>
+        <p class="muted">ล็อกอินด้วย Google Account ที่มีสิทธิ์ Admin หรือ Owner (Owner หลัก: <code>{{ bootstrapOwnerEmail }}</code>)</p>
+      </div>
+      <button type="button" class="primary" (click)="onSignIn()">🔐 เข้าสู่ระบบด้วย Google</button>
+    }
+  </div>
+
+  @if (fb.authError(); as aErr) {
+    <div class="adm-notice err">{{ aErr }}</div>
+  }
+  @if (notice(); as n) {
+    <div class="adm-notice" [class.err]="n.kind === 'err'">{{ n.text }}</div>
+  }
+
+  @if (fb.isSignedIn() && !fb.isAdmin()) {
+    <div class="card adm-empty">
+      <h3>⛔ บัญชีนี้ยังไม่มีสิทธิ์ Admin</h3>
+      <p class="muted">
+        กรุณาติดต่อ Owner (<code>{{ bootstrapOwnerEmail }}</code>) เพื่อเพิ่มอีเมลของคุณเข้าในรายชื่อ Admin
+      </p>
+    </div>
+  } @else if (fb.isAdmin()) {
+    <!-- Owner-only Add Admin Form -->
+    @if (fb.isOwner()) {
+      <div class="card">
+        <h3>➕ เพิ่ม Admin / Owner</h3>
+        <div class="adm-form">
+          <label>
+            อีเมล Google Account
+            <input
+              type="email"
+              placeholder="name@gmail.com"
+              [ngModel]="newEmail()"
+              (ngModelChange)="newEmail.set($event)"
+            />
+          </label>
+          <label>
+            ชื่อเรียก (ไม่บังคับ)
+            <input
+              type="text"
+              placeholder="เช่น ทีม QA / Dev"
+              [ngModel]="newDisplayName()"
+              (ngModelChange)="newDisplayName.set($event)"
+            />
+          </label>
+          <label class="w-role">
+            ระดับสิทธิ์ (Level)
+            <select [ngModel]="newRole()" (ngModelChange)="newRole.set($event)">
+              <option value="admin">🛡️ Admin (ดู/แก้เซฟผู้เล่นได้)</option>
+              <option value="owner">👑 Owner (จัดการ Admin + แก้เซฟได้)</option>
+            </select>
+          </label>
+          <button
+            type="button"
+            class="primary"
+            [disabled]="saving() || !newEmail().trim()"
+            (click)="onAddAdmin()"
+          >
+            {{ saving() ? 'กำลังบันทึก...' : '+ เพิ่มสิทธิ์' }}
+          </button>
+        </div>
+      </div>
+    } @else {
+      <div class="card muted">
+        🛡️ คุณอยู่ในระดับ <b>Admin</b> — สามารถดูรายชื่อ Admin ได้อย่างเดียว หากต้องการเพิ่ม/ลบ หรือเปลี่ยนระดับสิทธิ์ต้องใช้บัญชีระดับ <b>Owner</b>
+      </div>
+    }
+
+    <!-- Admin Roster Table -->
+    <div class="card">
+      <div class="adm-row">
+        <h3>👥 รายชื่อ Admin ทั้งหมด ({{ admins().length }} คน)</h3>
+        @if (loading()) {
+          <span class="muted">กำลังโหลด...</span>
+        }
+      </div>
+
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>อีเมล</th>
+              <th>ชื่อเรียก</th>
+              <th>ระดับ (Level)</th>
+              <th>เพิ่ม/แก้ไขโดย</th>
+              <th>อัปเดตล่าสุด</th>
+              @if (fb.isOwner()) {
+                <th>จัดการ</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (m of admins(); track m.email) {
+              <tr>
+                <td>
+                  <b>{{ m.email }}</b>
+                  @if (m.isBootstrapOwner) {
+                    <span class="pill owner" style="margin-left: 6px;">หลัก</span>
+                  }
+                </td>
+                <td>{{ m.displayName || '-' }}</td>
+                <td>
+                  @if (fb.isOwner() && !m.isBootstrapOwner) {
+                    <select
+                      class="role-select"
+                      [ngModel]="m.role"
+                      [disabled]="saving()"
+                      (ngModelChange)="onChangeRole(m, $event)"
+                    >
+                      <option value="admin">🛡️ Admin</option>
+                      <option value="owner">👑 Owner</option>
+                    </select>
+                  } @else if (m.role === 'owner') {
+                    <span class="pill owner">👑 Owner</span>
+                  } @else {
+                    <span class="pill admin">🛡️ Admin</span>
+                  }
+                </td>
+                <td class="muted">{{ m.addedBy || '-' }}</td>
+                <td class="muted">{{ formatTime(m.updatedAt) }}</td>
+                @if (fb.isOwner()) {
+                  <td>
+                    @if (m.isBootstrapOwner) {
+                      <span class="muted">ไม่สามารถลบได้</span>
+                    } @else {
+                      <button type="button" class="danger" [disabled]="saving()" (click)="onRemoveAdmin(m)">
+                        ลบสิทธิ์
+                      </button>
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</section>

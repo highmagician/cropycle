@@ -2,35 +2,111 @@
   <!-- Top Storage & Action Bar -->
   <div class="card dbg-toolbar">
     <div class="dbg-row">
-      <label class="dbg-inline-field">
-        <span>Save Key (LocalStorage)</span>
-        <select [ngModel]="selectedKey()" (ngModelChange)="onSelectKey($event)">
-          @for (k of availableKeys(); track k) {
-            <option [value]="k">{{ k }}</option>
-          }
-        </select>
-      </label>
-
-      <div class="dbg-actions">
-        <button type="button" (click)="refreshKeyList(); loadSelectedSave()">🔄 โหลดใหม่</button>
-        <button
-          type="button"
-          class="primary"
-          [disabled]="!save()"
-          (click)="saveToLocalStorage()"
-        >
-          💾 บันทึกลง LocalStorage{{ dirty() ? ' *' : '' }}
+      <div class="dbg-subtabs">
+        <button type="button" [class.active]="storageMode() === 'local'" (click)="setStorageMode('local')">
+          💾 LocalStorage (เครื่องนี้)
         </button>
-        <button type="button" [disabled]="!save()" (click)="copyJson()">📋 คัดลอก JSON</button>
-        <button type="button" [disabled]="!save()" (click)="downloadJson()">📤 ส่งออก</button>
-        <label class="dbg-upload-btn">
-          📥 นำเข้า JSON
-          <input type="file" accept="application/json,.json" (change)="onUploadJsonFile($event)" />
-        </label>
-        <button type="button" class="danger" [disabled]="!save()" (click)="deleteSave()">🗑️ ลบ Save</button>
-        <a class="dbg-link-btn" href="/play/farm" target="_blank" rel="noopener">🎮 เปิดหน้าเกม ↗</a>
+        <button type="button" [class.active]="storageMode() === 'firestore'" (click)="setStorageMode('firestore')">
+          ☁️ Firestore (เลือกบัญชีผู้เล่น)
+        </button>
       </div>
+      <a class="dbg-link-btn" href="/play/farm" target="_blank" rel="noopener">🎮 เปิดหน้าเกม ↗</a>
     </div>
+
+    @if (storageMode() === 'local') {
+      <div class="dbg-row">
+        <label class="dbg-inline-field">
+          <span>Save Key (LocalStorage)</span>
+          <select [ngModel]="selectedKey()" (ngModelChange)="onSelectKey($event)">
+            @for (k of availableKeys(); track k) {
+              <option [value]="k">{{ k }}</option>
+            }
+          </select>
+        </label>
+
+        <div class="dbg-actions">
+          <button type="button" (click)="refreshKeyList(); loadSelectedSave()">🔄 โหลดใหม่</button>
+          <button type="button" class="primary" [disabled]="!save()" (click)="saveCurrent()">
+            💾 บันทึกลง LocalStorage{{ dirty() ? ' *' : '' }}
+          </button>
+          <button type="button" [disabled]="!save()" (click)="copyJson()">📋 คัดลอก JSON</button>
+          <button type="button" [disabled]="!save()" (click)="downloadJson()">📤 ส่งออก</button>
+          <label class="dbg-upload-btn">
+            📥 นำเข้า JSON
+            <input type="file" accept="application/json,.json" (change)="onUploadJsonFile($event)" />
+          </label>
+          <button type="button" class="danger" [disabled]="!save()" (click)="deleteCurrentSave()">🗑️ ลบ Save</button>
+        </div>
+      </div>
+    } @else {
+      <!-- Firestore Auth & Player Selector -->
+      @if (!fb.isSignedIn()) {
+        <div class="dbg-row">
+          <span class="muted">ล็อกอินด้วย Google Account ที่มีสิทธิ์ Admin / Owner เพื่อดูและแก้ไขเซฟของผู้เล่นบน Firestore</span>
+          <button type="button" class="primary" (click)="onCloudSignIn()">🔐 เข้าสู่ระบบด้วย Google</button>
+        </div>
+      } @else if (!fb.isAdmin()) {
+        <div class="dbg-row">
+          <span class="muted">⛔ บัญชี <b>{{ fb.user()?.email }}</b> ยังไม่มีสิทธิ์ Admin (ติดต่อ Owner: <code>{{ bootstrapOwnerEmail }}</code>)</span>
+          <button type="button" (click)="onCloudSignOut()">ออกจากระบบ</button>
+        </div>
+      } @else {
+        <div class="dbg-row">
+          <span class="muted">
+            เข้าสู่ระบบ: <b>{{ fb.user()?.email }}</b>
+            ({{ fb.isOwner() ? '👑 Owner' : '🛡️ Admin' }})
+          </span>
+          <div class="dbg-actions">
+            <button type="button" (click)="refreshPlayers()" [disabled]="cloudLoading()">🔄 รีเฟรชรายชื่อผู้เล่น</button>
+            <button type="button" (click)="onCloudSignOut()">ออกจากระบบ</button>
+          </div>
+        </div>
+
+        <div class="dbg-add-bar">
+          <select [ngModel]="selectedPlayerUid()" (ngModelChange)="onSelectPlayer($event)">
+            <option value="">-- เลือกผู้เล่นจาก Firestore ({{ players().length }} บัญชี) --</option>
+            @for (pl of players(); track pl.uid) {
+              <option [value]="pl.uid">
+                {{ pl.displayName || 'ไม่มีชื่อ' }} ({{ pl.email || pl.uid }})
+              </option>
+            }
+          </select>
+          <input
+            placeholder="หรือกรอก UID โดยตรง..."
+            [ngModel]="manualUid()"
+            (ngModelChange)="manualUid.set($event)"
+          />
+          <button type="button" [disabled]="cloudLoading()" (click)="loadCloudSave()">
+            {{ cloudLoading() ? 'กำลังโหลด...' : '☁️ โหลดเซฟ' }}
+          </button>
+        </div>
+
+        <div class="dbg-actions">
+          <button
+            type="button"
+            class="primary"
+            [disabled]="!save() || cloudSaving() || !loadedCloudUid()"
+            (click)="saveCurrent()"
+          >
+            {{ cloudSaving() ? 'กำลังบันทึก...' : '☁️ บันทึกขึ้น Firestore' }}{{ dirty() ? ' *' : '' }}
+          </button>
+          <button type="button" [disabled]="!save()" (click)="copyJson()">📋 คัดลอก JSON</button>
+          <button type="button" [disabled]="!save()" (click)="downloadJson()">📤 ส่งออก</button>
+          <label class="dbg-upload-btn">
+            📥 นำเข้า JSON
+            <input type="file" accept="application/json,.json" (change)="onUploadJsonFile($event)" />
+          </label>
+          <button
+            type="button"
+            class="danger"
+            [disabled]="!loadedCloudUid() || cloudSaving()"
+            (click)="deleteCurrentSave()"
+          >
+            🗑️ ลบ Save บน Cloud
+          </button>
+        </div>
+      }
+    }
 
     <div class="dbg-meta-row">
       <label class="dbg-check">
@@ -46,6 +122,9 @@
       }
     </div>
 
+    @if (fb.authError(); as aErr) {
+      <div class="dbg-notice err">{{ aErr }}</div>
+    }
     @if (notice(); as n) {
       <div class="dbg-notice" [class.err]="n.kind === 'err'">{{ n.text }}</div>
     }
@@ -53,11 +132,19 @@
 
   @if (!save(); as noSave) {
     <div class="card dbg-empty">
-      <h3>ไม่พบข้อมูลเซฟใน <code>{{ selectedKey() }}</code></h3>
-      <p>
-        เปิดหน้าเกม <a href="/play/farm" target="_blank" rel="noopener">/play/farm</a> อย่างน้อย 1 ครั้งเพื่อให้เกมสร้างเซฟเริ่มต้น
-        หรือนำเข้าไฟล์ Save JSON ด้วยปุ่ม <b>📥 นำเข้า JSON</b> ด้านบน
-      </p>
+      @if (storageMode() === 'local') {
+        <h3>ไม่พบข้อมูลเซฟใน <code>{{ selectedKey() }}</code></h3>
+        <p>
+          เปิดหน้าเกม <a href="/play/farm" target="_blank" rel="noopener">/play/farm</a> อย่างน้อย 1 ครั้งเพื่อให้เกมสร้างเซฟเริ่มต้น
+          หรือนำเข้าไฟล์ Save JSON ด้วยปุ่ม <b>📥 นำเข้า JSON</b> ด้านบน
+        </p>
+      } @else {
+        <h3>เลือกบัญชีผู้เล่นเพื่อโหลดเซฟจาก Firestore</h3>
+        <p>
+          เลือกจากรายชื่อด้านบน หรือกรอก UID ของผู้เล่นแล้วกด <b>☁️ โหลดเซฟ</b>
+          (ผู้เล่นที่เคยซิงก์หลังจากอัปเดตนี้จะปรากฏในรายชื่ออัตโนมัติ)
+        </p>
+      }
     </div>
   } @else {
     @let s = save()!;
