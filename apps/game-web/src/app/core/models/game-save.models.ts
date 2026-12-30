@@ -318,10 +318,25 @@ export interface CardDefinition {
   desc: string;
 }
 
+export type PlayerAttributeCategory = 'skill' | 'perk' | 'lore' | 'key_item';
+
+export interface PlayerAttributeDefinition {
+  id: string;
+  category: PlayerAttributeCategory;
+  name: string;
+  th: string;
+  icon: string;
+  assetValue?: number;
+  desc: string;
+}
+
 export interface RecipeDefinition {
   id: string;
   stations: string[];
-  reqTool: string;
+  /** Legacy single required tool/skill ID (prefer `reqAttributes`) */
+  reqTool?: string;
+  /** Required player attributes to start this recipe (empty/omitted = no requirement) */
+  reqAttributes?: string[];
   inputs: Array<{ cardId: string; qty: number }>;
   /** Primary output card ID (used for plot sprite/icon & backward compatibility) */
   outputCardId: string;
@@ -332,6 +347,15 @@ export interface RecipeDefinition {
   turns: number;
   favSeasons?: SeasonId[];
   winterHardy?: boolean;
+}
+
+export function getRecipeReqAttributes(
+  recipe: Pick<RecipeDefinition, 'reqTool' | 'reqAttributes'>,
+): string[] {
+  if (Array.isArray(recipe.reqAttributes)) {
+    return recipe.reqAttributes.map((s) => s.trim()).filter(Boolean);
+  }
+  return recipe.reqTool?.trim() ? [recipe.reqTool.trim()] : [];
 }
 
 export function getRecipeOutputs(

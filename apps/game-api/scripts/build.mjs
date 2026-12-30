@@ -20,6 +20,9 @@ function writeJson(filename, data) {
 export function buildContentBundle() {
   const itemsData = readJson('items.json');
   const stationsToolsData = readJson('stations-tools.json');
+  const attributesData = fs.existsSync(path.join(contentDir, 'attributes.json'))
+    ? readJson('attributes.json')
+    : { attributes: {} };
   const recipesData = readJson('recipes.json');
   const seasonsData = readJson('seasons.json');
   const npcsData = readJson('npcs.json');
@@ -31,6 +34,7 @@ export function buildContentBundle() {
   const stations = stationsToolsData.stations;
   const tools = stationsToolsData.tools;
   const cards = { ...items, ...stations, ...tools };
+  const attributes = attributesData.attributes ?? {};
 
   const seasonMap = Object.fromEntries(seasonsData.seasons.map((s) => [s.id, s]));
 
@@ -40,6 +44,7 @@ export function buildContentBundle() {
     stations,
     tools,
     cards,
+    attributes,
     qualityMultipliers: itemsData.qualityMultipliers,
     recipes: recipesData.recipes,
     seasons: seasonsData.seasons,
@@ -71,8 +76,8 @@ export function validateBundle(bundle) {
     if (!Array.isArray(recipe.stations) || !recipe.stations.some((s) => cardIds.has(s))) {
       errors.push(`Recipe ${recipe.id}: must reference at least one known station`);
     }
-    if (recipe.reqTool && !cardIds.has(recipe.reqTool)) {
-      errors.push(`Recipe ${recipe.id}: unknown reqTool "${recipe.reqTool}"`);
+    if (recipe.reqAttributes !== undefined && !Array.isArray(recipe.reqAttributes)) {
+      errors.push(`Recipe ${recipe.id}: reqAttributes must be an array of strings`);
     }
     for (const input of recipe.inputs ?? []) {
       if (!cardIds.has(input.cardId)) {
@@ -154,6 +159,7 @@ export function emitStaticApi() {
   writeJson('bundle.json', bundle);
   writeJson('items.json', bundle.items);
   writeJson('stations-tools.json', { stations: bundle.stations, tools: bundle.tools });
+  writeJson('attributes.json', bundle.attributes);
   writeJson('recipes.json', bundle.recipes);
   writeJson('seasons.json', {
     seasons: bundle.seasons,

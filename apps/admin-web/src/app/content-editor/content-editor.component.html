@@ -100,9 +100,10 @@
                     <label>ราคาขาย <input type="number" min="0" [ngModel]="c.sellValue" (ngModelChange)="updateCardNumber(c.id, 'sellValue', $event)" /></label>
                     <label>ราคาซื้อ <input type="number" min="0" [ngModel]="c.buyValue" (ngModelChange)="updateCardNumber(c.id, 'buyValue', $event)" /></label>
                     <label>
-                      เครื่องมือที่ต้องใช้
+                      ทักษะ / เครื่องมือที่ต้องใช้
                       <select [ngModel]="c.reqTool ?? ''" (ngModelChange)="updateCardField(c.id, 'reqTool', $event || undefined)">
                         <option value="">(ไม่ต้องใช้)</option>
+                        @for (sk of skillAttributes(); track sk.id) { <option [value]="sk.id">{{ sk.icon }} {{ sk.th }} ({{ sk.id }})</option> }
                         @for (tl of toolCards(); track tl.id) { <option [value]="tl.id">{{ tl.th }} ({{ tl.id }})</option> }
                       </select>
                     </label>
@@ -159,6 +160,87 @@
     </div>
   }
 
+  <!-- 1.5 ATTRIBUTES EDITOR -->
+  @case ('attributes') {
+    <div class="bar">
+      <input placeholder="ค้นหา id / ชื่อ / คำอธิบาย" [ngModel]="attrSearch()" (ngModelChange)="attrSearch.set($event)" />
+      <span class="count">{{ filteredAttributes().length }} คุณสมบัติ</span>
+      <span class="spacer"></span>
+      <button type="button" class="primary" (click)="showNewAttrForm.set(!showNewAttrForm())">
+        {{ showNewAttrForm() ? '✕ ปิดฟอร์ม' : '+ เพิ่ม Attribute ใหม่' }}
+      </button>
+    </div>
+
+    @if (showNewAttrForm()) {
+      <div class="card edit-box">
+        <h4>➕ สร้าง Player Attribute ใหม่ (ทักษะ / เปิร์ก / ความรู้ตามเนื้อเรื่อง / ของสำคัญ)</h4>
+        <div class="form-grid">
+          <label>ID (a-z, 0-9, _) <input placeholder="เช่น lore_secret_tea" [ngModel]="newAttrId()" (ngModelChange)="newAttrId.set($event)" /></label>
+          <label>ชื่อไทย <input placeholder="สูตรชาลับ" [ngModel]="newAttrTh()" (ngModelChange)="newAttrTh.set($event)" /></label>
+          <label>ชื่ออังกฤษ <input placeholder="Secret Tea Lore" [ngModel]="newAttrName()" (ngModelChange)="newAttrName.set($event)" /></label>
+          <label>
+            หมวดหมู่
+            <select [ngModel]="newAttrCategory()" (ngModelChange)="newAttrCategory.set($event)">
+              @for (cat of attrCategories; track cat[0]) { <option [value]="cat[0]">{{ cat[1] }}</option> }
+            </select>
+          </label>
+          <label>Icon / Emoji <input placeholder="✨" [ngModel]="newAttrIcon()" (ngModelChange)="newAttrIcon.set($event)" /></label>
+          <div class="end-col">
+            <button type="button" class="primary" [disabled]="!newAttrId().trim()" (click)="createAttribute()">สร้าง</button>
+          </div>
+        </div>
+      </div>
+    }
+
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr><th>Icon</th><th>ชื่อ</th><th>id</th><th>หมวดหมู่</th><th>มูลค่าสินทรัพย์</th><th>คำอธิบาย</th><th>จัดการ</th></tr>
+        </thead>
+        <tbody>
+          @for (a of filteredAttributes(); track a.id) {
+            <tr>
+              <td style="text-align:center; font-size:18px;">{{ a.icon }}</td>
+              <td><b>{{ a.th }}</b><br /><small>{{ a.name }}</small></td>
+              <td><code>{{ a.id }}</code></td>
+              <td>{{ attrCategoryTh[a.category] }}</td>
+              <td class="num">{{ a.assetValue ?? 0 }}</td>
+              <td class="desc">{{ a.desc }}</td>
+              <td class="act-cell">
+                <button type="button" (click)="editingAttrId.set(editingAttrId() === a.id ? null : a.id)">
+                  {{ editingAttrId() === a.id ? 'เสร็จ' : '✏️ แก้' }}
+                </button>
+                <button type="button" class="danger" (click)="deleteAttribute(a.id)">ลบ</button>
+              </td>
+            </tr>
+            @if (editingAttrId() === a.id) {
+              <tr class="edit-row">
+                <td colspan="7">
+                  <div class="form-grid">
+                    <label>ชื่อไทย <input [ngModel]="a.th" (ngModelChange)="updateAttributeField(a.id, 'th', $event)" /></label>
+                    <label>ชื่ออังกฤษ <input [ngModel]="a.name" (ngModelChange)="updateAttributeField(a.id, 'name', $event)" /></label>
+                    <label>Icon / Emoji <input [ngModel]="a.icon" (ngModelChange)="updateAttributeField(a.id, 'icon', $event)" /></label>
+                    <label>
+                      หมวดหมู่
+                      <select [ngModel]="a.category" (ngModelChange)="updateAttributeField(a.id, 'category', $event)">
+                        @for (cat of attrCategories; track cat[0]) { <option [value]="cat[0]">{{ cat[1] }}</option> }
+                      </select>
+                    </label>
+                    <label>มูลค่าสินทรัพย์ (assetValue) <input type="number" min="0" [ngModel]="a.assetValue ?? 0" (ngModelChange)="updateAttributeNumber(a.id, $event)" /></label>
+                  </div>
+                  <label style="margin-top: 8px;">
+                    คำอธิบาย
+                    <textarea rows="2" [ngModel]="a.desc" (ngModelChange)="updateAttributeField(a.id, 'desc', $event)"></textarea>
+                  </label>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
   <!-- 2. RECIPES EDITOR -->
   @case ('recipes') {
     <div class="bar">
@@ -186,12 +268,6 @@
           @if (editingRecipeId() === r.id) {
             <div class="form-grid" style="margin-top: 10px;">
               <label>เวลา (turns/สัปดาห์) <input type="number" min="1" [ngModel]="r.turns" (ngModelChange)="updateRecipeField(r.id, 'turns', +$event || 1)" /></label>
-              <label>
-                เครื่องมือ (reqTool)
-                <select [ngModel]="r.reqTool" (ngModelChange)="updateRecipeField(r.id, 'reqTool', $event)">
-                  @for (tl of toolCards(); track tl.id) { <option [value]="tl.id">{{ tl.th }} ({{ tl.id }})</option> }
-                </select>
-              </label>
             </div>
             <div class="row-checks">
               <span class="muted">สถานี:</span>
@@ -214,6 +290,30 @@
                 <input type="checkbox" [checked]="!!r.winterHardy" (change)="updateRecipeField(r.id, 'winterHardy', !r.winterHardy)" />
                 <span>❄️ ทนหนาว</span>
               </label>
+            </div>
+            <div class="sub-list">
+              <div class="head">
+                <h4>เงื่อนไข Attribute ที่ต้องมี (reqAttributes — ว่าง = ไม่ต้องใช้)</h4>
+                <button type="button" (click)="addRecipeReqAttribute(r.id)">+ เพิ่มเงื่อนไข</button>
+              </div>
+              @for (attrId of recipeReqAttributes(r); track $index) {
+                <div class="inline-edit">
+                  <select [ngModel]="attrId" (ngModelChange)="updateRecipeReqAttribute(r.id, $index, $event)">
+                    @if (isCustomUnlockAttribute(attrId)) {
+                      <option [value]="attrId">กำหนดเอง: {{ attrId }}</option>
+                    }
+                    @for (grp of unlockAttributeGroups(); track grp.group) {
+                      <optgroup [label]="grp.group">
+                        @for (opt of grp.options; track opt.id) {
+                          <option [value]="opt.id">{{ opt.label }}</option>
+                        }
+                      </optgroup>
+                    }
+                  </select>
+                  <button type="button" (click)="promptCustomRecipeReqAttribute(r.id, $index, attrId)">+ เอง</button>
+                  <button type="button" class="danger" (click)="removeRecipeReqAttribute(r.id, $index)">×</button>
+                </div>
+              }
             </div>
             <div class="sub-list">
               <div class="head">
@@ -248,6 +348,7 @@
           } @else {
             <p class="meta">
               สถานี: {{ r.stations.join(', ') }} · ฤดู: {{ seasonsText(r.favSeasons) || 'ทุกฤดู' }}
+              @if (recipeReqAttributes(r).length) { · 🔒 {{ recipeReqAttributesLabel(r) }} }
               @if (r.winterHardy) { · ❄️ ทนหนาว }
             </p>
           }

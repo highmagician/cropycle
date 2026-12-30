@@ -6,6 +6,7 @@ import {
   MetaUpgradeDefinition,
   NpcDefinition,
   NpcId,
+  PlayerAttributeDefinition,
   QuestChainDefinition,
   QuestPerkDefinition,
   RecipeDefinition,
@@ -22,6 +23,8 @@ export interface GameContentBundle {
   stations: Record<string, CardDefinition>;
   tools: Record<string, CardDefinition>;
   cards: Record<string, CardDefinition>;
+  /** Non-item player attributes (skills, perks, story knowledge, key items) */
+  attributes?: Record<string, PlayerAttributeDefinition>;
   qualityMultipliers: Record<CardQuality, { label: string; badge: string; mult: number }>;
   recipes: readonly RecipeDefinition[];
   seasons: readonly SeasonDefinition[];

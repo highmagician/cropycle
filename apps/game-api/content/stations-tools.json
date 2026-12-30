@@ -110,54 +110,6 @@
       "buyValue": 5,
       "assetValue": 4,
       "desc": "เครื่องมือติดตัวตั้งแต่เริ่ม ใช้ขุดแปลงปลูกเพิ่ม (สัปดาห์ละ 1 แปลง) และดูแลเรือนกระจก"
-    },
-    "milling": {
-      "id": "milling",
-      "type": "tool",
-      "tier": 2,
-      "name": "Milling Skill",
-      "th": "ทักษะโรงสี",
-      "icon": "🥣",
-      "sellValue": 0,
-      "buyValue": 0,
-      "assetValue": 5,
-      "desc": "ได้รับจากเควสต์ของป้าสมศรี — ปลดล็อกการใช้งาน โรงสี-ปั่น เครื่องคั้นน้ำ และเตาอบ"
-    },
-    "weaving": {
-      "id": "weaving",
-      "type": "tool",
-      "tier": 2,
-      "name": "Weaving Skill",
-      "th": "ทักษะเย็บทอ",
-      "icon": "🪡",
-      "sellValue": 0,
-      "buyValue": 0,
-      "assetValue": 7,
-      "desc": "ได้รับจากเควสต์ของช่างต้อม — ปลดล็อกการใช้งาน กี่ทอผ้า (Weaving Loom)"
-    },
-    "soil_lore": {
-      "id": "soil_lore",
-      "type": "tool",
-      "tier": 2,
-      "name": "Soil Mastery",
-      "th": "ทักษะบำรุงดิน",
-      "icon": "📘",
-      "sellValue": 0,
-      "buyValue": 0,
-      "assetValue": 9,
-      "desc": "ได้รับจากเควสต์ของป้าสมศรี — เก็บเกี่ยวพืชจากแปลงปลูกได้ผลผลิตเพิ่ม +1 ใบเสมอ"
-    },
-    "frost_craft": {
-      "id": "frost_craft",
-      "type": "tool",
-      "tier": 3,
-      "name": "Frost Craft",
-      "th": "ทักษะงานหนาว",
-      "icon": "🧊",
-      "sellValue": 0,
-      "buyValue": 0,
-      "assetValue": 9,
-      "desc": "ได้รับจากเควสต์ของมิ้นท์ — ปลดล็อกสูตร Winter Scarf (24G), Frost Jam และชุดสปาสมุนไพร"
     }
   }
 }

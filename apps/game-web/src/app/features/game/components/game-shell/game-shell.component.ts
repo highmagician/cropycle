@@ -29,6 +29,7 @@ import {
   TradeOfferItem,
   TradePurchaseItem,
   getRecipeOutputs,
+  getRecipeReqAttributes,
 } from '../../../../core/models/game-save.models';
 import { GameStateService } from '../../../../core/services/game-state.service';
 import { BottomActionBarComponent } from '../bottom-action-bar/bottom-action-bar.component';
@@ -1418,5 +1419,13 @@ export class GameShellComponent implements OnInit {
 
   getRecipeOutputs(recipe: RecipeDefinition) {
     return getRecipeOutputs(recipe);
+  }
+
+  getRecipeReqAttributes(recipe: RecipeDefinition): string[] {
+    return getRecipeReqAttributes(recipe);
+  }
+
+  getAttributeDisplay(attrId: string) {
+    return this.store.content.getAttributeDisplay(attrId);
   }
 }

@@ -231,14 +231,14 @@
                   </div>
                   <div class="flex flex-wrap gap-1.5">
                     @for (toolId of store.ownedTools(); track toolId) {
-                      @let tool = getCard(toolId);
+                      @let attr = getAttributeDisplay(toolId);
                       <button
                         type="button"
                         class="inline-flex items-center gap-1.5 px-2 py-1 rounded-xl bg-white/90 border border-amber-400/70 text-[11px] font-bold text-ink cursor-pointer"
                         (click)="onOpenItemInfo(toolId)"
                       >
-                        <app-game-icon [icon]="toolId" [fallback]="tool.icon" [size]="16" />
-                        <span>{{ tool.th }}</span>
+                        <app-game-icon [icon]="toolId" [fallback]="attr.icon" [size]="16" />
+                        <span>{{ attr.th }}</span>
                       </button>
                     }
                   </div>
@@ -488,11 +488,19 @@
                         </span>
                       }
                     </div>
-                    <div class="text-[11px] text-ink-muted inline-flex items-center gap-1">
-                      <span>ทักษะ:</span>
-                      <app-game-icon [icon]="rec.reqTool" [fallback]="getCard(rec.reqTool).icon" [size]="14" />
-                      <strong>{{ getCard(rec.reqTool).th }}</strong>
-                    </div>
+                    @let reqAttrs = getRecipeReqAttributes(rec);
+                    @if (reqAttrs.length > 0) {
+                      <div class="text-[11px] text-ink-muted flex items-center gap-1 flex-wrap">
+                        <span>เงื่อนไข:</span>
+                        @for (attrId of reqAttrs; track attrId; let last = $last) {
+                          @let attr = getAttributeDisplay(attrId);
+                          <span class="inline-flex items-center gap-0.5">
+                            <app-game-icon [icon]="attrId" [fallback]="attr.icon" [size]="14" />
+                            <strong>{{ attr.th }}</strong>{{ last ? '' : ' + ' }}
+                          </span>
+                        }
+                      </div>
+                    }
                   </div>
                 }
               </div>

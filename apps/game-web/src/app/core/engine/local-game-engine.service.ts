@@ -35,6 +35,7 @@ import {
   TradePayload,
   getJobOutputs,
   getRecipeOutputs,
+  getRecipeReqAttributes,
 } from '../models/game-save.models';
 import { GameEngineApi } from './game-engine.api';
 import { addInventoryCards, removeInventoryCards } from './inventory.helpers';
@@ -1166,7 +1167,11 @@ export class LocalGameEngineService implements GameEngineApi {
       }
     }
 
-    const toolsValue = state.tools.reduce((sum, tid) => sum + (this.cards[tid]?.assetValue ?? 0), 0);
+    const attributes = this.content.attributes();
+    const toolsValue = state.tools.reduce(
+      (sum, tid) => sum + (this.cards[tid]?.assetValue ?? attributes[tid]?.assetValue ?? 0),
+      0,
+    );
 
     let goldValue = 0;
     let goodsValue = producingValue;
@@ -1189,7 +1194,17 @@ export class LocalGameEngineService implements GameEngineApi {
 
   evaluateRecipe(state: GameSaveState, plot: PlotSlot, recipe: RecipeDefinition) {
     const season = state.season;
-    const hasTool = state.tools.includes(recipe.reqTool);
+    const reqAttributes = getRecipeReqAttributes(recipe);
+    const attrContext = {
+      ownedTools: state.tools,
+      unlockedUpgrades: state.flags.oneTimeQuests.unlockedUpgrades,
+      npcFavor: state.flags.npcFavor,
+      completedMissionIds: [
+        ...(state.flags.oneTimeQuests.completedSeasonalMissionIds ?? []),
+        ...(state.flags.oneTimeQuests.completedShortQuestIds ?? []),
+      ],
+    };
+    const hasTool = reqAttributes.every((attr) => this.hasPlayerAttribute(attr, attrContext));
     const isWinterBlocked =
       season === 'winter' &&
       plot.stationId === 'farm_plot' &&
@@ -1238,6 +1253,7 @@ export class LocalGameEngineService implements GameEngineApi {
     return {
       canStart: !plot.job && hasTool && hasAllInputs && !isWinterBlocked,
       hasTool,
+      reqAttributes,
       hasAllInputs,
       isWinterBlocked,
       turns,

@@ -208,7 +208,11 @@ export class GameStateService {
       }
     }
 
-    const toolsValue = s.tools.reduce((sum, tid) => sum + (cards[tid]?.assetValue ?? 0), 0);
+    const attributes = this.content.attributes();
+    const toolsValue = s.tools.reduce(
+      (sum, tid) => sum + (cards[tid]?.assetValue ?? attributes[tid]?.assetValue ?? 0),
+      0,
+    );
 
     let goldValue = 0;
     let goodsValue = producingValue;

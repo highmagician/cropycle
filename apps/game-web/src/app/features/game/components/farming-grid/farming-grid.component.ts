@@ -189,9 +189,8 @@ export class FarmingGridComponent {
   }
 
   getRequiredToolName(stationId: string): string {
-    const cards = this.content.cards();
-    const reqTool = cards[stationId]?.reqTool;
-    return reqTool ? (cards[reqTool]?.th ?? reqTool) : '';
+    const reqTool = this.content.cards()[stationId]?.reqTool;
+    return reqTool ? this.content.getAttributeDisplay(reqTool).th : '';
   }
 
   hasRequiredTool(stationId: string): boolean {

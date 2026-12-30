@@ -7,11 +7,14 @@ import {
 import type { GameContentBundle } from '../../../../game-web/src/app/core/content/game-content.api';
 import {
   getRecipeOutputs,
+  getRecipeReqAttributes,
   type CardDefinition,
   type CardTier,
   type DialogueLine,
   type NpcDefinition,
   type NpcId,
+  type PlayerAttributeCategory,
+  type PlayerAttributeDefinition,
   type RecipeDefinition,
   type RecipeOutput,
   type SeasonId,
@@ -20,7 +23,7 @@ import {
 } from '../../../../game-web/src/app/core/models/game-save.models';
 
 type CardType = CardDefinition['type'];
-export type ContentEditorSection = 'items' | 'recipes' | 'quests' | 'npcs' | 'json';
+export type ContentEditorSection = 'items' | 'attributes' | 'recipes' | 'quests' | 'npcs' | 'json';
 
 const SEASON_IDS: SeasonId[] = ['summer', 'autumn', 'winter', 'spring'];
 const SEASON_TH: Record<SeasonId, string> = {
@@ -32,8 +35,14 @@ const SEASON_TH: Record<SeasonId, string> = {
 const TYPE_TH: Record<CardType, string> = {
   good: 'สินค้า',
   station: 'สถานี',
-  tool: 'ทักษะ / เครื่องมือ',
+  tool: 'เครื่องมือ',
   currency: 'เหรียญ',
+};
+const ATTR_CATEGORY_TH: Record<PlayerAttributeCategory, string> = {
+  skill: 'ทักษะ (Skill)',
+  perk: 'เปิร์ก (Perk)',
+  lore: 'ความรู้ / เนื้อเรื่อง (Lore)',
+  key_item: 'ของสำคัญตามเนื้อเรื่อง (Key Item)',
 };
 const ALL_NPCS: NpcId[] = ['grandpa', 'somsri', 'tom', 'mint', 'kamphon'];
 const VILLAGER_NPCS: Array<Exclude<NpcId, 'grandpa'>> = ['somsri', 'tom', 'mint', 'kamphon'];
@@ -53,6 +62,10 @@ export class ContentEditorComponent {
   readonly seasonIds = SEASON_IDS;
   readonly seasonTh = SEASON_TH;
   readonly types = Object.entries(TYPE_TH) as Array<[CardType, string]>;
+  readonly attrCategories = Object.entries(ATTR_CATEGORY_TH) as Array<
+    [PlayerAttributeCategory, string]
+  >;
+  readonly attrCategoryTh = ATTR_CATEGORY_TH;
   readonly allNpcs = ALL_NPCS;
   readonly villagerNpcs = VILLAGER_NPCS;
 
@@ -67,6 +80,16 @@ export class ContentEditorComponent {
   readonly newItemName = signal('');
   readonly newItemType = signal<CardType>('good');
   readonly newItemSubtype = signal<string>('crop');
+
+  // Attributes filter & edit state
+  readonly attrSearch = signal('');
+  readonly editingAttrId = signal<string | null>(null);
+  readonly showNewAttrForm = signal(false);
+  readonly newAttrId = signal('');
+  readonly newAttrTh = signal('');
+  readonly newAttrName = signal('');
+  readonly newAttrCategory = signal<PlayerAttributeCategory>('skill');
+  readonly newAttrIcon = signal('✨');
 
   // Recipes filter & edit state
   readonly recipeSearch = signal('');
@@ -86,18 +109,45 @@ export class ContentEditorComponent {
   );
   readonly toolCards = computed(() => this.allCards().filter((c) => c.type === 'tool'));
   readonly stationCards = computed(() => this.allCards().filter((c) => c.type === 'station'));
+  readonly allAttributes = computed(() =>
+    Object.values(this.bundle().attributes ?? {}).sort((a, b) => a.th.localeCompare(b.th, 'th')),
+  );
+  readonly skillAttributes = computed(() =>
+    this.allAttributes().filter((a) => a.category === 'skill'),
+  );
+  readonly filteredAttributes = computed(() => {
+    const q = this.attrSearch().trim().toLowerCase();
+    return this.allAttributes().filter(
+      (a) => !q || [a.id, a.name, a.th, a.desc].some((s) => (s ?? '').toLowerCase().includes(q)),
+    );
+  });
+
   readonly unlockAttributeGroups = computed(() => {
     const groups: Array<{ group: string; options: Array<{ id: string; label: string; short: string }> }> = [];
+    const seen = new Set<string>();
 
-    const tools = this.toolCards().map((t) => ({
-      id: t.id,
-      label: `${t.th} (${t.id})`,
-      short: t.th,
-    }));
-    if (tools.length) groups.push({ group: 'ทักษะ / เครื่องมือ', options: tools });
+    const skills: Array<{ id: string; label: string; short: string }> = [];
+    for (const a of this.allAttributes()) {
+      if (a.category !== 'skill' || seen.has(a.id)) continue;
+      seen.add(a.id);
+      skills.push({ id: a.id, label: `${a.icon} ${a.th} (${a.id})`, short: a.th });
+    }
+    if (skills.length) groups.push({ group: 'ทักษะ (Skill Attributes)', options: skills });
 
-    const seen = new Set<string>(tools.map((t) => t.id));
+    const tools: Array<{ id: string; label: string; short: string }> = [];
+    for (const t of this.toolCards()) {
+      if (seen.has(t.id)) continue;
+      seen.add(t.id);
+      tools.push({ id: t.id, label: `${t.th} (${t.id})`, short: t.th });
+    }
+    if (tools.length) groups.push({ group: 'เครื่องมือ (Tools)', options: tools });
+
     const perksAndFlags: Array<{ id: string; label: string; short: string }> = [];
+    for (const a of this.allAttributes()) {
+      if (a.category === 'skill' || seen.has(a.id)) continue;
+      seen.add(a.id);
+      perksAndFlags.push({ id: a.id, label: `${a.icon} ${a.th} (${a.id})`, short: a.th });
+    }
     for (const p of this.bundle().questPerks ?? []) {
       if (seen.has(p.id)) continue;
       seen.add(p.id);
@@ -307,6 +357,72 @@ export class ContentEditorComponent {
   }
 
   // =========================================================================
+  // Attributes CRUD
+  // =========================================================================
+
+  createAttribute(): void {
+    const id = this.newAttrId()
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9_]/g, '_');
+    if (!id) return;
+    if (this.bundle().attributes?.[id]) {
+      window.alert(`มี Attribute id "${id}" อยู่แล้ว`);
+      return;
+    }
+    const attr: PlayerAttributeDefinition = {
+      id,
+      category: this.newAttrCategory(),
+      name: this.newAttrName().trim() || id,
+      th: this.newAttrTh().trim() || id,
+      icon: this.newAttrIcon().trim() || '✨',
+      assetValue: 0,
+      desc: '',
+    };
+    this.mutate((draft) => {
+      draft.attributes = { ...(draft.attributes ?? {}), [id]: attr };
+    });
+    this.newAttrId.set('');
+    this.newAttrTh.set('');
+    this.newAttrName.set('');
+    this.showNewAttrForm.set(false);
+    this.editingAttrId.set(id);
+  }
+
+  updateAttributeField<K extends keyof PlayerAttributeDefinition>(
+    attrId: string,
+    field: K,
+    value: PlayerAttributeDefinition[K],
+  ): void {
+    this.mutate((draft) => {
+      const existing = draft.attributes?.[attrId];
+      if (!existing) return;
+      draft.attributes = {
+        ...(draft.attributes ?? {}),
+        [attrId]: { ...existing, [field]: value },
+      };
+    });
+  }
+
+  updateAttributeNumber(attrId: string, val: number): void {
+    const n = Math.max(0, Math.floor(Number(val) || 0));
+    this.updateAttributeField(attrId, 'assetValue', n);
+  }
+
+  deleteAttribute(attrId: string): void {
+    if (!window.confirm(`ต้องการลบ Attribute "${attrId}" ใช่หรือไม่?`)) return;
+    this.mutate((draft) => {
+      if (!draft.attributes) return;
+      const next = { ...draft.attributes };
+      delete next[attrId];
+      draft.attributes = next;
+    });
+    if (this.editingAttrId() === attrId) {
+      this.editingAttrId.set(null);
+    }
+  }
+
+  // =========================================================================
   // Recipes CRUD
   // =========================================================================
 
@@ -316,7 +432,7 @@ export class ContentEditorComponent {
     const newRecipe: RecipeDefinition = {
       id,
       stations: ['farm_plot'],
-      reqTool: 'hoe',
+      reqAttributes: [],
       inputs: [{ cardId: firstCard, qty: 1 }],
       outputCardId: firstCard,
       qty: 1,
@@ -327,6 +443,68 @@ export class ContentEditorComponent {
       draft.recipes = [...draft.recipes, newRecipe];
     });
     this.editingRecipeId.set(id);
+  }
+
+  recipeReqAttributes(recipe: RecipeDefinition): string[] {
+    return getRecipeReqAttributes(recipe);
+  }
+
+  recipeReqAttributesLabel(recipe: RecipeDefinition): string {
+    const map = this.unlockAttributeMap();
+    return getRecipeReqAttributes(recipe)
+      .map((id) => map.get(id) ?? id)
+      .join(' + ');
+  }
+
+  addRecipeReqAttribute(recipeId: string): void {
+    const fallback = this.unlockAttributeGroups()[0]?.options[0]?.id ?? 'milling';
+    this.mutate((draft) => {
+      draft.recipes = draft.recipes.map((r) => {
+        if (r.id !== recipeId) return r;
+        const nextAttrs = [...getRecipeReqAttributes(r), fallback];
+        const { reqTool: _legacy, ...rest } = r;
+        return { ...rest, reqAttributes: nextAttrs };
+      });
+    });
+  }
+
+  updateRecipeReqAttribute(recipeId: string, idx: number, attrId: string): void {
+    const trimmed = attrId.trim();
+    this.mutate((draft) => {
+      draft.recipes = draft.recipes.map((r) => {
+        if (r.id !== recipeId) return r;
+        const nextAttrs = getRecipeReqAttributes(r)
+          .map((a, i) => (i === idx ? trimmed : a))
+          .filter(Boolean);
+        const { reqTool: _legacy, ...rest } = r;
+        return { ...rest, reqAttributes: nextAttrs };
+      });
+    });
+  }
+
+  promptCustomRecipeReqAttribute(recipeId: string, idx: number, current?: string): void {
+    const input = window.prompt(
+      'ระบุรหัส Attribute เงื่อนไข (เช่น milling, lore_secret, key_letter, favor:somsri>=3, mission:m1):',
+      current ?? '',
+    );
+    if (input === null) return;
+    const trimmed = input.trim();
+    if (!trimmed) {
+      this.removeRecipeReqAttribute(recipeId, idx);
+      return;
+    }
+    this.updateRecipeReqAttribute(recipeId, idx, trimmed);
+  }
+
+  removeRecipeReqAttribute(recipeId: string, idx: number): void {
+    this.mutate((draft) => {
+      draft.recipes = draft.recipes.map((r) => {
+        if (r.id !== recipeId) return r;
+        const nextAttrs = getRecipeReqAttributes(r).filter((_, i) => i !== idx);
+        const { reqTool: _legacy, ...rest } = r;
+        return { ...rest, reqAttributes: nextAttrs };
+      });
+    });
   }
 
   updateRecipeField<K extends keyof RecipeDefinition>(

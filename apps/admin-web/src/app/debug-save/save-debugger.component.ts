@@ -127,9 +127,14 @@ export class SaveDebuggerComponent implements OnInit {
     this.allCards().filter((c) => c.type === 'station'),
   );
 
-  readonly toolCards = computed(() =>
-    this.allCards().filter((c) => c.type === 'tool'),
-  );
+  readonly toolCards = computed(() => {
+    const tools = this.allCards().filter((c) => c.type === 'tool');
+    const seen = new Set(tools.map((t) => t.id));
+    const attrEntries = Object.values(this.bundle()?.attributes ?? {})
+      .filter((a) => !seen.has(a.id))
+      .map((a) => ({ id: a.id, th: a.th, icon: a.icon, name: a.name }));
+    return [...tools, ...attrEntries];
+  });
 
   readonly allRecipes = computed(() => this.bundle()?.recipes ?? []);
 

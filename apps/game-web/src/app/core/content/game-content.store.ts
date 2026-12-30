@@ -5,6 +5,7 @@ import {
   MetaUpgradeDefinition,
   NpcDefinition,
   NpcId,
+  PlayerAttributeDefinition,
   QuestChainDefinition,
   QuestPerkDefinition,
   RecipeDefinition,
@@ -41,6 +42,9 @@ export class GameContentStore {
   readonly error = this._error.asReadonly();
 
   readonly cards = computed<Record<string, CardDefinition>>(() => this._bundle()?.cards ?? {});
+  readonly attributes = computed<Record<string, PlayerAttributeDefinition>>(
+    () => this._bundle()?.attributes ?? {},
+  );
   readonly recipes = computed<readonly RecipeDefinition[]>(() => this._bundle()?.recipes ?? []);
   readonly seasons = computed<readonly SeasonDefinition[]>(() => this._bundle()?.seasons ?? []);
   readonly seasonMap = computed<Partial<Record<SeasonId, SeasonDefinition>>>(
@@ -70,6 +74,46 @@ export class GameContentStore {
   readonly repeatableSeasonalMissions = computed(
     () => this._bundle()?.repeatableSeasonalMissions ?? null,
   );
+
+  getAttributeDisplay(attrId: string): { id: string; th: string; icon: string; desc: string } {
+    const attr = this.attributes()[attrId];
+    if (attr) {
+      return { id: attr.id, th: attr.th, icon: attr.icon, desc: attr.desc };
+    }
+    const card = this.cards()[attrId];
+    if (card) {
+      return { id: card.id, th: card.th, icon: card.icon, desc: card.desc };
+    }
+    const perk = this.questPerks().find((p) => p.id === attrId);
+    if (perk) {
+      return { id: perk.id, th: perk.label, icon: perk.icon, desc: perk.label };
+    }
+    const meta = this.metaUpgrades().find((m) => m.id === attrId);
+    if (meta) {
+      return { id: meta.id, th: meta.th, icon: meta.icon, desc: meta.desc };
+    }
+    const favorMatch = /^favor:([a-z_]+)>=(\d+)$/.exec(attrId);
+    if (favorMatch) {
+      const npc = this.npcs()[favorMatch[1] as NpcId];
+      return {
+        id: attrId,
+        th: `ความสนิท ${npc?.name ?? favorMatch[1]} ≥ ${favorMatch[2]} ♥`,
+        icon: '❤️',
+        desc: `ต้องการระดับความสนิทกับ ${npc?.name ?? favorMatch[1]} อย่างน้อย ${favorMatch[2]} หัวใจ`,
+      };
+    }
+    if (attrId.startsWith('mission:')) {
+      const mId = attrId.slice('mission:'.length);
+      const mission = this.seasonalStoryMissions().find((m) => m.id === mId);
+      return {
+        id: attrId,
+        th: mission ? `ผ่านภารกิจ: ${mission.title}` : `ผ่านภารกิจ ${mId}`,
+        icon: '📜',
+        desc: mission?.desc ?? '',
+      };
+    }
+    return { id: attrId, th: attrId, icon: '✨', desc: '' };
+  }
 
   requireBundle(): GameContentBundle {
     const bundle = this._bundle();
