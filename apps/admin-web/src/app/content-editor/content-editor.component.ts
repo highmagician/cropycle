@@ -60,6 +60,8 @@ export class ContentEditorComponent {
   readonly initialEditCardId = input<string | null>(null);
   readonly initialEditRecipeId = input<string | null>(null);
   readonly bundleChange = output<GameContentBundle>();
+  readonly openItemTree = output<string>();
+  readonly openRecipeTree = output<string>();
 
   constructor() {
     effect(() => {

@@ -68,6 +68,9 @@
               <td>{{ shopSummary(c) }}</td>
               <td class="desc">{{ c.desc }}</td>
               <td class="act-cell">
+                @if (c.type === 'good' || c.type === 'currency') {
+                  <button type="button" title="เปิด Production Tree ของไอเทมนี้" (click)="openItemTree.emit(c.id)">🌳</button>
+                }
                 <button type="button" (click)="editingCardId.set(editingCardId() === c.id ? null : c.id)">
                   {{ editingCardId() === c.id ? 'เสร็จ' : '✏️ แก้' }}
                 </button>
@@ -259,6 +262,7 @@
             <span class="tag">{{ r.turns }}w</span>
             <small><code>{{ r.id }}</code></small>
             <span class="spacer"></span>
+            <button type="button" title="เปิด Production Tree ของสูตรนี้" (click)="openRecipeTree.emit(r.id)">🌳</button>
             <button type="button" (click)="editingRecipeId.set(editingRecipeId() === r.id ? null : r.id)">
               {{ editingRecipeId() === r.id ? 'เสร็จ' : '✏️ แก้' }}
             </button>

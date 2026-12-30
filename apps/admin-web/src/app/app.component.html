@@ -83,6 +83,7 @@
           section="items"
           [initialEditCardId]="editCardTarget()"
           (bundleChange)="onBundleChange($event)"
+          (openItemTree)="onOpenItemTree($event)"
         />
       }
     }
@@ -98,6 +99,7 @@
           section="recipes"
           [initialEditRecipeId]="editRecipeTarget()"
           (bundleChange)="onBundleChange($event)"
+          (openRecipeTree)="onOpenRecipeTree($event)"
         />
       }
     }
@@ -105,6 +107,7 @@
       @if (bundle(); as b) {
         <app-item-tree
           [bundle]="b"
+          [initialFocus]="treeFocus()"
           (editItem)="onEditItemFromTree($event)"
           (editRecipe)="onEditRecipeFromTree($event)"
         />

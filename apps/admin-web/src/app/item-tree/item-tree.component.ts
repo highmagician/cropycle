@@ -14,7 +14,10 @@ import {
   type SeasonId,
 } from '../../../../game-web/src/app/core/models/game-save.models';
 
-export type ItemTreeMode = 'bottom-up' | 'top-down';
+export interface TreeFocusTarget {
+  kind: 'item' | 'recipe';
+  id: string;
+}
 
 export interface LayoutItemNode {
   id: string;
@@ -24,9 +27,10 @@ export interface LayoutItemNode {
   y: number;
   width: number;
   height: number;
-  isRoot: boolean;
+  isFocus: boolean;
   isSide: boolean;
-  isTerminal: boolean;
+  isBase: boolean;
+  isFinal: boolean;
 }
 
 export interface LayoutRecipeNode {
@@ -37,6 +41,7 @@ export interface LayoutRecipeNode {
   y: number;
   width: number;
   height: number;
+  isFocus: boolean;
 }
 
 export interface LayoutEdge {
@@ -79,24 +84,13 @@ const RECIPE_H = 88;
 })
 export class ItemTreeComponent {
   readonly bundle = input.required<GameContentBundle>();
+  readonly initialFocus = input<TreeFocusTarget | null>(null);
   readonly editItem = output<string>();
   readonly editRecipe = output<string>();
 
-  onEditItemClick(event: Event, cardId: string): void {
-    event.stopPropagation();
-    this.closePopups();
-    this.editItem.emit(cardId);
-  }
-
-  onEditRecipeClick(event: Event, recipeId: string): void {
-    event.stopPropagation();
-    this.closePopups();
-    this.editRecipe.emit(recipeId);
-  }
-
-  readonly mode = signal<ItemTreeMode>('bottom-up');
-  readonly selectedCardId = signal<string>('');
-  readonly itemSearch = signal<string>('');
+  readonly focusKind = signal<'item' | 'recipe'>('item');
+  readonly focusId = signal<string>('');
+  readonly search = signal<string>('');
   readonly zoom = signal<number>(1);
 
   // Interactive detail popups
@@ -107,33 +101,38 @@ export class ItemTreeComponent {
     const cards = Object.values(this.bundle().cards ?? {}).filter(
       (c) => c.type === 'good' || c.type === 'currency',
     );
-    const q = this.itemSearch().trim().toLowerCase();
+    const q = this.search().trim().toLowerCase();
     return cards
       .filter((c) => !q || [c.id, c.th, c.name].some((s) => (s ?? '').toLowerCase().includes(q)))
       .sort((a, b) => a.tier - b.tier || a.th.localeCompare(b.th, 'th'));
   });
 
-  readonly suggestedItems = computed(() => {
+  readonly selectableRecipes = computed(() => {
+    const recipes = this.bundle().recipes ?? [];
+    const cards = this.bundle().cards ?? {};
+    const q = this.search().trim().toLowerCase();
+    return recipes.filter((r) => {
+      if (!q) return true;
+      if (r.id.toLowerCase().includes(q)) return true;
+      return getRecipeOutputs(r).some((o) => {
+        const c = cards[o.cardId];
+        return o.cardId.toLowerCase().includes(q) || (c?.th ?? '').toLowerCase().includes(q);
+      });
+    });
+  });
+
+  readonly quickItems = computed(() => {
     const recipes = this.bundle().recipes ?? [];
     const cards = this.bundle().cards ?? {};
     const ids = new Set<string>();
-    if (this.mode() === 'bottom-up') {
-      for (const r of recipes) {
-        for (const inp of r.inputs ?? []) ids.add(inp.cardId);
-      }
-    } else {
-      for (const r of recipes) {
-        for (const out of getRecipeOutputs(r)) ids.add(out.cardId);
-      }
+    for (const r of recipes) {
+      for (const inp of r.inputs ?? []) ids.add(inp.cardId);
+      for (const out of getRecipeOutputs(r)) ids.add(out.cardId);
     }
     return [...ids]
       .map((id) => cards[id])
       .filter((c): c is CardDefinition => Boolean(c))
-      .sort((a, b) =>
-        this.mode() === 'bottom-up'
-          ? a.tier - b.tier || a.th.localeCompare(b.th, 'th')
-          : b.tier - a.tier || a.th.localeCompare(b.th, 'th'),
-      );
+      .sort((a, b) => a.tier - b.tier || a.th.localeCompare(b.th, 'th'));
   });
 
   readonly popupCard = computed(() => {
@@ -147,52 +146,78 @@ export class ItemTreeComponent {
   });
 
   readonly graphLayout = computed<DagreGraphLayout | null>(() => {
-    const rootId = this.selectedCardId();
     const b = this.bundle();
-    if (!rootId || !b.cards?.[rootId]) return null;
-    return this.buildDagreLayout(rootId, this.mode(), b.recipes ?? []);
+    const kind = this.focusKind();
+    const id = this.focusId();
+    if (!id) return null;
+    if (kind === 'item' && !b.cards?.[id]) return null;
+    if (kind === 'recipe' && !(b.recipes ?? []).some((r) => r.id === id)) return null;
+    return this.buildUnifiedDagreLayout({ kind, id }, b.recipes ?? []);
   });
 
   constructor() {
     effect(() => {
+      const target = this.initialFocus();
+      if (target?.id) {
+        this.focusKind.set(target.kind);
+        this.focusId.set(target.id);
+        this.closePopups();
+      }
+    });
+
+    effect(() => {
       const b = this.bundle();
-      const current = this.selectedCardId();
-      if (current && b.cards?.[current]) return;
-      const suggested = this.suggestedItems();
+      if (this.focusId()) return;
       const preferred =
-        this.mode() === 'bottom-up'
-          ? (b.cards?.['wheat_seed']?.id ?? suggested[0]?.id ?? '')
-          : (b.cards?.['winter_scarf']?.id ?? suggested[0]?.id ?? '');
+        b.cards?.['wheat']?.id ??
+        b.cards?.['strawberry']?.id ??
+        this.quickItems()[0]?.id ??
+        '';
       if (preferred) {
-        this.selectedCardId.set(preferred);
+        this.focusKind.set('item');
+        this.focusId.set(preferred);
       }
     });
   }
 
-  setMode(nextMode: ItemTreeMode): void {
-    if (this.mode() === nextMode) return;
-    this.mode.set(nextMode);
+  setFocusKind(kind: 'item' | 'recipe'): void {
+    if (this.focusKind() === kind) return;
+    this.focusKind.set(kind);
+    this.search.set('');
     this.closePopups();
-    const cur = this.selectedCardId();
-    const recipes = this.bundle().recipes ?? [];
-    const hasChain =
-      nextMode === 'bottom-up'
-        ? recipes.some((r) => r.inputs.some((i) => i.cardId === cur))
-        : recipes.some((r) => getRecipeOutputs(r).some((o) => o.cardId === cur));
-    if (!hasChain) {
-      const suggested = this.suggestedItems();
-      const preferred =
-        nextMode === 'bottom-up'
-          ? (this.bundle().cards?.['wheat_seed']?.id ?? suggested[0]?.id ?? cur)
-          : (this.bundle().cards?.['winter_scarf']?.id ?? suggested[0]?.id ?? cur);
-      if (preferred) this.selectedCardId.set(preferred);
+    if (kind === 'item') {
+      const first = this.bundle().cards?.['wheat']?.id ?? this.selectableItems()[0]?.id ?? '';
+      if (first) this.focusId.set(first);
+    } else {
+      const first = this.selectableRecipes()[0]?.id ?? '';
+      if (first) this.focusId.set(first);
     }
   }
 
   focusItem(cardId: string): void {
     if (!this.bundle().cards?.[cardId]) return;
-    this.selectedCardId.set(cardId);
+    this.focusKind.set('item');
+    this.focusId.set(cardId);
     this.closePopups();
+  }
+
+  focusRecipe(recipeId: string): void {
+    if (!(this.bundle().recipes ?? []).some((r) => r.id === recipeId)) return;
+    this.focusKind.set('recipe');
+    this.focusId.set(recipeId);
+    this.closePopups();
+  }
+
+  onEditItemClick(event: Event, cardId: string): void {
+    event.stopPropagation();
+    this.closePopups();
+    this.editItem.emit(cardId);
+  }
+
+  onEditRecipeClick(event: Event, recipeId: string): void {
+    event.stopPropagation();
+    this.closePopups();
+    this.editRecipe.emit(recipeId);
   }
 
   openItemPopup(cardId: string): void {
@@ -224,31 +249,41 @@ export class ItemTreeComponent {
   }
 
   // =========================================================================
-  // Dagre DAG Layout Builder
+  // Unified Dagre DAG Layout Builder (Raw Bottom -> Focus Center -> Final Top)
   // =========================================================================
 
-  private buildDagreLayout(
-    rootCardId: string,
-    mode: ItemTreeMode,
+  private buildUnifiedDagreLayout(
+    focus: TreeFocusTarget,
     allRecipes: readonly RecipeDefinition[],
   ): DagreGraphLayout {
-    const itemNodes = new Map<string, { cardId: string; isRoot: boolean; isSide: boolean }>();
-    const recipeNodes = new Map<string, RecipeDefinition>();
+    const itemNodes = new Map<string, { cardId: string; isFocus: boolean; isSide: boolean }>();
+    const recipeNodes = new Map<string, { recipe: RecipeDefinition; isFocus: boolean }>();
     const edgeMap = new Map<
       string,
       { from: string; to: string; label: string; edgeKind: 'main' | 'side' | 'loop' }
     >();
 
-    const ensureItem = (cardId: string, isRoot: boolean, isSide: boolean): string => {
+    const ensureItem = (cardId: string, isFocus: boolean, isSide: boolean): string => {
       const nid = `item:${cardId}`;
       const existing = itemNodes.get(nid);
       if (!existing) {
-        itemNodes.set(nid, { cardId, isRoot, isSide });
+        itemNodes.set(nid, { cardId, isFocus, isSide });
       } else {
-        if (isRoot) existing.isRoot = true;
+        if (isFocus) existing.isFocus = true;
         if (!isSide) existing.isSide = false;
       }
       return nid;
+    };
+
+    const ensureRecipe = (recipe: RecipeDefinition, isFocus: boolean): string => {
+      const rid = `recipe:${recipe.id}`;
+      const existing = recipeNodes.get(rid);
+      if (!existing) {
+        recipeNodes.set(rid, { recipe, isFocus });
+      } else if (isFocus) {
+        existing.isFocus = true;
+      }
+      return rid;
     };
 
     const addEdge = (
@@ -267,91 +302,112 @@ export class ItemTreeComponent {
       }
     };
 
-    const expandedItems = new Set<string>();
-    const activeStack = new Set<string>();
+    const expandedUp = new Set<string>();
+    const expandedDown = new Set<string>();
 
-    const visit = (cardId: string): void => {
-      const fromItemId = ensureItem(cardId, cardId === rootCardId, false);
-      if (expandedItems.has(cardId)) return;
-      expandedItems.add(cardId);
-      activeStack.add(cardId);
+    // Bottom-Up: expand from an ingredient upward to all recipes that consume it -> outputs
+    const visitUp = (cardId: string, activeStack: Set<string>): void => {
+      const fromItemId = ensureItem(cardId, focus.kind === 'item' && cardId === focus.id, false);
+      if (expandedUp.has(cardId)) return;
+      expandedUp.add(cardId);
 
-      if (mode === 'bottom-up') {
-        const matching = allRecipes.filter((r) => r.inputs.some((inp) => inp.cardId === cardId));
-        for (const recipe of matching) {
-          const recNodeId = `recipe:${recipe.id}`;
-          recipeNodes.set(recNodeId, recipe);
+      const nextStack = new Set(activeStack);
+      nextStack.add(cardId);
 
-          const anchorInp = recipe.inputs.find((inp) => inp.cardId === cardId);
-          addEdge(fromItemId, recNodeId, `×${anchorInp?.qty ?? 1}`, 'main');
+      const matching = allRecipes.filter((r) => r.inputs.some((inp) => inp.cardId === cardId));
+      for (const recipe of matching) {
+        const recNodeId = ensureRecipe(recipe, focus.kind === 'recipe' && recipe.id === focus.id);
+        const anchorInp = recipe.inputs.find((inp) => inp.cardId === cardId);
+        addEdge(fromItemId, recNodeId, `×${anchorInp?.qty ?? 1}`, 'main');
 
-          // 1-level downward co-ingredients feeding into this recipe
-          for (const inp of recipe.inputs) {
-            if (inp.cardId === cardId) continue;
-            const coId = ensureItem(inp.cardId, false, true);
-            addEdge(coId, recNodeId, `×${inp.qty}`, 'side');
-          }
-
-          // Outputs chaining upward
-          for (const out of getRecipeOutputs(recipe)) {
-            const outNodeId = ensureItem(out.cardId, out.cardId === rootCardId, false);
-            const isLoop = activeStack.has(out.cardId);
-            addEdge(
-              recNodeId,
-              outNodeId,
-              isLoop ? `×${out.qty} 🔄` : `×${out.qty}`,
-              isLoop ? 'loop' : 'main',
-            );
-            if (!isLoop) {
-              visit(out.cardId);
-            }
-          }
+        // 1-level downward co-ingredients feeding into this upstream recipe
+        for (const inp of recipe.inputs) {
+          if (inp.cardId === cardId) continue;
+          const coId = ensureItem(inp.cardId, focus.kind === 'item' && inp.cardId === focus.id, true);
+          addEdge(coId, recNodeId, `×${inp.qty}`, 'side');
         }
-      } else {
-        // top-down
-        const matching = allRecipes.filter((r) =>
-          getRecipeOutputs(r).some((out) => out.cardId === cardId),
-        );
-        for (const recipe of matching) {
-          const recNodeId = `recipe:${recipe.id}`;
-          recipeNodes.set(recNodeId, recipe);
 
-          const outputs = getRecipeOutputs(recipe);
-          const anchorOut = outputs.find((out) => out.cardId === cardId);
-          addEdge(fromItemId, recNodeId, `×${anchorOut?.qty ?? 1}`, 'main');
-
-          // 1-level co-outputs (byproducts) if multi-output recipe
-          for (const out of outputs) {
-            if (out.cardId === cardId) continue;
-            const coId = ensureItem(out.cardId, false, true);
-            addEdge(coId, recNodeId, `ผลร่วม ×${out.qty}`, 'side');
-          }
-
-          // Inputs chaining downward
-          for (const inp of recipe.inputs) {
-            const inpNodeId = ensureItem(inp.cardId, inp.cardId === rootCardId, false);
-            const isLoop = activeStack.has(inp.cardId);
-            addEdge(
-              recNodeId,
-              inpNodeId,
-              isLoop ? `×${inp.qty} 🔄` : `×${inp.qty}`,
-              isLoop ? 'loop' : 'main',
-            );
-            if (!isLoop) {
-              visit(inp.cardId);
-            }
+        for (const out of getRecipeOutputs(recipe)) {
+          const outNodeId = ensureItem(out.cardId, focus.kind === 'item' && out.cardId === focus.id, false);
+          const isLoop = nextStack.has(out.cardId);
+          addEdge(
+            recNodeId,
+            outNodeId,
+            isLoop ? `×${out.qty} 🔄` : `×${out.qty}`,
+            isLoop ? 'loop' : 'main',
+          );
+          if (!isLoop) {
+            visitUp(out.cardId, nextStack);
           }
         }
       }
-
-      activeStack.delete(cardId);
     };
 
-    visit(rootCardId);
+    // Top-Down: expand from a product downward to all recipes that produce it -> inputs
+    const visitDown = (cardId: string, activeStack: Set<string>): void => {
+      const toItemId = ensureItem(cardId, focus.kind === 'item' && cardId === focus.id, false);
+      if (expandedDown.has(cardId)) return;
+      expandedDown.add(cardId);
+
+      const nextStack = new Set(activeStack);
+      nextStack.add(cardId);
+
+      const matching = allRecipes.filter((r) =>
+        getRecipeOutputs(r).some((out) => out.cardId === cardId),
+      );
+      for (const recipe of matching) {
+        const recNodeId = ensureRecipe(recipe, focus.kind === 'recipe' && recipe.id === focus.id);
+        const outputs = getRecipeOutputs(recipe);
+        const anchorOut = outputs.find((out) => out.cardId === cardId);
+        addEdge(recNodeId, toItemId, `×${anchorOut?.qty ?? 1}`, 'main');
+
+        // 1-level upward co-outputs (byproducts) if multi-output recipe
+        for (const out of outputs) {
+          if (out.cardId === cardId) continue;
+          const coId = ensureItem(out.cardId, focus.kind === 'item' && out.cardId === focus.id, true);
+          addEdge(recNodeId, coId, `ผลร่วม ×${out.qty}`, 'side');
+        }
+
+        for (const inp of recipe.inputs) {
+          const inpNodeId = ensureItem(inp.cardId, focus.kind === 'item' && inp.cardId === focus.id, false);
+          const isLoop = nextStack.has(inp.cardId);
+          addEdge(
+            inpNodeId,
+            recNodeId,
+            isLoop ? `×${inp.qty} 🔄` : `×${inp.qty}`,
+            isLoop ? 'loop' : 'main',
+          );
+          if (!isLoop) {
+            visitDown(inp.cardId, nextStack);
+          }
+        }
+      }
+    };
+
+    if (focus.kind === 'item') {
+      ensureItem(focus.id, true, false);
+      visitDown(focus.id, new Set<string>());
+      visitUp(focus.id, new Set<string>());
+    } else {
+      const centerRecipe = allRecipes.find((r) => r.id === focus.id);
+      if (centerRecipe) {
+        const recNodeId = ensureRecipe(centerRecipe, true);
+        for (const inp of centerRecipe.inputs) {
+          const inpNodeId = ensureItem(inp.cardId, false, false);
+          addEdge(inpNodeId, recNodeId, `×${inp.qty}`, 'main');
+          visitDown(inp.cardId, new Set<string>());
+        }
+        for (const out of getRecipeOutputs(centerRecipe)) {
+          const outNodeId = ensureItem(out.cardId, false, false);
+          addEdge(recNodeId, outNodeId, `×${out.qty}`, 'main');
+          visitUp(out.cardId, new Set<string>());
+        }
+      }
+    }
 
     const g = new dagre.graphlib.Graph();
     g.setGraph({
-      rankdir: mode === 'bottom-up' ? 'BT' : 'TB',
+      rankdir: 'BT',
       nodesep: 42,
       ranksep: 68,
       marginx: 36,
@@ -362,9 +418,9 @@ export class ItemTreeComponent {
     for (const [nid] of itemNodes) {
       g.setNode(nid, { width: ITEM_W, height: ITEM_H });
     }
-    for (const [rid, rec] of recipeNodes) {
-      const reqCount = getRecipeReqAttributes(rec).length;
-      const h = reqCount > 0 || rec.stations.length > 1 ? RECIPE_H + 16 : RECIPE_H;
+    for (const [rid, info] of recipeNodes) {
+      const reqCount = getRecipeReqAttributes(info.recipe).length;
+      const h = reqCount > 0 || info.recipe.stations.length > 1 ? RECIPE_H + 16 : RECIPE_H;
       g.setNode(rid, { width: RECIPE_W, height: h });
     }
     for (const e of edgeMap.values()) {
@@ -373,9 +429,11 @@ export class ItemTreeComponent {
 
     dagre.layout(g);
 
-    const outEdgeFrom = new Set<string>();
+    const hasIncoming = new Set<string>();
+    const hasOutgoing = new Set<string>();
     for (const e of edgeMap.values()) {
-      if (e.edgeKind === 'main') outEdgeFrom.add(e.from);
+      hasIncoming.add(e.to);
+      hasOutgoing.add(e.from);
     }
 
     const items: LayoutItemNode[] = [];
@@ -390,24 +448,26 @@ export class ItemTreeComponent {
         y: pos.y - pos.height / 2,
         width: pos.width,
         height: pos.height,
-        isRoot: info.isRoot,
+        isFocus: info.isFocus,
         isSide: info.isSide,
-        isTerminal: !info.isSide && !outEdgeFrom.has(nid),
+        isBase: !info.isSide && !hasIncoming.has(nid),
+        isFinal: !info.isSide && !hasOutgoing.has(nid),
       });
     }
 
     const recipes: LayoutRecipeNode[] = [];
-    for (const [rid, recipe] of recipeNodes) {
+    for (const [rid, info] of recipeNodes) {
       const pos = g.node(rid);
       if (!pos) continue;
       recipes.push({
         id: rid,
         kind: 'recipe',
-        recipe,
+        recipe: info.recipe,
         x: pos.x - pos.width / 2,
         y: pos.y - pos.height / 2,
         width: pos.width,
         height: pos.height,
+        isFocus: info.isFocus,
       });
     }
 
@@ -464,6 +524,13 @@ export class ItemTreeComponent {
 
   cardName(id: string): string {
     return this.bundle().cards?.[id]?.th ?? id;
+  }
+
+  recipeLabel(r: RecipeDefinition): string {
+    const outs = getRecipeOutputs(r)
+      .map((o) => `${this.cardName(o.cardId)} ×${o.qty}`)
+      .join(' + ');
+    return `${outs} (${r.id})`;
   }
 
   itemSpriteSrc(cardId: string): string {

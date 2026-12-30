@@ -2,36 +2,48 @@
   <div class="mode-switch" role="tablist">
     <button
       type="button"
-      [class.active]="mode() === 'bottom-up'"
-      (click)="setMode('bottom-up')"
+      [class.active]="focusKind() === 'item'"
+      (click)="setFocusKind('item')"
     >
-      ⬆️ Bottom-Up (วัตถุดิบ → ผลผลิต)
+      📦 โฟกัสที่ไอเทม
     </button>
     <button
       type="button"
-      [class.active]="mode() === 'top-down'"
-      (click)="setMode('top-down')"
+      [class.active]="focusKind() === 'recipe'"
+      (click)="setFocusKind('recipe')"
     >
-      ⬇️ Top-Down (ผลผลิต → วัตถุดิบ)
+      ⚙️ โฟกัสที่สูตรผลิต
     </button>
   </div>
 
   <input
     class="search-in"
-    placeholder="ค้นหาไอเทม..."
-    [ngModel]="itemSearch()"
-    (ngModelChange)="itemSearch.set($event)"
+    [placeholder]="focusKind() === 'item' ? 'ค้นหาไอเทม...' : 'ค้นหาสูตรผลิต...'"
+    [ngModel]="search()"
+    (ngModelChange)="search.set($event)"
   />
 
-  <select
-    class="item-select"
-    [ngModel]="selectedCardId()"
-    (ngModelChange)="selectedCardId.set($event)"
-  >
-    @for (c of selectableItems(); track c.id) {
-      <option [value]="c.id">{{ c.th }} ({{ c.id }}) · T{{ c.tier }}</option>
-    }
-  </select>
+  @if (focusKind() === 'item') {
+    <select
+      class="item-select"
+      [ngModel]="focusId()"
+      (ngModelChange)="focusItem($event)"
+    >
+      @for (c of selectableItems(); track c.id) {
+        <option [value]="c.id">{{ c.th }} ({{ c.id }}) · T{{ c.tier }}</option>
+      }
+    </select>
+  } @else {
+    <select
+      class="item-select"
+      [ngModel]="focusId()"
+      (ngModelChange)="focusRecipe($event)"
+    >
+      @for (r of selectableRecipes(); track r.id) {
+        <option [value]="r.id">{{ recipeLabel(r) }}</option>
+      }
+    </select>
+  }
 
   <span class="spacer"></span>
 
@@ -43,14 +55,12 @@
 </div>
 
 <div class="quick-bar">
-  <span class="muted">
-    {{ mode() === 'bottom-up' ? 'วัตถุดิบตั้งต้น:' : 'ผลผลิตปลายทาง:' }}
-  </span>
-  @for (c of suggestedItems(); track c.id) {
+  <span class="muted">เลือกด่วน:</span>
+  @for (c of quickItems(); track c.id) {
     <button
       type="button"
       class="chip"
-      [class.active]="selectedCardId() === c.id"
+      [class.active]="focusKind() === 'item' && focusId() === c.id"
       (click)="focusItem(c.id)"
     >
       <img [src]="itemSpriteSrc(c.id)" [alt]="c.id" />
@@ -60,11 +70,10 @@
 </div>
 
 <div class="legend">
-  <span class="leg"><i class="sw sw-root"></i> จุดตั้งต้น</span>
-  <span class="leg"><i class="sw sw-main"></i> สายผลิตหลัก</span>
-  <span class="leg"><i class="sw sw-side"></i> {{ mode() === 'bottom-up' ? 'วัตถุดิบร่วม (1 ชั้น)' : 'ผลผลิตร่วม (1 ชั้น)' }}</span>
+  <span class="leg"><i class="sw sw-root"></i> จุดโฟกัส (กลาง)</span>
+  <span class="leg"><i class="sw sw-main"></i> วัตถุดิบ (ล่าง) → ผลผลิต (บน)</span>
+  <span class="leg"><i class="sw sw-side"></i> วัตถุดิบร่วม / ผลผลิตร่วม (1 ชั้น)</span>
   <span class="leg"><i class="sw sw-loop"></i> วนซ้ำ (Loop)</span>
-  <span class="muted">· คลิกที่การ์ดไอเทมหรือสถานีเพื่อดูรายละเอียด / ย้ายจุดตั้งต้น</span>
 </div>
 
 <div class="canvas">
@@ -126,9 +135,9 @@
             role="button"
             tabindex="0"
             class="node-card item-card"
-            [class.root]="n.isRoot"
-            [class.side]="n.isSide"
-            [class.terminal]="n.isTerminal && !n.isRoot"
+            [class.root]="n.isFocus"
+            [class.side]="n.isSide && !n.isFocus"
+            [class.terminal]="(n.isBase || n.isFinal) && !n.isFocus"
             [style.left.px]="n.x"
             [style.top.px]="n.y"
             [style.width.px]="n.width"
@@ -150,12 +159,16 @@
                 <code>{{ n.cardId }}</code>
                 @if (card(n.cardId)?.sellValue; as sv) { · {{ sv }}G }
               </div>
-              @if (n.isSide) {
-                <div class="badge-side">{{ mode() === 'bottom-up' ? 'วัตถุดิบร่วม' : 'ผลผลิตร่วม' }}</div>
-              } @else if (n.isTerminal && !n.isRoot) {
-                <div class="badge-end">
-                  {{ mode() === 'top-down' && shopHint(n.cardId) ? shopHint(n.cardId) : (mode() === 'bottom-up' ? '🏁 ปลายทาง' : '🌱 วัตถุดิบตั้งต้น') }}
-                </div>
+              @if (n.isFocus) {
+                <div class="badge-side">🎯 โฟกัส</div>
+              } @else if (n.isSide) {
+                <div class="badge-side">วัตถุดิบ/ผลผลิตร่วม</div>
+              } @else if (n.isBase && shopHint(n.cardId)) {
+                <div class="badge-end">{{ shopHint(n.cardId) }}</div>
+              } @else if (n.isBase) {
+                <div class="badge-end">🌱 ตั้งต้น</div>
+              } @else if (n.isFinal) {
+                <div class="badge-end">🏁 ปลายทาง</div>
               }
             </div>
           </div>
@@ -167,6 +180,7 @@
             role="button"
             tabindex="0"
             class="node-card recipe-card"
+            [class.root]="r.isFocus"
             [style.left.px]="r.x"
             [style.top.px]="r.y"
             [style.width.px]="r.width"
@@ -200,7 +214,7 @@
       </div>
     </div>
   } @else {
-    <div class="empty">เลือกไอเทมด้านบนเพื่อดูแผนผังห่วงโซ่การผลิต</div>
+    <div class="empty">เลือกไอเทมหรือสูตรผลิตด้านบนเพื่อดูแผนผังห่วงโซ่การผลิต</div>
   }
 </div>
 
@@ -228,7 +242,7 @@
       </div>
       <div class="modal-foot">
         <button type="button" (click)="onEditItemClick($event, c.id)">✏️ แก้ไขไอเทม</button>
-        <button type="button" class="primary" (click)="focusItem(c.id)">🎯 ตั้งเป็นจุดเริ่มต้น</button>
+        <button type="button" class="primary" (click)="focusItem(c.id)">🎯 โฟกัสที่ไอเทมนี้</button>
         <button type="button" (click)="closePopups()">ปิด</button>
       </div>
     </div>
@@ -266,7 +280,7 @@
           </div>
         }
         <div class="pop-sec">
-          <b>วัตถุดิบ (คลิกเพื่อดู Tree):</b>
+          <b>วัตถุดิบ (คลิกเพื่อโฟกัส):</b>
           <div class="pop-chips">
             @for (inp of rec.inputs; track inp.cardId) {
               <button type="button" class="pop-chip clickable" (click)="focusItem(inp.cardId)">
@@ -276,7 +290,7 @@
           </div>
         </div>
         <div class="pop-sec">
-          <b>ผลผลิตที่ได้ (คลิกเพื่อดู Tree):</b>
+          <b>ผลผลิตที่ได้ (คลิกเพื่อโฟกัส):</b>
           <div class="pop-chips">
             @for (out of recipeOutputs(rec); track out.cardId) {
               <button type="button" class="pop-chip clickable" (click)="focusItem(out.cardId)">
@@ -287,7 +301,8 @@
         </div>
       </div>
       <div class="modal-foot">
-        <button type="button" class="primary" (click)="onEditRecipeClick($event, rec.id)">✏️ แก้ไขสูตร</button>
+        <button type="button" (click)="onEditRecipeClick($event, rec.id)">✏️ แก้ไขสูตร</button>
+        <button type="button" class="primary" (click)="focusRecipe(rec.id)">🎯 โฟกัสที่สูตรนี้</button>
         <button type="button" (click)="closePopups()">ปิด</button>
       </div>
     </div>

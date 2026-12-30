@@ -13,7 +13,7 @@ import {
   ContentEditorSection,
 } from './content-editor/content-editor.component';
 import { SaveDebuggerComponent } from './debug-save/save-debugger.component';
-import { ItemTreeComponent } from './item-tree/item-tree.component';
+import { ItemTreeComponent, TreeFocusTarget } from './item-tree/item-tree.component';
 import { AdminFirebaseService } from './services/admin-firebase.service';
 
 type Tab = ContentEditorSection | 'tree' | 'debug' | 'admins';
@@ -39,6 +39,7 @@ export class AppComponent implements OnInit {
   readonly tab = signal<Tab>('items');
   readonly editCardTarget = signal<string | null>(null);
   readonly editRecipeTarget = signal<string | null>(null);
+  readonly treeFocus = signal<TreeFocusTarget | null>(null);
 
   readonly contentEnv = signal<GameContentEnv>(resolveGameContentEnv());
   readonly contentSource = signal<'firestore' | 'static' | null>(null);
@@ -72,6 +73,16 @@ export class AppComponent implements OnInit {
     this.editCardTarget.set(null);
     this.editRecipeTarget.set(recipeId);
     this.tab.set('recipes');
+  }
+
+  onOpenItemTree(cardId: string): void {
+    this.treeFocus.set({ kind: 'item', id: cardId });
+    this.tab.set('tree');
+  }
+
+  onOpenRecipeTree(recipeId: string): void {
+    this.treeFocus.set({ kind: 'recipe', id: recipeId });
+    this.tab.set('tree');
   }
 
   onChangeEnv(env: GameContentEnv): void {
