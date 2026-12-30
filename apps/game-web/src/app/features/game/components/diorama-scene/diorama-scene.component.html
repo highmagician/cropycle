@@ -77,30 +77,12 @@
         <span class="mini-label player-label font-ui">คุณ</span>
       </div>
     } @else {
-      <!-- Village Key Building / Landmark Hotspots (Popup-first, clean minimal signage) -->
-      @for (lm of villageLandmarks(); track lm.id) {
-        @if (lm.active && lm.leftPx > 0) {
-          <button
-            type="button"
-            data-village-landmark="true"
-            [attr.data-landmark-id]="lm.id"
-            [attr.data-action]="lm.dataAction ?? null"
-            class="village-landmark-pill font-ui"
-            [style.left.px]="lm.leftPx"
-            [style.top.px]="lm.topPx"
-            (click)="onLandmarkClick($event, lm)"
-          >
-            <app-game-icon [icon]="lm.icon" [fallback]="lm.fallback" [size]="15" />
-            <span class="leading-tight">{{ lm.label }}</span>
-          </button>
-        }
-      }
-
-      <!-- Village Shopkeeper: Auntie Somsri (front of left grocery shop) -->
+      <!-- Village Shopkeeper: Auntie Somsri (always present in village) -->
       <button
         type="button"
         data-npc-figurine="somsri"
-        class="mini-figurine mini-figurine--village"
+        data-action="open-market"
+        class="mini-figurine"
         style="left: 24%; bottom: 22%;"
         title="เปิดร้านแลกเปลี่ยนป้าสมศรี"
         (click)="onShopFigurineClick($event)"
@@ -109,15 +91,15 @@
           <img [src]="somsriChibi" alt="ป้าสมศรี" class="mini-chibi" decoding="async" />
           <div class="mini-shadow"></div>
         </div>
-        <span class="mini-label mini-label--hover font-ui">{{ getNpcName('somsri') }}</span>
+        <span class="mini-label font-ui">🏪 {{ getNpcName('somsri') }}</span>
       </button>
 
-      <!-- Roaming Village Visitors (compact, hover/tap to open NPC dialog popup) -->
+      <!-- Roaming Village Visitors (50% chance each per week) -->
       @for (npcId of visitors(); track npcId; let idx = $index) {
         <button
           type="button"
           [attr.data-npc-figurine]="npcId"
-          class="mini-figurine mini-figurine--village"
+          class="mini-figurine"
           [ngClass]="getNpcStrollClass(npcId, idx)"
           [title]="'คุยกับ ' + getNpcName(npcId)"
           (click)="onNpcFigurineClick($event, npcId)"
@@ -126,7 +108,7 @@
             <img [src]="getNpcChibi(npcId)" [alt]="getNpcName(npcId)" class="mini-chibi" decoding="async" />
             <div class="mini-shadow"></div>
           </div>
-          <span class="mini-label mini-label--hover font-ui">{{ getNpcName(npcId) }}</span>
+          <span class="mini-label font-ui">💬 {{ getNpcName(npcId) }}</span>
         </button>
       }
 

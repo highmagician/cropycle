@@ -1695,21 +1695,9 @@ export class LocalGameEngineService implements GameEngineApi {
     return stock;
   }
 
-  private rollVillageVisitors(week: number): Array<Exclude<NpcId, 'grandpa' | 'somsri'>> {
-    if (this.festivals[week]) {
-      return [...this.roamingNpcIds];
-    }
-    const pool = [...this.roamingNpcIds];
-    // Deterministic-friendly rotation ensuring Kamphon visits at season starts & year end
-    const count = (week % 3) + 1;
-    const chosen = pool.slice(0, count);
-    if (
-      (week === 1 || week === 13 || week === 25 || week === 37 || week === GAME_CONSTANTS.MAX_WEEKS) &&
-      !chosen.includes('kamphon')
-    ) {
-      chosen[0] = 'kamphon';
-    }
-    return chosen;
+  private rollVillageVisitors(_week: number): Array<Exclude<NpcId, 'grandpa' | 'somsri'>> {
+    // Only Auntie Somsri stays in the village permanently; all other villagers have a 50% chance each week
+    return this.roamingNpcIds.filter(() => Math.random() < 0.5);
   }
 
   private buildBroadcasts(

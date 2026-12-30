@@ -43,7 +43,7 @@ export class HudOverlayComponent {
   readonly sceneHint = computed(() =>
     this.activeScene() === 'farm'
       ? 'แตะแปลงว่างเพื่อลงปลูก/ผลิต หรือขุดแปลงใหม่'
-      : 'แตะร้านค้า บอร์ดภารกิจ หรือชาวบ้านเพื่อพูดคุย',
+      : 'แตะที่ป้าสมศรีหรือชาวบ้านเพื่อพูดคุย / แลกเปลี่ยน',
   );
 
   onSelectScene(scene: SceneId): void {
