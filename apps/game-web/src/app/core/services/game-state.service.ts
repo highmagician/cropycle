@@ -269,13 +269,14 @@ export class GameStateService {
       const loaded = await this.engine.loadState(saveId);
       this._state.set(loaded);
 
-      // Initialize Firebase Auth + Firestore Auto-Sync
+      // Initialize Firebase Auth + Spark-plan-friendly Firestore Backup/Sync
       this.cloudSync.init(
         () => this._state(),
         async (cloudState) => {
           const imported = await this.engine.importSaveState(cloudState);
           this._state.set(imported);
         },
+        saveId,
       );
     } finally {
       this._isBusy.set(false);
@@ -288,7 +289,7 @@ export class GameStateService {
       const fresh = await this.engine.resetProgress(saveId);
       this._state.set(fresh);
       if (this.cloudSync.isSignedIn()) {
-        await this.cloudSync.pushNow(true, true);
+        await this.cloudSync.pushNow(true);
       }
     } finally {
       this._isBusy.set(false);
@@ -500,7 +501,7 @@ export class GameStateService {
 
   private commitState(next: GameSaveState): void {
     this._state.set(next);
-    this.cloudSync.markDirtyAndSchedule();
+    this.cloudSync.markDirty();
   }
 
   private computeSellValue(

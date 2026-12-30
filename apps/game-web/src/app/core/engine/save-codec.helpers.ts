@@ -56,6 +56,108 @@ export interface PersistedGameSave {
 }
 
 /**
+ * Primary localStorage persistence envelope:
+ * - `state`: player-state-only persisted save (v3)
+ * - `localUpdatedAt`: epoch ms timestamp of the latest local write or sync
+ * - `dirty`: true when localStorage has unsynced local progress not yet backed up to Firestore
+ */
+export interface LocalSaveEnvelope {
+  state: PersistedGameSave;
+  localUpdatedAt: number;
+  dirty: boolean;
+}
+
+export interface ParsedLocalSaveEnvelope {
+  rawState: unknown;
+  localUpdatedAt: number;
+  dirty: boolean;
+}
+
+export function readLocalSaveEnvelope(storageKey: string): ParsedLocalSaveEnvelope | null {
+  try {
+    const raw = localStorage.getItem(storageKey);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Record<string, unknown> | null;
+    if (!parsed || typeof parsed !== 'object') return null;
+
+    if ('state' in parsed && parsed['state'] && typeof parsed['state'] === 'object') {
+      const stateObj = parsed['state'] as Record<string, unknown>;
+      const fallbackAt =
+        typeof stateObj['updatedAt'] === 'string' ? Date.parse(stateObj['updatedAt']) || 0 : 0;
+      const localUpdatedAt =
+        typeof parsed['localUpdatedAt'] === 'number' && Number.isFinite(parsed['localUpdatedAt'])
+          ? parsed['localUpdatedAt']
+          : fallbackAt;
+      return {
+        rawState: parsed['state'],
+        localUpdatedAt,
+        dirty: Boolean(parsed['dirty']),
+      };
+    }
+
+    // Legacy unwrapped localStorage save
+    const legacyAt =
+      typeof parsed['updatedAt'] === 'string' ? Date.parse(parsed['updatedAt']) || 0 : 0;
+    return {
+      rawState: parsed,
+      localUpdatedAt: legacyAt,
+      dirty: false,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function writeLocalSaveEnvelope(
+  storageKey: string,
+  state: GameSaveState,
+  opts: { dirty: boolean; localUpdatedAt?: number },
+): LocalSaveEnvelope | null {
+  const localUpdatedAt = Math.max(
+    1,
+    Math.floor(opts.localUpdatedAt ?? (Date.parse(state.updatedAt) || Date.now())),
+  );
+  const envelope: LocalSaveEnvelope = {
+    state: compactGameSave({
+      ...state,
+      updatedAt: new Date(localUpdatedAt).toISOString(),
+    }),
+    localUpdatedAt,
+    dirty: opts.dirty,
+  };
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(envelope));
+    return envelope;
+  } catch {
+    return null;
+  }
+}
+
+export function markLocalSaveClean(storageKey: string, syncedAt: number): void {
+  try {
+    const raw = localStorage.getItem(storageKey);
+    if (!raw) return;
+    const parsed = JSON.parse(raw) as Record<string, unknown> | null;
+    if (!parsed || typeof parsed !== 'object') return;
+    const cleanAt = Math.max(1, Math.floor(syncedAt || Date.now()));
+    if ('state' in parsed && parsed['state'] && typeof parsed['state'] === 'object') {
+      const stateObj = parsed['state'] as Record<string, unknown>;
+      const updated: LocalSaveEnvelope = {
+        state: {
+          ...(stateObj as unknown as PersistedGameSave),
+          updatedAt: new Date(cleanAt).toISOString(),
+        },
+        localUpdatedAt: cleanAt,
+        dirty: false,
+      };
+      localStorage.setItem(storageKey, JSON.stringify(updated));
+    }
+  } catch {
+    // Ignore storage quota / private-mode errors
+  }
+}
+
+/**
  * Strips static game content metadata (mission dialogue scripts, titles, rewards,
  * shortQuest templates, derived marketStock, transient broadcasts) and stacks
  * identical inventory cards into { cardId, qty, quality? } so only clean player

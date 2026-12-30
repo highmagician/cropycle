@@ -3,46 +3,36 @@ import type { FirebaseApp } from 'firebase/app';
 import type { Auth, User } from 'firebase/auth';
 import type { Firestore } from 'firebase/firestore/lite';
 import { FIREBASE_CONFIG } from '../constants/firebase.config';
+import { GAME_CONSTANTS } from '../constants/game-data.constants';
 import { GameContentStore } from '../content/game-content.store';
 import {
   buildCompactFirestoreSaveDoc,
-  compactGameSave,
   hydrateGameSave,
+  markLocalSaveClean,
+  readLocalSaveEnvelope,
 } from '../engine/save-codec.helpers';
-import { GameSaveState, SeasonId } from '../models/game-save.models';
+import { GameSaveState } from '../models/game-save.models';
 
-export type CloudSyncStatus = 'idle' | 'syncing' | 'synced' | 'conflict' | 'offline' | 'error';
+export type CloudSyncStatus = 'idle' | 'syncing' | 'synced' | 'offline' | 'error';
 
-export interface SaveConflictSummary {
-  year: number;
-  week: number;
-  seasonId: SeasonId;
-  seasonLabel: string;
-  seasonIcon: string;
-  completedQuests: number;
-  updatedAt: number;
-}
-
-export interface SyncConflictState {
-  direction: 'read' | 'write';
-  localState: GameSaveState;
-  remoteState: GameSaveState;
-  localSummary: SaveConflictSummary;
-  remoteSummary: SaveConflictSummary;
-}
-
-const SYNC_READ_COOLDOWN_MS = 60_000;
-const SYNC_WRITE_DEBOUNCE_MS = 6_000;
-const DEVICE_ID_KEY = 'cropycle_device_id_v1';
+/** 15-minute periodic backup interval (Spark-plan friendly) */
+export const SYNC_BACKUP_INTERVAL_MS = 15 * 60 * 1000;
 
 type FirestoreLiteModule = typeof import('firebase/firestore/lite');
 
 /**
- * Firebase Auth (Google Sign-In) + Firestore Lite quota-optimized Auto-Sync service.
- * Dynamically imports Firebase SDKs so initial route paint is never blocked and
- * guest players never download Firestore.
- * Strictly conforms to firestore.rules: users/{uid}/saves/cropycle with
- * { meta, run, savedAt, deviceId, schemaVersion: 1 }.
+ * Spark-plan-friendly Firebase Auth (Google Sign-In) + Firestore Lite Backup/Sync service.
+ *
+ * Architecture:
+ * - `localStorage` is the primary store (written immediately on every action with
+ *   `{ state, localUpdatedAt, dirty: true }`).
+ * - Pull: executes a SINGLE `getDoc` on a new browser session or explicit re-login
+ *   (guarded against duplicate calls on route changes, re-mounts, or auth flickers).
+ *   Applies the newer cloud state unless `localStorage` has `dirty === true`, in which
+ *   case unsynced local progress is preserved.
+ * - Push: runs on a 15-minute `setInterval` timer and ONLY calls `setDoc` when BOTH
+ *   `dirty === true` AND `document.visibilityState === 'visible'`.
+ * - No `onSnapshot` listeners, no per-action writes, no `beforeunload`/`pagehide`/`sendBeacon`.
  */
 @Injectable({ providedIn: 'root' })
 export class CloudSyncService {
@@ -56,71 +46,70 @@ export class CloudSyncService {
   private authInitPromise: Promise<Auth | null> | null = null;
   private firestoreInitPromise: Promise<Firestore | null> | null = null;
   private initialized = false;
-  private listenersAttached = false;
 
   private readonly _user = signal<User | null>(null);
   private readonly _status = signal<CloudSyncStatus>('idle');
   private readonly _lastCloudSyncAt = signal<number | null>(null);
   private readonly _errorMessage = signal<string | null>(null);
-  private readonly _pendingConflict = signal<SyncConflictState | null>(null);
+  private readonly _isDirty = signal<boolean>(false);
 
   readonly user = this._user.asReadonly();
   readonly status = this._status.asReadonly();
   readonly lastCloudSyncAt = this._lastCloudSyncAt.asReadonly();
   readonly errorMessage = this._errorMessage.asReadonly();
-  readonly pendingConflict = this._pendingConflict.asReadonly();
+  readonly isDirty = this._isDirty.asReadonly();
   readonly isSignedIn = computed(() => this._user() !== null);
 
-  private lastReadAt = 0;
-  private lastSyncedHash: string | null = null;
+  private saveId = 'default';
+  private pulledSessionUid: string | null = null;
+  private pullInFlight: Promise<void> | null = null;
   private profileSyncedForUid: string | null = null;
-  private dirty = false;
-  private writeTimer: ReturnType<typeof setTimeout> | null = null;
+  private backupIntervalId: ReturnType<typeof setInterval> | null = null;
 
   private getStateFn: (() => GameSaveState | null) | null = null;
   private applyCloudStateFn: ((state: GameSaveState) => Promise<void>) | null = null;
 
+  constructor() {
+    this.destroyRef.onDestroy(() => {
+      this.stopBackupTimer();
+    });
+  }
+
   init(
     getState: () => GameSaveState | null,
     applyCloudState: (state: GameSaveState) => Promise<void>,
+    saveId = 'default',
   ): void {
     this.getStateFn = getState;
     this.applyCloudStateFn = applyCloudState;
+    this.saveId = saveId;
+
+    // Seed dirty state from persisted localStorage envelope
+    const env = readLocalSaveEnvelope(this.storageKey());
+    this._isDirty.set(Boolean(env?.dirty));
 
     if (this.initialized) return;
     this.initialized = true;
 
-    this.attachLifecycleListeners();
     void this.ensureAuth();
   }
 
-  private attachLifecycleListeners(): void {
-    if (this.listenersAttached) return;
-    this.listenersAttached = true;
+  private storageKey(): string {
+    return `${GAME_CONSTANTS.STORAGE_PREFIX}${this.saveId}`;
+  }
 
-    const onVisibilityChange = () => {
-      if (document.visibilityState === 'visible') {
-        void this.pullOrPush(false);
-      } else if (document.visibilityState === 'hidden' && this.dirty) {
-        void this.pushNow(false);
-      }
-    };
+  private startBackupTimer(): void {
+    if (this.backupIntervalId !== null) return;
+    this.backupIntervalId = setInterval(() => {
+      void this.runScheduledBackup();
+    }, SYNC_BACKUP_INTERVAL_MS);
+  }
 
-    const onOnline = () => {
-      void this.pullOrPush(false);
-    };
-
-    document.addEventListener('visibilitychange', onVisibilityChange);
-    window.addEventListener('online', onOnline);
-
-    this.destroyRef.onDestroy(() => {
-      document.removeEventListener('visibilitychange', onVisibilityChange);
-      window.removeEventListener('online', onOnline);
-      if (this.writeTimer) {
-        clearTimeout(this.writeTimer);
-        this.writeTimer = null;
-      }
-    });
+  private stopBackupTimer(): void {
+    if (this.backupIntervalId !== null) {
+      clearInterval(this.backupIntervalId);
+      this.backupIntervalId = null;
+    }
   }
 
   private async ensureAuth(): Promise<Auth | null> {
@@ -140,13 +129,19 @@ export class CloudSyncService {
         onAuthStateChanged(this.auth, async (user) => {
           this._user.set(user);
           this._errorMessage.set(null);
+
           if (user) {
-            await this.pullOrPush(true);
+            this.startBackupTimer();
+            // Guard: execute at most ONE getDoc pull per browser session for this UID
+            if (this.pulledSessionUid !== user.uid) {
+              this.pulledSessionUid = user.uid;
+              await this.pullFromCloud();
+            }
           } else {
-            this._pendingConflict.set(null);
-            this._status.set('idle');
-            this.lastSyncedHash = null;
+            this.stopBackupTimer();
+            this.pulledSessionUid = null;
             this.profileSyncedForUid = null;
+            this._status.set('idle');
           }
         });
 
@@ -197,6 +192,7 @@ export class CloudSyncService {
       this.init(
         this.getStateFn ?? (() => null),
         this.applyCloudStateFn ?? (async () => undefined),
+        this.saveId,
       );
     }
 
@@ -204,6 +200,9 @@ export class CloudSyncService {
     if (!auth) return false;
 
     this._errorMessage.set(null);
+    // Explicit re-login should perform a fresh single getDoc pull
+    this.pulledSessionUid = null;
+
     try {
       const { GoogleAuthProvider, signInWithPopup } = await import('firebase/auth');
       const provider = new GoogleAuthProvider();
@@ -222,142 +221,156 @@ export class CloudSyncService {
     }
   }
 
-  async signOutUser(): Promise<boolean> {
-    if (!this.auth) return false;
-    if (this.dirty) {
-      await this.pushNow(false);
-      if (this._pendingConflict()) {
-        return false;
-      }
-    }
+  async signOutUser(): Promise<void> {
+    this.stopBackupTimer();
+    this.pulledSessionUid = null;
+    this.profileSyncedForUid = null;
+    if (!this.auth) return;
     const { signOut } = await import('firebase/auth');
     await signOut(this.auth);
-    return true;
-  }
-
-  markDirtyAndSchedule(): void {
-    this.dirty = true;
-    if (!this._user() || this._pendingConflict()) return;
-    if (this.writeTimer) clearTimeout(this.writeTimer);
-    this.writeTimer = setTimeout(() => {
-      void this.pushNow(false);
-    }, SYNC_WRITE_DEBOUNCE_MS);
+    this._status.set('idle');
   }
 
   /**
-   * Sync Read:
-   * - No remote doc -> keep local as-is.
-   * - Remote newer (cloudAt > localAt) -> overwrite local immediately.
-   * - Remote older (cloudAt < localAt) -> prompt user to choose Local or Remote.
+   * Called after every player action (once localStorage has already been updated).
+   * Intentionally does NOT write to Firestore — only marks local state dirty for the
+   * 15-minute periodic backup timer.
    */
-  async pullOrPush(forceRead = false): Promise<void> {
+  markDirty(): void {
+    this._isDirty.set(true);
+  }
+
+  /**
+   * Checks both in-memory flag and persisted localStorage envelope to determine
+   * whether unsynced local changes exist.
+   */
+  private isLocalDirty(): boolean {
+    if (this._isDirty()) return true;
+    const env = readLocalSaveEnvelope(this.storageKey());
+    if (env?.dirty) {
+      this._isDirty.set(true);
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * Periodic 15-minute backup tick.
+   * Strictly gated on BOTH `dirty === true` AND `document.visibilityState === 'visible'`.
+   */
+  async runScheduledBackup(): Promise<boolean> {
+    if (!this._user()) return false;
+    if (!this.isLocalDirty()) return false;
+    if (typeof document !== 'undefined' && document.visibilityState !== 'visible') {
+      return false;
+    }
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      this._status.set('offline');
+      return false;
+    }
+    return this.pushNow(false);
+  }
+
+  /**
+   * Pull Flow (Single `getDoc` on new browser session or explicit re-login):
+   * - Compares Firestore `savedAt` against `localStorage.localUpdatedAt`.
+   * - Preserves local state when `localStorage.dirty === true` so unsynced local
+   *   progress is never silently overwritten.
+   * - Applies cloud state when `!dirty` and Firestore is newer.
+   */
+  async pullFromCloud(): Promise<void> {
+    if (this.pullInFlight) return this.pullInFlight;
+
     const user = this._user();
     if (!user) return;
-    if (!forceRead && this._pendingConflict()) return;
-    if (!navigator.onLine) {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
       this._status.set('offline');
       return;
     }
 
-    const now = Date.now();
-    if (!forceRead && now - this.lastReadAt < SYNC_READ_COOLDOWN_MS) return;
+    this.pullInFlight = (async () => {
+      const fs = await this.ensureFirestore();
+      if (!fs) return;
 
-    const fs = await this.ensureFirestore();
-    if (!fs) return;
+      this._status.set('syncing');
+      try {
+        void this.syncUserProfile(fs, user);
 
-    this._status.set('syncing');
-    this.lastReadAt = now;
+        const ref = fs.mod.doc(fs.db, 'users', user.uid, 'saves', 'cropycle');
+        const snap = await fs.mod.getDoc(ref);
 
-    try {
-      void this.syncUserProfile(fs, user);
-      const ref = fs.mod.doc(fs.db, 'users', user.uid, 'saves', 'cropycle');
-      const snap = await fs.mod.getDoc(ref);
-      const localState = this.getStateFn?.() ?? null;
-      const localAt = localState ? Date.parse(localState.updatedAt) || 0 : 0;
+        const localEnv = readLocalSaveEnvelope(this.storageKey());
+        const localUpdatedAt = localEnv?.localUpdatedAt ?? 0;
+        const localDirty = Boolean(localEnv?.dirty || this._isDirty());
 
-      if (!snap.exists()) {
-        // No remote data: keep local save without overwriting or prompting
-        this._pendingConflict.set(null);
-        this._lastCloudSyncAt.set(Date.now());
-        this._status.set('synced');
-        this._errorMessage.set(null);
-        return;
-      }
-
-      const cloud = snap.data() as {
-        meta?: Record<string, unknown>;
-        run?: Record<string, unknown>;
-        savedAt?: number;
-      };
-      const cloudAt = Number(cloud.savedAt ?? 0);
-      const hydrated = cloud.run
-        ? this.hydrateFromCloudDoc(cloud.meta ?? {}, cloud.run, cloudAt)
-        : null;
-
-      if (hydrated && (!localState || cloudAt > localAt)) {
-        // Remote is newer (or no local state): overwrite local immediately
-        await this.applyRemoteState(hydrated);
-        return;
-      }
-
-      if (localState && hydrated && cloudAt < localAt) {
-        // Remote is older: skip prompt if content is identical, otherwise ask user
-        if (this.computeHash(localState) === this.computeHash(hydrated)) {
-          this.lastSyncedHash = this.computeHash(localState);
-          this.dirty = false;
-          this._pendingConflict.set(null);
-          this._lastCloudSyncAt.set(Date.now());
+        if (!snap.exists()) {
           this._status.set('synced');
           this._errorMessage.set(null);
           return;
         }
-        this.openConflict('read', localState, localAt, hydrated, cloudAt);
-        return;
-      }
 
-      // Same timestamp (or unhydratable cloud doc): treat as synced
-      if (localState) {
-        this.lastSyncedHash = this.computeHash(localState);
+        const cloud = snap.data() as {
+          meta?: Record<string, unknown>;
+          run?: Record<string, unknown>;
+          savedAt?: number;
+        };
+        const cloudUpdatedAt = Number(cloud.savedAt ?? 0);
+
+        // Preserve unsynced local progress rather than silently wiping it
+        if (localDirty) {
+          this._isDirty.set(true);
+          this._status.set('synced');
+          this._errorMessage.set(null);
+          return;
+        }
+
+        if (cloud.run && (!localEnv || cloudUpdatedAt > localUpdatedAt)) {
+          const hydrated = hydrateGameSave(
+            { ...cloud.run, meta: cloud.meta ?? {} },
+            this.content.bundle(),
+          );
+          if (hydrated && this.applyCloudStateFn) {
+            await this.applyCloudStateFn({
+              ...hydrated,
+              updatedAt: new Date(cloudUpdatedAt || Date.now()).toISOString(),
+            });
+            this._isDirty.set(false);
+          }
+        }
+
+        this._lastCloudSyncAt.set(Date.now());
+        this._status.set('synced');
+        this._errorMessage.set(null);
+      } catch (err) {
+        this._status.set('error');
+        this._errorMessage.set(
+          err instanceof Error ? err.message : 'ไม่สามารถโหลดข้อมูลจาก Firestore ได้',
+        );
+      } finally {
+        this.pullInFlight = null;
       }
-      this.dirty = false;
-      this._pendingConflict.set(null);
-      this._lastCloudSyncAt.set(Date.now());
-      this._status.set('synced');
-      this._errorMessage.set(null);
-    } catch (err) {
-      this._status.set('error');
-      this._errorMessage.set(
-        err instanceof Error ? err.message : 'ไม่สามารถซิงก์ข้อมูลจาก Firestore ได้',
-      );
-    }
+    })();
+
+    return this.pullInFlight;
   }
 
   /**
-   * Sync Write:
-   * - No remote doc OR remote older/equal (cloudAt <= localAt) -> overwrite remote immediately.
-   * - Remote newer (cloudAt > localAt) -> prompt user to choose Local or Remote.
+   * Direct last-write-wins push to Firestore (`setDoc` only — no pre-write `getDoc`).
+   * Resets `dirty = false` and updates stored timestamp upon success.
    */
-  async pushNow(force = false, skipConflictCheck = false, minSavedAt?: number): Promise<boolean> {
+  async pushNow(force = false): Promise<boolean> {
     const user = this._user();
     const state = this.getStateFn?.() ?? null;
     if (!user || !state) return false;
-    if (!skipConflictCheck && this._pendingConflict()) return false;
 
-    if (!navigator.onLine) {
-      this._status.set('offline');
-      return false;
-    }
-
-    if (this.writeTimer) {
-      clearTimeout(this.writeTimer);
-      this.writeTimer = null;
-    }
-
-    const hash = this.computeHash(state);
-    if (!force && hash === this.lastSyncedHash) {
-      this.dirty = false;
+    if (!force && !this.isLocalDirty()) {
       this._status.set('synced');
       return true;
+    }
+
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      this._status.set('offline');
+      return false;
     }
 
     const fs = await this.ensureFirestore();
@@ -365,35 +378,15 @@ export class CloudSyncService {
 
     this._status.set('syncing');
     try {
+      void this.syncUserProfile(fs, user);
+
       const ref = fs.mod.doc(fs.db, 'users', user.uid, 'saves', 'cropycle');
-      const localAt = Math.max(1, Math.floor(Date.parse(state.updatedAt) || Date.now()));
-
-      if (!skipConflictCheck) {
-        const snap = await fs.mod.getDoc(ref);
-        if (snap.exists()) {
-          const cloud = snap.data() as {
-            meta?: Record<string, unknown>;
-            run?: Record<string, unknown>;
-            savedAt?: number;
-          };
-          const cloudAt = Number(cloud.savedAt ?? 0);
-          if (cloudAt > localAt && cloud.run) {
-            const hydrated = this.hydrateFromCloudDoc(cloud.meta ?? {}, cloud.run, cloudAt);
-            if (hydrated && this.computeHash(hydrated) !== hash) {
-              this.openConflict('write', state, localAt, hydrated, cloudAt);
-              return false;
-            }
-          }
-        }
-      }
-
-      const savedAt = Math.max(1, Math.floor(minSavedAt ?? localAt));
-      const payload = this.buildFirestorePayload(state, savedAt);
+      const savedAt = Math.max(1, Math.floor(Date.parse(state.updatedAt) || Date.now()));
+      const payload = buildCompactFirestoreSaveDoc(state, savedAt, 'web');
       await fs.mod.setDoc(ref, payload);
 
-      this.lastSyncedHash = hash;
-      this.dirty = false;
-      this._pendingConflict.set(null);
+      markLocalSaveClean(this.storageKey(), savedAt);
+      this._isDirty.set(false);
       this._lastCloudSyncAt.set(Date.now());
       this._status.set('synced');
       this._errorMessage.set(null);
@@ -407,81 +400,16 @@ export class CloudSyncService {
     }
   }
 
-  async resolveConflict(choice: 'local' | 'remote'): Promise<boolean> {
-    const conflict = this._pendingConflict();
-    if (!conflict) return true;
-
-    this._pendingConflict.set(null);
-
-    if (choice === 'remote') {
-      await this.applyRemoteState(conflict.remoteState);
-      return true;
+  /**
+   * Manual "Sync Now" action from the Main Menu:
+   * pushes if local has unsynced changes, otherwise pulls latest from Firestore.
+   */
+  async syncNow(): Promise<void> {
+    if (this.isLocalDirty()) {
+      await this.pushNow(true);
+    } else {
+      await this.pullFromCloud();
     }
-
-    const nextSavedAt = Math.max(
-      Date.now(),
-      conflict.remoteSummary.updatedAt + 1,
-      conflict.localSummary.updatedAt,
-    );
-    const ok = await this.pushNow(true, true, nextSavedAt);
-    if (!ok) {
-      // Restore conflict modal if the forced write failed (e.g. went offline)
-      this._pendingConflict.set(conflict);
-      this._status.set('conflict');
-    }
-    return ok;
-  }
-
-  private async applyRemoteState(remoteState: GameSaveState): Promise<void> {
-    if (this.applyCloudStateFn) {
-      await this.applyCloudStateFn(remoteState);
-    }
-    this.lastSyncedHash = this.computeHash(remoteState);
-    this.dirty = false;
-    this._pendingConflict.set(null);
-    this._lastCloudSyncAt.set(Date.now());
-    this._status.set('synced');
-    this._errorMessage.set(null);
-  }
-
-  private openConflict(
-    direction: 'read' | 'write',
-    localState: GameSaveState,
-    localAt: number,
-    remoteState: GameSaveState,
-    cloudAt: number,
-  ): void {
-    this._pendingConflict.set({
-      direction,
-      localState,
-      remoteState,
-      localSummary: this.buildSaveSummary(localState, localAt),
-      remoteSummary: this.buildSaveSummary(remoteState, cloudAt),
-    });
-    this._status.set('conflict');
-    this._errorMessage.set(null);
-  }
-
-  private buildSaveSummary(state: GameSaveState, updatedAtMs: number): SaveConflictSummary {
-    const seasons = this.content.bundle()?.seasons ?? [];
-    const seasonMeta = seasons.find((s) => s.id === state.season) ?? seasons[0];
-    const otq = state.flags?.oneTimeQuests;
-    const completedSeasonal = otq?.completedSeasonalMissionIds?.length ?? 0;
-    const completedChains = Object.values(otq?.questChainProgress ?? {}).reduce(
-      (sum, count) => sum + Math.max(0, Number(count) || 0),
-      0,
-    );
-    const completedShorts = otq?.completedShortQuestIds?.length ?? 0;
-
-    return {
-      year: state.year ?? 1,
-      week: state.week ?? 1,
-      seasonId: seasonMeta?.id ?? state.season ?? 'summer',
-      seasonLabel: seasonMeta?.th ?? state.season ?? 'ฤดูร้อน',
-      seasonIcon: seasonMeta?.icon ?? '☀️',
-      completedQuests: completedSeasonal + completedChains + completedShorts,
-      updatedAt: updatedAtMs,
-    };
   }
 
   private async syncUserProfile(
@@ -500,63 +428,7 @@ export class CloudSyncService {
       });
       this.profileSyncedForUid = user.uid;
     } catch {
-      // Non-fatal: save sync must keep working even if profile rules aren't deployed yet
+      // Non-fatal: save sync must keep working independently of profile doc
     }
-  }
-
-  // =========================================================================
-  // Firestore Schema Adapter (100% compatible with firestore.rules v1)
-  // =========================================================================
-
-  private buildFirestorePayload(state: GameSaveState, savedAt: number) {
-    return buildCompactFirestoreSaveDoc(state, savedAt, this.getDeviceId());
-  }
-
-  private hydrateFromCloudDoc(
-    meta: Record<string, unknown>,
-    run: Record<string, unknown>,
-    savedAt: number,
-  ): GameSaveState | null {
-    const hydrated = hydrateGameSave({ ...run, meta }, this.content.bundle());
-    if (!hydrated) return null;
-    return {
-      ...hydrated,
-      updatedAt: new Date(savedAt).toISOString(),
-    };
-  }
-
-  private getDeviceId(): string {
-    try {
-      let id = localStorage.getItem(DEVICE_ID_KEY);
-      if (!id) {
-        id = 'dev_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
-        localStorage.setItem(DEVICE_ID_KEY, id);
-      }
-      return id.slice(0, 64);
-    } catch {
-      return 'dev_ephemeral';
-    }
-  }
-
-  private computeHash(state: GameSaveState): string {
-    const compact = compactGameSave(state);
-    const str = JSON.stringify({
-      y: compact.year,
-      w: compact.week,
-      s: compact.season,
-      inv: compact.inventory,
-      plots: compact.plots,
-      tools: compact.tools,
-      flags: compact.flags,
-      sq: compact.shortQuests,
-      sm: compact.seasonalMission,
-      phase: compact.phase,
-    });
-    let h = 2166136261;
-    for (let i = 0; i < str.length; i++) {
-      h ^= str.charCodeAt(i);
-      h = Math.imul(h, 16777619);
-    }
-    return (h >>> 0).toString(36);
   }
 }

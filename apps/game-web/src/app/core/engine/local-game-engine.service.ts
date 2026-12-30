@@ -6,7 +6,11 @@ import {
 } from '../constants/game-data.constants';
 import { GameContentBundle } from '../content/game-content.api';
 import { GameContentStore } from '../content/game-content.store';
-import { compactGameSave, hydrateGameSave } from './save-codec.helpers';
+import {
+  hydrateGameSave,
+  readLocalSaveEnvelope,
+  writeLocalSaveEnvelope,
+} from './save-codec.helpers';
 import {
   ActiveSeasonalMissionState,
   AssetBreakdown,
@@ -85,9 +89,9 @@ export class LocalGameEngineService implements GameEngineApi {
     await this.content.ensureLoaded();
     const key = this.storageKey(saveId);
     try {
-      const raw = localStorage.getItem(key);
-      if (raw) {
-        const hydrated = hydrateGameSave(JSON.parse(raw), this.bundle);
+      const envelope = readLocalSaveEnvelope(key);
+      if (envelope) {
+        const hydrated = hydrateGameSave(envelope.rawState, this.bundle);
         if (hydrated && hydrated.saveId && Array.isArray(hydrated.plots)) {
           this.ensureMigratedState(hydrated);
           return hydrated;
@@ -98,7 +102,7 @@ export class LocalGameEngineService implements GameEngineApi {
     }
 
     const fresh = this.createInitialState(saveId);
-    this.persist(fresh);
+    this.persist(fresh, false);
     return fresh;
   }
 
@@ -977,7 +981,7 @@ export class LocalGameEngineService implements GameEngineApi {
   importSaveState(state: GameSaveState): Promise<GameSaveState> {
     const next = this.cloneState(state);
     this.ensureMigratedState(next);
-    this.persist(next);
+    this.persist(next, false);
     return Promise.resolve(next);
   }
 
@@ -1612,12 +1616,8 @@ export class LocalGameEngineService implements GameEngineApi {
     return `${GAME_CONSTANTS.STORAGE_PREFIX}${saveId}`;
   }
 
-  private persist(state: GameSaveState): void {
-    try {
-      localStorage.setItem(this.storageKey(state.saveId), JSON.stringify(compactGameSave(state)));
-    } catch {
-      // Ignore storage quota / private-mode errors gracefully
-    }
+  private persist(state: GameSaveState, dirty = true): void {
+    writeLocalSaveEnvelope(this.storageKey(state.saveId), state, { dirty });
   }
 
   private cloneState(state: GameSaveState): GameSaveState {

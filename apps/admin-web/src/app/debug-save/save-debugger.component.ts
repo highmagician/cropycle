@@ -6,6 +6,8 @@ import type { GameContentBundle } from '../../../../game-web/src/app/core/conten
 import {
   compactGameSave,
   hydrateGameSave,
+  readLocalSaveEnvelope,
+  writeLocalSaveEnvelope,
 } from '../../../../game-web/src/app/core/engine/save-codec.helpers';
 import type {
   ActivePlotJob,
@@ -213,14 +215,14 @@ export class SaveDebuggerComponent implements OnInit {
     this.jsonError.set(null);
     const key = this.selectedKey();
     try {
-      const raw = localStorage.getItem(key);
-      if (!raw) {
+      const envelope = readLocalSaveEnvelope(key);
+      if (!envelope) {
         this.save.set(null);
         this.rawJson.set('');
         this.dirty.set(false);
         return;
       }
-      const hydrated = hydrateGameSave(JSON.parse(raw), this.bundle());
+      const hydrated = hydrateGameSave(envelope.rawState, this.bundle());
       if (!hydrated) {
         throw new Error('โครงสร้างเซฟไม่ถูกต้อง');
       }
@@ -395,10 +397,11 @@ export class SaveDebuggerComponent implements OnInit {
     if (!current) return;
     try {
       const toWrite = this.clone(current);
-      if (this.bumpUpdatedAtOnSave()) {
-        toWrite.updatedAt = new Date().toISOString();
-      }
-      localStorage.setItem(this.selectedKey(), JSON.stringify(compactGameSave(toWrite)));
+      const localUpdatedAt = this.bumpUpdatedAtOnSave()
+        ? Date.now()
+        : Math.max(1, Math.floor(Date.parse(toWrite.updatedAt) || Date.now()));
+      toWrite.updatedAt = new Date(localUpdatedAt).toISOString();
+      writeLocalSaveEnvelope(this.selectedKey(), toWrite, { dirty: true, localUpdatedAt });
       this.save.set(toWrite);
       this.rawJson.set(this.formatCompactJson(toWrite));
       this.dirty.set(false);
