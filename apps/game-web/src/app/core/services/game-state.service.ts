@@ -429,13 +429,20 @@ export class GameStateService {
     return this.inventory().filter((c) => c.cardId === cardId).length;
   }
 
-  getNpcActiveQuests(npcId: Exclude<NpcId, 'grandpa'>): {
+  countReadyFarmPlots(): number {
+    const s = this._state();
+    if (!s) return 0;
+    return s.plots.filter((p) => p.stationId === 'farm_plot' && (p.diggingWeeks ?? 0) === 0).length;
+  }
+
+  getNpcActiveQuests(npcId: NpcId): {
     chainSteps: ActiveNpcChainQuest[];
     shortQuest: ActiveNpcShortQuest | null;
   } {
     const s = this._state();
     if (!s) return { chainSteps: [], shortQuest: null };
 
+    const readyPlots = this.countReadyFarmPlots();
     const chainSteps: ActiveNpcChainQuest[] = [];
     for (const chain of this.content.questChains()) {
       const idx = s.flags.oneTimeQuests.questChainProgress[chain.id] ?? 0;
@@ -443,10 +450,13 @@ export class GameStateService {
         const step = chain.steps[idx];
         if (step.npcId === npcId) {
           const reqHearts = step.reqHearts ?? 0;
-          const currentHearts = s.flags.npcFavor[npcId] ?? 0;
+          const currentHearts = npcId === 'grandpa' ? 5 : (s.flags.npcFavor[npcId] ?? 0);
           const unlockedByHearts = currentHearts >= reqHearts;
+          const reqReadyPlots = step.reqReadyPlots ?? 0;
           const ready =
-            unlockedByHearts && step.reqs.every((r) => this.countInInventory(r.cardId) >= r.qty);
+            unlockedByHearts &&
+            readyPlots >= reqReadyPlots &&
+            step.reqs.every((r) => this.countInInventory(r.cardId) >= r.qty);
           chainSteps.push({
             chain,
             step,
@@ -461,7 +471,7 @@ export class GameStateService {
       }
     }
 
-    const sq = s.shortQuests?.[npcId];
+    const sq = npcId === 'grandpa' ? undefined : s.shortQuests?.[npcId];
     const shortQuest: ActiveNpcShortQuest | null =
       sq && !sq.completed
         ? {

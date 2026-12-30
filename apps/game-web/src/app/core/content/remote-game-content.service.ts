@@ -45,7 +45,7 @@ export class RemoteGameContentService implements GameContentApi {
   }
 
   loadContentBundle(options?: GameContentLoadOptions): Promise<GameContentBundle> {
-    const forceRefresh = Boolean(options?.forceRefresh);
+    const forceRefresh = Boolean(options?.forceRefresh) || this.isPrPreviewHost();
 
     if (!forceRefresh) {
       const cached = this.readCache();
@@ -100,11 +100,17 @@ export class RemoteGameContentService implements GameContentApi {
       });
   }
 
+  private isPrPreviewHost(): boolean {
+    return typeof window !== 'undefined' && /--pr\d+-/i.test(window.location.hostname);
+  }
+
   private async fetchRemoteAndCache(
     forceRefresh: boolean,
   ): Promise<{ bundle: GameContentBundle; meta: GameContentMetadata }> {
     // 1. Primary source: Firestore `game_content/{env}` (1 single getDoc)
-    const firestoreResult = await this.tryFetchFromFirestore();
+    //    On Firebase Hosting PR preview channels (--pr<N>-), prefer the PR's static bundle.json
+    //    so content changes in the PR are immediately testable without overwriting STG Firestore.
+    const firestoreResult = this.isPrPreviewHost() ? null : await this.tryFetchFromFirestore();
     if (firestoreResult) {
       const cachedAt = Date.now();
       const meta: GameContentMetadata = {

@@ -52,6 +52,8 @@ export class TutorialSpotlightComponent {
   readonly step = input<number | null>(null);
   readonly activeScene = input<SceneId>('farm');
   readonly isShopOpen = input<boolean>(false);
+  readonly isGrandpaDialogOpen = input<boolean>(false);
+  readonly npcDialogMode = input<string>('choices');
   readonly isPlotDrawerOpen = input<boolean>(false);
   readonly offerSum = input<number>(0);
   readonly cartCount = input<number>(0);
@@ -71,7 +73,7 @@ export class TutorialSpotlightComponent {
         return {
           key: 's1-dig',
           stepNum: 1,
-          weekLabel: 'สัปดาห์ 1 · ขั้น 1/10',
+          weekLabel: 'สัปดาห์ 1 · ขั้น 1/11',
           selector: '[data-action="dig-plot"]',
           hint: 'แตะปุ่ม "+ ขุดแปลงปลูกใหม่"',
           text: '“ยินดีต้อนรับสู่ฟาร์มของปู่นะหลาน! ตอนนี้ที่นายังว่างเปล่าอยู่ ลองแตะปุ่ม + ขุดแปลงปลูกใหม่ เพื่อขุดแปลงแรกกันเลย (ใช้เวลา 1 สัปดาห์ · 1 MD)”',
@@ -80,35 +82,64 @@ export class TutorialSpotlightComponent {
         return {
           key: 's2-end-w1',
           stepNum: 2,
-          weekLabel: 'สัปดาห์ 1 · ขั้น 2/10',
+          weekLabel: 'สัปดาห์ 1 · ขั้น 2/11',
           selector: '[data-action="end-turn"]',
           hint: 'แตะปุ่ม "จบสัปดาห์"',
-          text: '“เยี่ยมมาก! แปลงปลูกต้องใช้เวลาขุด 1 สัปดาห์ แตะปุ่ม จบสัปดาห์ เพื่อเข้าสู่สัปดาห์ที่ 2 แล้วแปลงใหม่จะพร้อมปลูกเลย!”',
+          text: '“เยี่ยมมาก! แปลงปลูกต้องใช้เวลาขุด 1 สัปดาห์ แตะปุ่ม จบสัปดาห์ เพื่อเข้าสู่สัปดาห์ที่ 2 แล้วแปลงใหม่จะพร้อมใช้งานเลย!”',
         };
       case 3:
+        if (!this.isGrandpaDialogOpen()) {
+          return {
+            key: 's3a-talk-grandpa',
+            stepNum: 3,
+            weekLabel: 'สัปดาห์ 2 · ขั้น 3/11',
+            selector: '[data-npc-figurine="grandpa"]',
+            hint: 'แตะที่ "คุณปู่" บนที่นาเพื่อส่งเควสต์เตรียมดิน',
+            text: '“แปลงแรกขุดเสร็จพร้อมใช้งานแล้วหลาน! ลองแตะคุยกับ ปู่ เพื่อส่งเควสต์ ‘เตรียมดิน’ แล้วรับทักษะปลูกพืชกันก่อนนะ”',
+          };
+        }
+        if (this.npcDialogMode() !== 'chain-quest') {
+          return {
+            key: 's3b-choose-quest',
+            stepNum: 3,
+            weekLabel: 'สัปดาห์ 2 · ขั้น 3/11',
+            selector: '[data-dialog-choice="chain-grandpa_farming"]',
+            hint: 'แตะเลือกคุยเรื่องเควสต์ "เตรียมดิน"',
+            text: '“แตะเลือกหัวข้อเควสต์เพื่อส่งงาน ‘เตรียมดิน’ ให้ปู่ได้เลยหลาน!”',
+          };
+        }
         return {
-          key: 's3-forage',
+          key: 's3c-submit-quest',
           stepNum: 3,
-          weekLabel: 'สัปดาห์ 2 · ขั้น 3/10',
-          selector: '[data-action="forage"]',
-          hint: 'แตะปุ่ม "เก็บสมุนไพรป่า"',
-          text: '“แปลงแรกเสร็จพร้อมปลูกแล้ว! แต่กระเป๋าเรายังว่างอยู่ ลองกด เก็บสมุนไพรป่า เพื่อเก็บของป่าฟรีไปแลกเมล็ดพันธุ์กันก่อนนะหลาน”',
+          weekLabel: 'สัปดาห์ 2 · ขั้น 3/11',
+          selector: '[data-action="submit-quest"]',
+          hint: 'แตะปุ่ม "ยืนยันส่งเควสต์" เพื่อรับทักษะปลูกพืช',
+          text: '“เรามีแปลงปลูกพร้อมใช้ครบ 1 แปลงแล้ว! กดปุ่มส่งเควสต์เพื่อรับทักษะ ‘ปลูกพืช’ จากปู่ได้เลย”',
         };
       case 4:
         return {
-          key: 's4-village',
+          key: 's4-forage',
           stepNum: 4,
-          weekLabel: 'สัปดาห์ 2 · ขั้น 4/10',
+          weekLabel: 'สัปดาห์ 2 · ขั้น 4/11',
+          selector: '[data-action="forage"]',
+          hint: 'แตะปุ่ม "เก็บสมุนไพรป่า"',
+          text: '“ได้ทักษะปลูกพืชมาแล้ว! แต่กระเป๋าเรายังว่างอยู่ ลองกด เก็บสมุนไพรป่า เพื่อเก็บของป่าฟรีไปแลกเมล็ดพันธุ์กันก่อนนะหลาน”',
+        };
+      case 5:
+        return {
+          key: 's5-village',
+          stepNum: 5,
+          weekLabel: 'สัปดาห์ 2 · ขั้น 5/11',
           selector: '[data-tab="village"]',
           hint: 'แตะไปที่ "หมู่บ้าน"',
           text: '“ได้สมุนไพรป่ามาแล้ว (มูลค่า 1G)! ทีนี้แตะไปที่ หมู่บ้าน เพื่อเอาไปแลกเมล็ดไชเท้าที่ร้านป้าสมศรีกันเถอะ”',
         };
-      case 5:
+      case 6:
         if (!this.isShopOpen()) {
           return {
-            key: 's5-open-shop',
-            stepNum: 5,
-            weekLabel: 'สัปดาห์ 2 · ขั้น 5/10',
+            key: 's6-open-shop',
+            stepNum: 6,
+            weekLabel: 'สัปดาห์ 2 · ขั้น 6/11',
             selector: '[data-action="open-market"]',
             hint: 'แตะเปิด "ร้านแลกเปลี่ยนป้าสมศรี"',
             text: '“ถึงหมู่บ้านแล้วหลาน! แตะที่ ร้านแลกเปลี่ยนป้าสมศรี เพื่อเข้าไปแลกเมล็ดไชเท้ากันเลย”',
@@ -116,9 +147,9 @@ export class TutorialSpotlightComponent {
         }
         if (this.canConfirmTrade()) {
           return {
-            key: 's6c-confirm-trade',
-            stepNum: 6,
-            weekLabel: 'สัปดาห์ 2 · ขั้น 6/10',
+            key: 's7c-confirm-trade',
+            stepNum: 7,
+            weekLabel: 'สัปดาห์ 2 · ขั้น 7/11',
             selector: '#modal-confirm-trade',
             hint: 'แตะปุ่ม "ยืนยันแลกเปลี่ยน"',
             text: '“มูลค่าพอดีกันเป๊ะเลย (1G → 1G)! แตะปุ่ม ยืนยันแลกเปลี่ยน เพื่อรับเมล็ดไชเท้ากลับไปปลูกได้เลยหลาน!”',
@@ -126,64 +157,64 @@ export class TutorialSpotlightComponent {
         }
         if (this.offerSum() < 1) {
           return {
-            key: 's6a-offer-herb',
-            stepNum: 6,
-            weekLabel: 'สัปดาห์ 2 · ขั้น 6/10',
+            key: 's7a-offer-herb',
+            stepNum: 7,
+            weekLabel: 'สัปดาห์ 2 · ขั้น 7/11',
             selector: '[data-item-tile^="wild_herb::"], [data-item-tile="wild_herb"]',
             hint: 'แตะเลือก "สมุนไพรป่า" เพื่อวางแลก (1G)',
             text: '“ร้านป้าสมศรีใช้ระบบแลกเปลี่ยนให้มูลค่าเท่ากันนะ แตะที่ สมุนไพรป่า ในกระเป๋าเพื่อวางแลก (1G) ก่อนเลย!”',
           };
         }
         return {
-          key: 's6b-buy-radish',
-          stepNum: 6,
-          weekLabel: 'สัปดาห์ 2 · ขั้น 6/10',
+          key: 's7b-buy-radish',
+          stepNum: 7,
+          weekLabel: 'สัปดาห์ 2 · ขั้น 7/11',
           selector: '[data-item-tile="turnip_seed"], [data-item-tile^="turnip_seed::"]',
           hint: 'แตะเลือกซื้อ "เมล็ดไชเท้า" (1G)',
           text: '“วางสมุนไพรป่า 1G แล้ว! ทีนี้แตะที่ เมล็ดไชเท้า (ราคาซื้อ 1G มีขายทุกฤดู) เพื่อหยิบใส่ตะกร้าเลยหลาน”',
         };
-      case 7:
+      case 8:
         return {
-          key: 's7-farm',
-          stepNum: 7,
-          weekLabel: 'สัปดาห์ 2 · ขั้น 7/10',
+          key: 's8-farm',
+          stepNum: 8,
+          weekLabel: 'สัปดาห์ 2 · ขั้น 8/11',
           selector: '[data-tab="farm"]',
           hint: 'แตะปุ่ม "ที่นา / กลับที่นา"',
           text: '“ได้เมล็ดไชเท้ามาแล้ว! แตะปุ่ม กลับที่นา เพื่อเอาเมล็ดไปลงแปลงที่เราขุดเตรียมไว้กันเถอะ”',
         };
-      case 8:
+      case 9:
         if (!this.isPlotDrawerOpen()) {
           return {
-            key: 's8a-open-plot',
-            stepNum: 8,
-            weekLabel: 'สัปดาห์ 2 · ขั้น 8/10',
+            key: 's9a-open-plot',
+            stepNum: 9,
+            weekLabel: 'สัปดาห์ 2 · ขั้น 9/11',
             selector: '[data-station-empty="1"]',
             hint: 'แตะที่ "แปลงปลูก" ที่ว่างอยู่',
             text: '“กลับมาที่นาแล้ว! แตะที่ แปลงปลูก ที่ว่างอยู่เพื่อเปิดหน้าต่างเลือกเมล็ดพันธุ์ได้เลยหลาน”',
           };
         }
         return {
-          key: 's8b-plant-radish',
-          stepNum: 8,
-          weekLabel: 'สัปดาห์ 2 · ขั้น 8/10',
+          key: 's9b-plant-radish',
+          stepNum: 9,
+          weekLabel: 'สัปดาห์ 2 · ขั้น 9/11',
           selector: '[data-item-tile="turnip_seed"], [data-item-tile^="turnip_seed::"]',
           hint: 'แตะ "เมล็ดไชเท้า" เพื่อสั่งปลูก',
           text: '“แตะที่ เมล็ดไชเท้า หนึ่งครั้งเพื่อลงปลูกได้เลย! ไชเท้าปลูกง่ายโตไว ฤดูร้อนใช้เวลาแค่ 1 สัปดาห์ (1 MD) ก็เก็บเกี่ยวได้แล้ว”',
         };
-      case 9:
+      case 10:
         return {
-          key: 's9-end-w2',
-          stepNum: 9,
-          weekLabel: 'สัปดาห์ 2 · ขั้น 9/10',
+          key: 's10-end-w2',
+          stepNum: 10,
+          weekLabel: 'สัปดาห์ 2 · ขั้น 10/11',
           selector: '[data-action="end-turn"]',
           hint: 'แตะปุ่ม "จบสัปดาห์" เพื่อให้ไชเท้าโต',
           text: '“ลงเมล็ดไชเท้าเรียบร้อยแล้ว! กดปุ่ม จบสัปดาห์ เพื่อเข้าสู่สัปดาห์ที่ 3 แล้วไชเท้าจะโตพร้อมเก็บเกี่ยวเลยหลาน!”',
         };
-      case 10:
+      case 11:
         return {
-          key: 's10-harvest',
-          stepNum: 10,
-          weekLabel: 'สัปดาห์ 3 · ขั้น 10/10',
+          key: 's11-harvest',
+          stepNum: 11,
+          weekLabel: 'สัปดาห์ 3 · ขั้น 11/11',
           selector: '[data-collect]',
           hint: 'แตะปุ่ม "เก็บ!" บนแปลงไชเท้า',
           text: '“ดูสิหลาน ไชเท้าหัวอวบสุกพร้อมเก็บแล้ว! แตะปุ่ม เก็บ! เพื่อเก็บผลผลิตชุดแรกเข้ากระเป๋าได้เลย (ขายได้หัวละ 2G!)”',

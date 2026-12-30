@@ -157,6 +157,7 @@ export function emitStaticApi() {
   fs.mkdirSync(outDir, { recursive: true });
 
   writeJson('bundle.json', bundle);
+  writeJson('restore-bundle.json', bundle);
   writeJson('items.json', bundle.items);
   writeJson('stations-tools.json', { stations: bundle.stations, tools: bundle.tools });
   writeJson('attributes.json', bundle.attributes);

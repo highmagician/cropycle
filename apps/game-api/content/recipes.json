@@ -21,7 +21,9 @@
         "spring"
       ],
       "winterHardy": true,
-      "reqAttributes": []
+      "reqAttributes": [
+        "farming"
+      ]
     },
     {
       "id": "grow_wheat",
@@ -36,15 +38,36 @@
         }
       ],
       "outputCardId": "wheat",
-      "qty": 2,
+      "qty": 1,
       "turns": 2,
       "favSeasons": [
-        "spring",
-        "summer",
-        "autumn"
+        "summer"
       ],
-      "winterHardy": true,
-      "reqAttributes": []
+      "reqAttributes": [
+        "farming"
+      ]
+    },
+    {
+      "id": "grow_watermelon",
+      "stations": [
+        "farm_plot",
+        "greenhouse"
+      ],
+      "inputs": [
+        {
+          "cardId": "watermelon_seed",
+          "qty": 1
+        }
+      ],
+      "outputCardId": "watermelon",
+      "qty": 1,
+      "turns": 3,
+      "favSeasons": [
+        "summer"
+      ],
+      "reqAttributes": [
+        "farming"
+      ]
     },
     {
       "id": "grow_strawberry",
@@ -62,10 +85,11 @@
       "qty": 2,
       "turns": 3,
       "favSeasons": [
-        "spring",
-        "summer"
+        "spring"
       ],
-      "reqAttributes": []
+      "reqAttributes": [
+        "farming"
+      ]
     },
     {
       "id": "grow_cotton",
@@ -83,10 +107,11 @@
       "qty": 2,
       "turns": 3,
       "favSeasons": [
-        "summer",
         "autumn"
       ],
-      "reqAttributes": []
+      "reqAttributes": [
+        "farming"
+      ]
     },
     {
       "id": "grow_pumpkin",
@@ -106,7 +131,9 @@
       "favSeasons": [
         "autumn"
       ],
-      "reqAttributes": []
+      "reqAttributes": [
+        "farming"
+      ]
     },
     {
       "id": "grow_frostberry",
@@ -127,14 +154,14 @@
         "winter"
       ],
       "winterHardy": true,
-      "reqAttributes": []
+      "reqAttributes": [
+        "farming"
+      ]
     },
     {
       "id": "make_flour",
       "stations": [
-        "mill",
-        "flour_mill",
-        "baking_station"
+        "mill"
       ],
       "inputs": [
         {
@@ -144,9 +171,27 @@
       ],
       "outputCardId": "flour",
       "qty": 1,
-      "turns": 2,
+      "turns": 1,
       "reqAttributes": [
         "milling"
+      ]
+    },
+    {
+      "id": "make_watermelon_juice",
+      "stations": [
+        "juice_extractor"
+      ],
+      "inputs": [
+        {
+          "cardId": "watermelon",
+          "qty": 1
+        }
+      ],
+      "outputCardId": "watermelon_juice",
+      "qty": 1,
+      "turns": 1,
+      "reqAttributes": [
+        "juicing"
       ]
     },
     {

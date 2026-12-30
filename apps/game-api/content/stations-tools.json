@@ -10,22 +10,22 @@
       "sellValue": 0,
       "buyValue": 6,
       "assetValue": 5,
-      "reqTool": "hoe",
-      "desc": "พื้นที่ปลูกพืช ขุดขยายเพิ่มเองได้บนที่นา ใช้เวลา 1 สัปดาห์ (จำกัดสัปดาห์ละ 1 แปลง)"
+      "reqTool": "farming",
+      "desc": "พื้นที่ปลูกพืช ขุดขยายเพิ่มเองได้บนที่นา ใช้เวลา 1 สัปดาห์ (จำกัดสัปดาห์ละ 1 แปลง · ต้องมีทักษะปลูกพืชจากคุณปู่)"
     },
     "mill": {
       "id": "mill",
       "type": "station",
       "tier": 2,
       "name": "Flour Mill",
-      "th": "โรงสี-ปั่น",
+      "th": "โรงสี",
       "icon": "⚙️",
       "sellValue": 0,
-      "buyValue": 9,
+      "buyValue": 8,
       "assetValue": 8,
       "reqTool": "milling",
       "shopSeasons": ["summer", "autumn", "winter", "spring"],
-      "desc": "เครื่องแปรรูปผลผลิตเป็นแป้ง แยม และซุปมูลค่าสูง (ต้องเรียนทักษะโรงสีจากป้าสมศรี)"
+      "desc": "โรงสีสำหรับโม่ข้าวสาลี ×2 เป็นแป้งสาลี 10G ภายใน 1 สัปดาห์ ซื้อแล้วพร้อมใช้งานทันทีในสัปดาห์นั้น (ต้องมีทักษะการโม่จากช่างต้อม)"
     },
     "loom": {
       "id": "loom",
@@ -59,15 +59,15 @@
       "id": "juice_extractor",
       "type": "station",
       "tier": 2,
-      "name": "Juice Extractor",
+      "name": "Extractor",
       "th": "เครื่องคั้นน้ำผลไม้",
       "icon": "🧃",
       "sellValue": 0,
-      "buyValue": 10,
-      "assetValue": 9,
-      "reqTool": "milling",
+      "buyValue": 50,
+      "assetValue": 45,
+      "reqTool": "juicing",
       "shopSeasons": ["summer", "autumn", "winter", "spring"],
-      "desc": "คั้นเบอร์รีและผลไม้สดเป็นน้ำผลไม้และแยมคุณภาพสูง (ต้องมีทักษะโรงสีจากป้าสมศรี)"
+      "desc": "เครื่องคั้นน้ำผลไม้สำหรับคั้นแตงโม ×1 เป็นน้ำแตงโม 24G ภายใน 1 สัปดาห์ (ต้องมีทักษะการคั้นน้ำจากมิ้นท์)"
     },
     "baking_station": {
       "id": "baking_station",
@@ -81,7 +81,7 @@
       "assetValue": 10,
       "reqTool": "milling",
       "shopSeasons": ["summer", "autumn", "winter", "spring"],
-      "desc": "อบแป้งสาลีและฟักทองเป็นขนมปังและพายหอมกรุ่น (ต้องมีทักษะโรงสีจากป้าสมศรี)"
+      "desc": "อบแป้งสาลีและฟักทองเป็นขนมปังและพายหอมกรุ่น (ต้องมีทักษะการโม่จากช่างต้อม)"
     },
     "spa_kit": {
       "id": "spa_kit",

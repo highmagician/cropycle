@@ -756,7 +756,7 @@ export class ContentEditorComponent {
   updateChainStep(
     chainId: string,
     stepIdx: number,
-    patch: { title?: string; desc?: string; doneText?: string; reqHearts?: number; npcId?: Exclude<NpcId, 'grandpa'> },
+    patch: { title?: string; desc?: string; doneText?: string; reqHearts?: number; npcId?: NpcId },
   ): void {
     this.mutate((draft) => {
       draft.questChains = draft.questChains.map((c) => {

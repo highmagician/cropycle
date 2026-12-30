@@ -239,8 +239,8 @@ export class LocalGameEngineService implements GameEngineApi {
     }
 
     plot.job = null;
-    if (next.flags.world.tutorialStep === 9) {
-      next.flags.world.tutorialStep = 8;
+    if (next.flags.world.tutorialStep === 10) {
+      next.flags.world.tutorialStep = 9;
     }
     next.activeBroadcasts = this.buildBroadcasts(
       next,
@@ -283,7 +283,7 @@ export class LocalGameEngineService implements GameEngineApi {
 
     plot.job = null;
 
-    if (next.flags.world.tutorialStep === 10 && outputId === 'turnip') {
+    if (next.flags.world.tutorialStep === 11 && outputId === 'turnip') {
       next.flags.world.tutorialStep = null;
       next.flags.world.tutorialDone = true;
       next.activeBroadcasts = this.buildBroadcasts(
@@ -349,8 +349,8 @@ export class LocalGameEngineService implements GameEngineApi {
       consumedInputs: recipe.inputs.map((inp) => ({ cardId: inp.cardId, qty: inp.qty })),
     };
 
-    if (next.flags.world.tutorialStep === 8 && recipe.id === 'grow_turnip') {
-      next.flags.world.tutorialStep = 9;
+    if (next.flags.world.tutorialStep === 9 && recipe.id === 'grow_turnip') {
+      next.flags.world.tutorialStep = 10;
     }
 
     const outputsLabel = evalResult.outputs
@@ -452,8 +452,8 @@ export class LocalGameEngineService implements GameEngineApi {
       }
     }
 
-    if (next.flags.world.tutorialStep === 5 && boughtRadishSeed) {
-      next.flags.world.tutorialStep = 7;
+    if (next.flags.world.tutorialStep === 6 && boughtRadishSeed) {
+      next.flags.world.tutorialStep = 8;
     }
 
     // Remove newly owned one-time skills from market stock
@@ -515,10 +515,10 @@ export class LocalGameEngineService implements GameEngineApi {
     if (next.flags.world.tutorialStep === 2) {
       next.flags.world.tutorialStep = 3;
     } else if (
-      next.flags.world.tutorialStep === 9 &&
+      next.flags.world.tutorialStep === 10 &&
       next.plots.some((p) => p.job && p.job.outputId === 'turnip' && p.job.remainingWeeks === 0)
     ) {
-      next.flags.world.tutorialStep = 10;
+      next.flags.world.tutorialStep = 11;
     }
 
     // 2. Advance week & recalculate 12-week seasonal progression (seamless endless year rollover)
@@ -651,8 +651,8 @@ export class LocalGameEngineService implements GameEngineApi {
       });
     }
 
-    if (next.flags.world.tutorialStep === 3) {
-      next.flags.world.tutorialStep = next.activeScene === 'village' ? 5 : 4;
+    if (next.flags.world.tutorialStep === 4) {
+      next.flags.world.tutorialStep = next.activeScene === 'village' ? 6 : 5;
     }
 
     next.activeBroadcasts = this.buildBroadcasts(
@@ -671,17 +671,17 @@ export class LocalGameEngineService implements GameEngineApi {
   }
 
   switchScene(state: GameSaveState, scene: SceneId): Promise<GameSaveState> {
-    const advanceToVillage = state.flags.world.tutorialStep === 4 && scene === 'village';
-    const advanceToFarm = state.flags.world.tutorialStep === 7 && scene === 'farm';
+    const advanceToVillage = state.flags.world.tutorialStep === 5 && scene === 'village';
+    const advanceToFarm = state.flags.world.tutorialStep === 8 && scene === 'farm';
     if (state.activeScene === scene && !advanceToVillage && !advanceToFarm) {
       return Promise.resolve(state);
     }
     const next = this.cloneState(state);
     next.activeScene = scene;
     if (advanceToVillage) {
-      next.flags.world.tutorialStep = 5;
+      next.flags.world.tutorialStep = 6;
     } else if (advanceToFarm) {
-      next.flags.world.tutorialStep = 8;
+      next.flags.world.tutorialStep = 9;
     }
     next.updatedAt = new Date().toISOString();
     this.persist(next);
@@ -696,10 +696,19 @@ export class LocalGameEngineService implements GameEngineApi {
     const step = chain.steps[idx];
     if (!step) return Promise.resolve(state);
 
-    // Friendship hearts gate quest unlock
+    // Friendship hearts & ready farm plots gate quest unlock
     const reqHearts = step.reqHearts ?? 0;
-    const currentHearts = state.flags.npcFavor[step.npcId] ?? 0;
-    if (currentHearts < reqHearts || !this.canFulfillReqs(state.inventory, step.reqs)) {
+    const currentHearts =
+      step.npcId === 'grandpa' ? 5 : (state.flags.npcFavor[step.npcId] ?? 0);
+    const reqReadyPlots = step.reqReadyPlots ?? 0;
+    const readyPlots = state.plots.filter(
+      (p) => p.stationId === 'farm_plot' && (p.diggingWeeks ?? 0) === 0,
+    ).length;
+    if (
+      currentHearts < reqHearts ||
+      readyPlots < reqReadyPlots ||
+      !this.canFulfillReqs(state.inventory, step.reqs)
+    ) {
       return Promise.resolve(state);
     }
 
@@ -708,6 +717,10 @@ export class LocalGameEngineService implements GameEngineApi {
     next.flags.oneTimeQuests.questChainProgress[chainId] = idx + 1;
     this.applyNpcHearts(next, step.hearts);
     this.grantQuestReward(next, step.reward);
+
+    if (next.flags.world.tutorialStep === 3 && chainId === 'grandpa_farming') {
+      next.flags.world.tutorialStep = 4;
+    }
 
     next.activeBroadcasts = this.buildBroadcasts(
       next,
@@ -1231,9 +1244,6 @@ export class LocalGameEngineService implements GameEngineApi {
       plot.kind === 'crop' &&
       state.flags.oneTimeQuests.unlockedUpgrades.includes('quick_hoe')
     ) {
-      turns = Math.max(1, turns - 1);
-    }
-    if (recipe.favSeasons?.includes(season) && (season === 'spring' || season === 'summer')) {
       turns = Math.max(1, turns - 1);
     }
 

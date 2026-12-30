@@ -194,6 +194,54 @@ export class AppComponent implements OnInit {
     }
   }
 
+  /** Fetches static /api/v1/content/restore-bundle.json and overwrites Firestore game_content/{env}. */
+  async restoreFromStaticToFirestore(): Promise<void> {
+    if (this.publishing() || this.loading()) return;
+    const env = this.contentEnv();
+    if (!this.fb.isSignedIn()) {
+      const ok = await this.fb.signInWithGoogle();
+      if (!ok) return;
+      await this.fb.refreshRole();
+    }
+    if (!this.fb.isAdmin()) {
+      this.contentNotice.set('⛔ ต้องใช้บัญชี Admin หรือ Owner เพื่อ Restore Game Content ขึ้น Firestore');
+      return;
+    }
+    if (
+      !window.confirm(
+        `ยืนยัน Restore ข้อมูลจาก Static Restore Bundle ไปทับ Firestore (game_content/${env})?\nข้อมูลเดิมบน Firestore ${env.toUpperCase()} จะถูกเขียนทับด้วยชุดข้อมูลพื้นฐานล่าสุดจาก Git`,
+      )
+    ) {
+      return;
+    }
+    this.publishing.set(true);
+    this.contentNotice.set(null);
+    try {
+      const res = await fetch('/api/v1/content/restore-bundle.json', {
+        cache: 'no-store',
+        headers: { Accept: 'application/json' },
+      });
+      if (!res.ok) {
+        throw new Error(`โหลด restore-bundle.json ไม่สำเร็จ (HTTP ${res.status})`);
+      }
+      const restoreBundle = (await res.json()) as GameContentBundle;
+      const updatedAt = await this.fb.saveGameContent(env, restoreBundle);
+      this.bundle.set(restoreBundle);
+      this.contentSource.set('firestore');
+      this.contentUpdatedAt.set(updatedAt);
+      this.contentDirty.set(false);
+      this.contentNotice.set(
+        `♻️ Restore จาก Static Restore Bundle ทับ Firestore game_content/${env} เรียบร้อยแล้ว`,
+      );
+    } catch (err) {
+      this.contentNotice.set(
+        `❌ Restore ไม่สำเร็จ: ${err instanceof Error ? err.message : 'Permission denied'}`,
+      );
+    } finally {
+      this.publishing.set(false);
+    }
+  }
+
   iconSrc(keyOrEmoji?: string | null): string | null {
     return resolveGameIconSrc(keyOrEmoji);
   }
