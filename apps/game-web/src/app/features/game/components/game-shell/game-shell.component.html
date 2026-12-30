@@ -203,6 +203,16 @@
                     พืชที่กำลังโต งานผลิต และการขุดแปลงใช้ 1 MD ต่อช่อง — กดจบสัปดาห์ หรือแตะยกเลิกงานที่กำลังทำเพื่อคืน Man Day
                   </div>
                 </div>
+              } @else if (plot.kind === 'crop' && !hasFarmingSkill()) {
+                <div class="rounded-2xl p-3 bg-amber-50 border-2 border-amber-400 text-amber-950 text-xs font-bold space-y-1">
+                  <div class="inline-flex items-center gap-1.5">
+                    <app-game-icon icon="farming" fallback="🌱" [size]="15" />
+                    <span>ต้องมีทักษะ “ปลูกพืช” ก่อนจึงจะลงเมล็ดในแปลงได้</span>
+                  </div>
+                  <div class="text-[11px] font-medium text-amber-900">
+                    ลองแตะคุยกับคุณปู่บนที่นาเพื่อส่งเควสต์ “เตรียมดิน” แล้วรับทักษะปลูกพืชเลย!
+                  </div>
+                </div>
               } @else if (plot.kind === 'crop') {
                 <app-item-stack-grid
                   mode="action"
@@ -544,6 +554,24 @@
                     <div class="text-[11px] font-bold text-[#ffebb8]">💬 เลือกคำตอบเพื่อคุยกับ {{ dialog.npcName }}</div>
 
                     @if (dialog.npcId === 'grandpa') {
+                      @let grandpaQuests = activeNpcQuests();
+                      @for (q of grandpaQuests.chainSteps; track q.chain.id) {
+                        <button
+                          type="button"
+                          [attr.data-dialog-choice]="'chain-' + q.chain.id"
+                          class="npc-choice-btn npc-choice-btn--amber w-full rounded-2xl px-3 py-2.5 text-left flex items-center justify-between gap-2 cursor-pointer"
+                          (click)="setNpcDialogView({ mode: 'chain-quest', chainId: q.chain.id })"
+                        >
+                          <span class="font-extrabold text-xs sm:text-sm truncate">
+                            {{
+                              q.chain.id === 'grandpa_farming'
+                                ? '🌱 “แปลงปลูกเสร็จแล้วครับ/ค่ะ! (ส่งเควสต์เตรียมดิน)”'
+                                : '💬 “เรื่อง ' + q.step.title + ' ครับ/ค่ะ”'
+                            }}
+                          </span>
+                          <span class="text-xs opacity-85 shrink-0">▶</span>
+                        </button>
+                      }
                       <button
                         type="button"
                         class="npc-choice-btn w-full rounded-2xl px-3 py-2.5 text-left flex items-center justify-between gap-2 cursor-pointer"
@@ -598,7 +626,13 @@
                           (click)="setNpcDialogView({ mode: 'chain-quest', chainId: q.chain.id })"
                         >
                           <span class="font-bold text-xs sm:text-sm truncate">
-                            {{ idx === 0 ? '💬 “ช่วงนี้มีเรื่องสำคัญให้ช่วยไหมครับ/ค่ะ?”' : '💬 “มีเรื่องอื่นให้ช่วยอีกไหมครับ/ค่ะ?”' }}
+                            {{
+                              q.chain.id === 'grandpa_farming'
+                                ? '🌱 “แปลงปลูกเสร็จแล้วครับ/ค่ะ! (เควสต์เตรียมดิน)”'
+                                : idx === 0
+                                  ? '💬 “ช่วงนี้มีเรื่องสำคัญให้ช่วยไหมครับ/ค่ะ?”'
+                                  : '💬 “มีเรื่องอื่นให้ช่วยอีกไหมครับ/ค่ะ?”'
+                            }}
                           </span>
                           <span class="text-xs opacity-70 shrink-0">▶</span>
                         </button>
@@ -771,7 +805,7 @@
                         </div>
                       </div>
                     } @else {
-                      <ng-container *ngTemplateOutlet="questTurnInTpl; context: { reqs: q.step.reqs, npcName: dialog.npcName, npcId: dialog.npcId }" />
+                      <ng-container *ngTemplateOutlet="questTurnInTpl; context: { reqs: q.step.reqs, reqReadyPlots: q.step.reqReadyPlots ?? 0, npcName: dialog.npcName, npcId: dialog.npcId }" />
                     }
                   }
                 }
@@ -940,10 +974,21 @@
       }
 
       <!-- Shared Quest Turn-In Template (reused by both Story Chain & Short Quests) -->
-      <ng-template #questTurnInTpl let-reqs="reqs" let-npcName="npcName" let-npcId="npcId">
+      <ng-template #questTurnInTpl let-reqs="reqs" let-reqReadyPlots="reqReadyPlots" let-npcName="npcName" let-npcId="npcId">
         <div class="space-y-2.5">
           <div class="npc-parchment rounded-2xl p-2.5 space-y-2 border-2 border-amber-500 text-ink">
             <div class="flex flex-wrap items-center gap-1">
+              @if ((reqReadyPlots ?? 0) > 0) {
+                @let readyCount = store.countReadyFarmPlots();
+                @let plotsOk = readyCount >= reqReadyPlots;
+                <span
+                  class="px-2 py-0.5 rounded-lg border font-bold text-[11px] tabular-nums inline-flex items-center gap-1"
+                  [ngClass]="plotsOk ? 'bg-emerald-700/15 border-emerald-700/40 text-emerald-900' : 'bg-amber-700/15 border-amber-700/40 text-amber-950'"
+                >
+                  <app-game-icon icon="farm_plot" fallback="🟫" [size]="14" />
+                  แปลงปลูกพร้อมใช้ {{ readyCount }}/{{ reqReadyPlots }}
+                </span>
+              }
               @for (req of reqs; track req.cardId) {
                 @let picked = getQuestSelectedForCard(req.cardId);
                 @let ok = picked >= req.qty;
@@ -959,26 +1004,35 @@
 
             <button
               type="button"
+              data-action="submit-quest"
               class="w-full py-2 rounded-xl text-xs font-extrabold cursor-pointer disabled:opacity-45"
               [ngClass]="canSubmitQuestDelivery() ? 'bg-emerald-700 text-white shadow' : 'bg-wood-mid/25 text-ink-muted'"
               [disabled]="!canSubmitQuestDelivery()"
               (click)="onSubmitActiveQuest(npcId)"
             >
-              {{ canSubmitQuestDelivery() ? '✅ ยืนยันส่งของให้ ' + npcName : 'เลือกไอเทมด้านล่างให้ครบตามที่ต้องการ' }}
+              @if (canSubmitQuestDelivery()) {
+                {{ reqs.length > 0 ? '✅ ยืนยันส่งของให้ ' + npcName : '✅ ส่งเควสต์ให้ ' + npcName }}
+              } @else if ((reqReadyPlots ?? 0) > 0 && store.countReadyFarmPlots() < reqReadyPlots) {
+                ต้องมีแปลงปลูกพร้อมใช้อย่างน้อย {{ reqReadyPlots }} แปลง
+              } @else {
+                เลือกไอเทมด้านล่างให้ครบตามที่ต้องการ
+              }
             </button>
           </div>
 
-          <div class="space-y-1.5">
-            <div class="text-[11px] font-bold text-[#ffebb8] inline-flex items-center gap-1">
-              <app-game-icon icon="bag" fallback="🎒" [size]="13" /> ของในกระเป๋าที่ตรงกับที่ {{ npcName }} ต้องการ (แตะหรือกด +/-)
+          @if (reqs.length > 0) {
+            <div class="space-y-1.5">
+              <div class="text-[11px] font-bold text-[#ffebb8] inline-flex items-center gap-1">
+                <app-game-icon icon="bag" fallback="🎒" [size]="13" /> ของในกระเป๋าที่ตรงกับที่ {{ npcName }} ต้องการ (แตะหรือกด +/-)
+              </div>
+              <app-item-stack-grid
+                [items]="questDeliveryTiles()"
+                emptyText="ยังไม่มีของที่ต้องการในกระเป๋า"
+                (adjust)="onAdjustQuestTile($event)"
+                (infoClick)="onOpenItemInfo($event)"
+              />
             </div>
-            <app-item-stack-grid
-              [items]="questDeliveryTiles()"
-              emptyText="ยังไม่มีของที่ต้องการในกระเป๋า"
-              (adjust)="onAdjustQuestTile($event)"
-              (infoClick)="onOpenItemInfo($event)"
-            />
-          </div>
+          }
         </div>
       </ng-template>
 
@@ -1090,6 +1144,8 @@
           [step]="store.tutorialStep()"
           [activeScene]="store.activeScene()"
           [isShopOpen]="activeDrawer() === 'npc' && npcDialogView().mode === 'shop'"
+          [isGrandpaDialogOpen]="activeDrawer() === 'npc' && selectedNpcId() === 'grandpa'"
+          [npcDialogMode]="npcDialogView().mode"
           [isPlotDrawerOpen]="activeDrawer() === 'plot'"
           [offerSum]="offerSum()"
           [cartCount]="cartCount()"

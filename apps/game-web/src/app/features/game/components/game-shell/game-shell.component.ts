@@ -235,9 +235,11 @@ export class GameShellComponent implements OnInit {
     () => this.cartCount() > 0 && this.offerSum() >= this.cartSum(),
   );
 
+  readonly hasFarmingSkill = computed(() => this.store.ownedTools().includes('farming'));
+
   readonly activeNpcQuests = computed(() => {
     const id = this.selectedNpcId();
-    if (!id || id === 'grandpa') {
+    if (!id) {
       return { chainSteps: [], shortQuest: null };
     }
     return this.store.getNpcActiveQuests(id);
@@ -304,6 +306,16 @@ export class GameShellComponent implements OnInit {
   });
 
   readonly canSubmitQuestDelivery = computed(() => {
+    const view = this.npcDialogView();
+    if (view.mode === 'chain-quest') {
+      const q = this.selectedChainQuest();
+      if (!q || !q.unlockedByHearts) return false;
+      const reqReadyPlots = q.step.reqReadyPlots ?? 0;
+      if (this.store.countReadyFarmPlots() < reqReadyPlots) return false;
+      const reqs = q.step.reqs;
+      if (!reqs.length) return reqReadyPlots > 0;
+      return reqs.every((r) => this.getQuestSelectedForCard(r.cardId) >= r.qty);
+    }
     const reqs = this.activeQuestReqs();
     if (!reqs.length) return false;
     return reqs.every((r) => this.getQuestSelectedForCard(r.cardId) >= r.qty);
@@ -603,6 +615,9 @@ export class GameShellComponent implements OnInit {
       if (q) {
         if (!q.unlockedByHearts) {
           return `“เรื่องนี้ไว้เราสนิทกันมากกว่านี้ก่อนนะ ค่อยมาคุยกันใหม่!”`;
+        }
+        if (q.step.reqs.length === 0) {
+          return `“${q.step.desc}”`;
         }
         const reqText = this.formatQuestReqsText(q.step.reqs);
         return `“${q.step.desc} ถ้าหามาได้ช่วยวาง ${reqText} ให้หน่อยนะ!”`;
@@ -1000,10 +1015,13 @@ export class GameShellComponent implements OnInit {
       : `\n\n🎉 สำเร็จภารกิจต่อเนื่อง "${chain.title}" ครบทุกขั้นตอนแล้ว!`;
 
     this.closeDrawer();
+    const rewardFooter = heartNotes
+      ? `ความสนิท: ${heartNotes}\n🎁 ได้รับ: ${step.reward.label}`
+      : `🎁 ได้รับ: ${step.reward.label}`;
     this.openStorySequence(
       `${chain.icon} ${step.title} — สำเร็จ!`,
       [{ npcId: step.npcId, text: `${step.doneText}${nextHint}` }],
-      `ความสนิท: ${heartNotes}\n🎁 ได้รับ: ${step.reward.label}`,
+      rewardFooter,
     );
   }
 
@@ -1241,7 +1259,7 @@ export class GameShellComponent implements OnInit {
 
     await this.store.executeTrade({ offer, buy });
     this.clearTradeSelection();
-    if (this.store.tutorialStep() === 7) {
+    if (this.store.tutorialStep() === 8) {
       this.closeDrawer();
     }
   }

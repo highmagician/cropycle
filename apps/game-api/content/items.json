@@ -43,20 +43,32 @@
       "th": "เมล็ดข้าวสาลี",
       "icon": "🌾",
       "sellValue": 0,
-      "buyValue": 1,
+      "buyValue": 2,
       "seasons": [
-        "spring",
-        "summer",
-        "autumn",
-        "winter"
+        "summer"
       ],
       "shopSeasons": [
-        "summer",
-        "autumn",
-        "winter",
-        "spring"
+        "summer"
       ],
-      "desc": "เมล็ดข้าวสาลี ปลูกได้ทุกฤดู ใช้เป็นวัตถุดิบแปรรูปแป้ง แยม และซุป (1 เมล็ด → 2 ข้าวสาลี)"
+      "desc": "เมล็ดข้าวสาลีประจำฤดูร้อน ราคาซื้อ 2G โต 2 สัปดาห์ (1 เมล็ด → 1 ข้าวสาลี)"
+    },
+    "watermelon_seed": {
+      "id": "watermelon_seed",
+      "type": "good",
+      "subtype": "seed",
+      "tier": 0,
+      "name": "Watermelon Seed",
+      "th": "เมล็ดแตงโม",
+      "icon": "🍉",
+      "sellValue": 0,
+      "buyValue": 15,
+      "seasons": [
+        "summer"
+      ],
+      "shopSeasons": [
+        "summer"
+      ],
+      "desc": "เมล็ดแตงโมประจำฤดูร้อน ราคาซื้อ 15G ผลผลิตมูลค่าสูง นำไปคั้นน้ำแตงโมได้ (1 เมล็ด → 1 แตงโม)"
     },
     "strawberry_seed": {
       "id": "strawberry_seed",
@@ -69,11 +81,9 @@
       "sellValue": 0,
       "buyValue": 4,
       "seasons": [
-        "spring",
-        "summer"
+        "spring"
       ],
       "shopSeasons": [
-        "summer",
         "spring"
       ],
       "desc": "ผลไม้ราคาดี นำไปปั่นทำแยมได้ (1 เมล็ด → 2 สตรอว์เบอร์รี)"
@@ -89,11 +99,9 @@
       "sellValue": 0,
       "buyValue": 4,
       "seasons": [
-        "summer",
         "autumn"
       ],
       "shopSeasons": [
-        "summer",
         "autumn"
       ],
       "desc": "วัตถุดิบสำหรับกี่ทอผ้า (1 เมล็ด → 2 ฝ้าย)"
@@ -168,9 +176,21 @@
       "name": "Wheat",
       "th": "ข้าวสาลี",
       "icon": "🌾",
-      "sellValue": 2,
-      "buyValue": 4,
-      "desc": "นำไปบดในโรงสีเพื่อทำแป้ง แยม หรือซุป"
+      "sellValue": 4,
+      "buyValue": 7,
+      "desc": "ข้าวสาลีสีทองประจำฤดูร้อน ราคาขาย 4G นำไปโม่ในโรงสี (Mill) เพื่อทำแป้งสาลี"
+    },
+    "watermelon": {
+      "id": "watermelon",
+      "type": "good",
+      "subtype": "crop",
+      "tier": 1,
+      "name": "Watermelon",
+      "th": "แตงโม",
+      "icon": "🍉",
+      "sellValue": 23,
+      "buyValue": 30,
+      "desc": "แตงโมลูกโตหวานฉ่ำประจำฤดูร้อน ราคาขาย 23G นำไปคั้นเป็นน้ำแตงโมในเครื่องคั้นน้ำได้"
     },
     "strawberry": {
       "id": "strawberry",
@@ -225,12 +245,24 @@
       "type": "good",
       "subtype": "processed",
       "tier": 2,
-      "name": "Fine Flour",
+      "name": "Flour",
       "th": "แป้งสาลี",
       "icon": "🥖",
-      "sellValue": 7,
-      "buyValue": 11,
-      "desc": "แป้งเนื้อละเอียดจากโรงสี มูลค่าพุ่งกว่าข้าวสาลีดิบ"
+      "sellValue": 10,
+      "buyValue": 15,
+      "desc": "แป้งสาลีเนื้อละเอียดจากโรงสี (ใช้ข้าวสาลี ×2) ราคาขาย 10G"
+    },
+    "watermelon_juice": {
+      "id": "watermelon_juice",
+      "type": "good",
+      "subtype": "processed",
+      "tier": 2,
+      "name": "Watermelon Juice",
+      "th": "น้ำแตงโม",
+      "icon": "🧃",
+      "sellValue": 24,
+      "buyValue": 32,
+      "desc": "น้ำแตงโมคั้นสดเย็นชื่นใจจากเครื่องคั้นน้ำผลไม้ (ใช้แตงโม ×1) ราคาขาย 24G"
     },
     "berry_jam": {
       "id": "berry_jam",

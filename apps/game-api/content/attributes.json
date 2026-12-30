@@ -1,13 +1,31 @@
 {
   "attributes": {
+    "farming": {
+      "id": "farming",
+      "category": "skill",
+      "name": "Farming Skill",
+      "th": "ปลูกพืช",
+      "icon": "🌱",
+      "assetValue": 2,
+      "desc": "ได้รับจากเควสต์เตรียมดินของคุณปู่ — ปลดล็อกการปลูกพืชทุกชนิดบนแปลงปลูก (Plot)"
+    },
     "milling": {
       "id": "milling",
       "category": "skill",
       "name": "Milling Skill",
-      "th": "ทักษะโรงสี",
+      "th": "การโม่",
       "icon": "🥣",
       "assetValue": 5,
-      "desc": "ได้รับจากเควสต์ของป้าสมศรี — ปลดล็อกการใช้งาน โรงสี-ปั่น เครื่องคั้นน้ำ และเตาอบ"
+      "desc": "ได้รับจากเควสต์ของช่างต้อม — ปลดล็อกการใช้งานโรงสี (Mill) เพื่อโม่ข้าวสาลีเป็นแป้งสาลี"
+    },
+    "juicing": {
+      "id": "juicing",
+      "category": "skill",
+      "name": "Juicing Skill",
+      "th": "การคั้นน้ำ",
+      "icon": "🧃",
+      "assetValue": 6,
+      "desc": "ได้รับจากเควสต์ของมิ้นท์ — ปลดล็อกการใช้งานเครื่องคั้นน้ำผลไม้ (Extractor) เพื่อคั้นน้ำแตงโม"
     },
     "weaving": {
       "id": "weaving",

@@ -98,9 +98,11 @@ export interface ShortQuestState {
 }
 
 export interface QuestChainStep {
-  npcId: Exclude<NpcId, 'grandpa'>;
+  npcId: NpcId;
   /** Minimum hearts with npcId required to unlock and submit this quest step */
   reqHearts?: number;
+  /** Minimum number of ready (finished digging) farm plots required to complete this step */
+  reqReadyPlots?: number;
   title: string;
   desc: string;
   reqs: QuestRequirement[];
