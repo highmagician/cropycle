@@ -3,7 +3,10 @@ import type { FirebaseApp } from 'firebase/app';
 import type { Auth, User } from 'firebase/auth';
 import type { Firestore } from 'firebase/firestore/lite';
 import { FIREBASE_CONFIG } from '../../../../game-web/src/app/core/constants/firebase.config';
-import type { GameContentBundle } from '../../../../game-web/src/app/core/content/game-content.api';
+import type {
+  GameContentBundle,
+  GameContentEnv,
+} from '../../../../game-web/src/app/core/content/game-content.api';
 import {
   buildCompactFirestoreSaveDoc,
   hydrateGameSave,
@@ -14,6 +17,13 @@ export const BOOTSTRAP_OWNER_EMAIL = 'highmagician@gmail.com';
 
 export type AdminRole = 'owner' | 'admin';
 export type ResolvedAdminRole = AdminRole | 'none';
+
+export interface LoadedGameContentDoc {
+  env: GameContentEnv;
+  bundle: GameContentBundle;
+  updatedAt: number;
+  updatedBy: string;
+}
 
 export interface PlayerProfileRecord {
   uid: string;
@@ -345,5 +355,54 @@ export class AdminFirebaseService {
     if (!fs) throw new Error('Firestore ยังไม่พร้อมใช้งาน');
     const ref = fs.mod.doc(fs.db, 'admins', email);
     await fs.mod.deleteDoc(ref);
+  }
+
+  // =========================================================================
+  // Game Content DB (`game_content/{stg|prod}`)
+  // =========================================================================
+
+  async loadGameContent(env: GameContentEnv): Promise<LoadedGameContentDoc | null> {
+    const fs = await this.ensureFirestore();
+    if (!fs) throw new Error('Firestore ยังไม่พร้อมใช้งาน');
+    const ref = fs.mod.doc(fs.db, 'game_content', env);
+    const snap = await fs.mod.getDoc(ref);
+    if (!snap.exists()) return null;
+
+    const data = snap.data() as {
+      bundleJson?: unknown;
+      updatedAt?: unknown;
+      updatedBy?: unknown;
+    };
+    if (typeof data.bundleJson !== 'string' || !data.bundleJson) return null;
+    const bundle = JSON.parse(data.bundleJson) as GameContentBundle;
+    return {
+      env,
+      bundle,
+      updatedAt: Number(data.updatedAt ?? 0),
+      updatedBy: String(data.updatedBy ?? ''),
+    };
+  }
+
+  async saveGameContent(env: GameContentEnv, bundle: GameContentBundle): Promise<number> {
+    const user = this._user();
+    if (!user || !this.isAdmin()) {
+      throw new Error('ต้องเข้าสู่ระบบด้วยบัญชี Admin หรือ Owner ก่อนบันทึก Game Content');
+    }
+    const bundleJson = JSON.stringify(bundle);
+    if (bundleJson.length < 2 || bundleJson.length > 500_000) {
+      throw new Error(`ขนาด bundleJson (${bundleJson.length}) เกินขีดจำกัด 500,000 ตัวอักษร`);
+    }
+    const fs = await this.ensureFirestore();
+    if (!fs) throw new Error('Firestore ยังไม่พร้อมใช้งาน');
+
+    const updatedAt = Date.now();
+    const ref = fs.mod.doc(fs.db, 'game_content', env);
+    await fs.mod.setDoc(ref, {
+      schemaVersion: 1,
+      bundleJson,
+      updatedAt,
+      updatedBy: user.uid,
+    });
+    return updatedAt;
   }
 }

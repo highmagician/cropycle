@@ -1267,6 +1267,17 @@ export class GameShellComponent implements OnInit {
     );
   }
 
+  async onRefreshContent(): Promise<void> {
+    this.settingsNotice.set('กำลังโหลดข้อมูลเกมล่าสุดจาก Firestore...');
+    const ok = await this.store.content.refreshContent();
+    const meta = this.store.content.meta();
+    this.settingsNotice.set(
+      ok
+        ? `📦 อัปเดตข้อมูลเกมเรียบร้อย (${meta?.source === 'firestore' ? `Firestore ${meta.env}` : 'Static'})`
+        : 'ไม่สามารถอัปเดตข้อมูลเกมได้ในขณะนี้',
+    );
+  }
+
   async onSignOutGoogle(): Promise<void> {
     await this.store.cloudSync.signOutUser();
     this.settingsNotice.set('ออกจากระบบ Google แล้ว (เซฟในเครื่องยังคงอยู่)');

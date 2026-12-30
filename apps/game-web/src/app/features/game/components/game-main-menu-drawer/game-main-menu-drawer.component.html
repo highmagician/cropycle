@@ -63,6 +63,18 @@
 
   <button
     type="button"
+    class="w-full py-2 rounded-xl bg-sky-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+    [disabled]="store.content.isLoading()"
+    (click)="refreshContent.emit()"
+  >
+    {{ store.content.isLoading() ? '⏳ กำลังอัปเดตข้อมูลเกม...' : '📦 อัปเดตข้อมูลเกมล่าสุด' }}
+    @if (store.content.meta(); as meta) {
+      <span class="opacity-80 font-normal">({{ meta.source === 'firestore' ? 'Cloud ' + meta.env : 'Static' }})</span>
+    }
+  </button>
+
+  <button
+    type="button"
     class="w-full py-2 rounded-xl bg-red-700 text-white text-xs font-bold cursor-pointer"
     (click)="resetProgress.emit()"
   >

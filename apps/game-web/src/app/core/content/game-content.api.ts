@@ -39,14 +39,44 @@ export interface GameContentBundle {
   repeatableSeasonalMissions: Record<SeasonId, SeasonalMissionDefinition>;
 }
 
+export type GameContentEnv = 'stg' | 'prod';
+export type GameContentSource = 'firestore' | 'static';
+
+export interface GameContentMetadata {
+  env: GameContentEnv;
+  source: GameContentSource;
+  updatedAt: number | null;
+  cachedAt: number;
+}
+
+export interface GameContentLoadOptions {
+  forceRefresh?: boolean;
+  onRevalidated?: (bundle: GameContentBundle, meta: GameContentMetadata) => void;
+}
+
+/**
+ * Resolves the active Firestore `game_content/{env}` target from hostname:
+ * - Production hosts (`cropycle.web.app`, `cropycle.firebaseapp.com`) -> `'prod'`
+ * - Staging, preview channels, and local dev -> `'stg'`
+ */
+export function resolveGameContentEnv(
+  hostname = typeof window !== 'undefined' ? window.location.hostname : '',
+): GameContentEnv {
+  const host = hostname.trim().toLowerCase();
+  if (host === 'cropycle.web.app' || host === 'cropycle.firebaseapp.com') {
+    return 'prod';
+  }
+  return 'stg';
+}
+
 /**
  * Backend-ready async contract for loading game content catalogs.
- * Implementations fetch versioned JSON from apps/game-api (/api/v1/content/*)
- * without touching UI or GameStateService.
+ * Primary source: Firestore `game_content/{env}` with localStorage SWR cache,
+ * with automatic fallback to static `/api/v1/content/bundle.json`.
  */
 export interface GameContentApi {
-  /** GET /api/v1/content/bundle.json */
-  loadContentBundle(): Promise<GameContentBundle>;
+  loadContentBundle(options?: GameContentLoadOptions): Promise<GameContentBundle>;
+  getLastLoadedMeta?(): GameContentMetadata | null;
   /** GET /api/v1/content/items.json */
   getItems(): Promise<Record<string, CardDefinition>>;
   /** GET /api/v1/content/stations-tools.json */

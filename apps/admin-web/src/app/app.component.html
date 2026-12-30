@@ -18,13 +18,40 @@
     </button>
   </nav>
   <span class="spacer"></span>
+  <select
+    class="env-select"
+    [ngModel]="contentEnv()"
+    (ngModelChange)="onChangeEnv($event)"
+    title="เลือก Environment ของ game_content บน Firestore"
+  >
+    <option value="stg">STG</option>
+    <option value="prod">PROD</option>
+  </select>
   <button class="reload" (click)="loadContent()" [disabled]="loading()">🔄 รีโหลด</button>
-  <span class="ro">{{ tab() === 'debug' ? '🛠️ Debug Save' : tab() === 'admins' ? '👑 จัดการสิทธิ์' : 'อ่านอย่างเดียว' }}</span>
+  <button
+    class="reload primary"
+    (click)="publishCurrentToFirestore()"
+    [disabled]="loading() || publishing() || !bundle()"
+  >
+    {{ publishing() ? '⏳ กำลังบันทึก...' : '☁️ Seed/บันทึก ' + contentEnv().toUpperCase() }}
+  </button>
+  <span class="ro">
+    {{
+      contentSource() === 'firestore'
+        ? '☁️ Firestore (' + contentEnv() + ')'
+        : contentSource() === 'static'
+          ? '📦 Static Fallback'
+          : 'กำลังโหลด...'
+    }}
+  </span>
 </header>
 
 <main>
+@if (contentNotice(); as msg) {
+  <div class="status" style="margin-bottom: 12px; padding: 10px 14px; text-align: left;">{{ msg }}</div>
+}
 @if (loading() && !bundle()) {
-  <div class="status">กำลังโหลดข้อมูลเกมจาก /api/v1/content/bundle.json ...</div>
+  <div class="status">กำลังโหลดข้อมูลเกมจาก Firestore / Static bundle ...</div>
 } @else if (error() && !bundle()) {
   <div class="status error">
     <p>โหลดข้อมูลเกมไม่สำเร็จ: {{ error() }}</p>

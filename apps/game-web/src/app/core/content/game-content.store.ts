@@ -12,23 +12,30 @@ import {
   SeasonId,
   StartingDeckDefinition,
 } from '../models/game-save.models';
-import { GAME_CONTENT_API, GameContentBundle } from './game-content.api';
+import {
+  GAME_CONTENT_API,
+  GameContentBundle,
+  GameContentMetadata,
+} from './game-content.api';
 
 /**
- * Reactive Content Store backed by GAME_CONTENT_API (Mock backend today, REST/CDN tomorrow).
+ * Reactive Content Store backed by GAME_CONTENT_API (Firestore `game_content/{env}`
+ * with localStorage SWR cache + static fallback).
  * Loads the versioned GameContentBundle once per session and exposes Signal selectors
- * for UI components and GameStateService.
+ * plus manual `refreshContent()` for mobile/PWA players.
  */
 @Injectable({ providedIn: 'root' })
 export class GameContentStore {
   private readonly api = inject(GAME_CONTENT_API);
 
   private readonly _bundle = signal<GameContentBundle | null>(null);
+  private readonly _meta = signal<GameContentMetadata | null>(null);
   private readonly _isLoading = signal<boolean>(false);
   private readonly _error = signal<string | null>(null);
   private inFlight: Promise<GameContentBundle> | null = null;
 
   readonly bundle = this._bundle.asReadonly();
+  readonly meta = this._meta.asReadonly();
   readonly isLoading = this._isLoading.asReadonly();
   readonly isLoaded = computed(() => this._bundle() !== null);
   readonly error = this._error.asReadonly();
@@ -85,9 +92,15 @@ export class GameContentStore {
     this._error.set(null);
 
     this.inFlight = this.api
-      .loadContentBundle()
+      .loadContentBundle({
+        onRevalidated: (fresh, meta) => {
+          this._bundle.set(fresh);
+          this._meta.set(meta);
+        },
+      })
       .then((bundle) => {
         this._bundle.set(bundle);
+        this._meta.set(this.api.getLastLoadedMeta?.() ?? null);
         return bundle;
       })
       .catch((err) => {
@@ -100,5 +113,22 @@ export class GameContentStore {
       });
 
     return this.inFlight;
+  }
+
+  async refreshContent(): Promise<boolean> {
+    this._isLoading.set(true);
+    this._error.set(null);
+    try {
+      const fresh = await this.api.loadContentBundle({ forceRefresh: true });
+      this._bundle.set(fresh);
+      this._meta.set(this.api.getLastLoadedMeta?.() ?? null);
+      this.inFlight = Promise.resolve(fresh);
+      return true;
+    } catch (err) {
+      this._error.set(err instanceof Error ? err.message : 'ไม่สามารถอัปเดตข้อมูลเกมได้');
+      return false;
+    } finally {
+      this._isLoading.set(false);
+    }
   }
 }
