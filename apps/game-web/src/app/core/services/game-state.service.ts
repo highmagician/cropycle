@@ -288,7 +288,7 @@ export class GameStateService {
       const fresh = await this.engine.resetProgress(saveId);
       this._state.set(fresh);
       if (this.cloudSync.isSignedIn()) {
-        await this.cloudSync.pushNow(true);
+        await this.cloudSync.pushNow(true, true);
       }
     } finally {
       this._isBusy.set(false);

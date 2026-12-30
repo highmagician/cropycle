@@ -45,6 +45,7 @@ import {
   NpcDialogConfig,
   NpcDialogModalComponent,
 } from '../npc-dialog-modal/npc-dialog-modal.component';
+import { SyncConflictModalComponent } from '../sync-conflict-modal/sync-conflict-modal.component';
 import { TutorialSpotlightComponent } from '../tutorial-spotlight/tutorial-spotlight.component';
 import { GameIconComponent } from '../../../../shared/components/game-icon/game-icon.component';
 
@@ -106,6 +107,7 @@ type ActiveNpcDialog =
     ItemStackGridComponent,
     MissionInfoModalComponent,
     NpcDialogModalComponent,
+    SyncConflictModalComponent,
     TutorialSpotlightComponent,
     GameIconComponent,
   ],
@@ -1262,13 +1264,21 @@ export class GameShellComponent implements OnInit {
     this.settingsNotice.set('กำลังซิงก์ข้อมูลกับ Firestore...');
     await this.store.cloudSync.pullOrPush(true);
     const status = this.store.cloudSync.status();
+    if (status === 'conflict') {
+      this.settingsNotice.set('⚠️ พบข้อมูลเซฟไม่ตรงกัน กรุณาเลือกเซฟที่ต้องการเก็บไว้');
+      return;
+    }
     this.settingsNotice.set(
       status === 'synced' ? '☁️ ซิงก์ข้อมูลล่าสุดกับ Firestore สำเร็จ!' : 'ไม่สามารถซิงก์ได้ในขณะนี้',
     );
   }
 
   async onSignOutGoogle(): Promise<void> {
-    await this.store.cloudSync.signOutUser();
+    const signedOut = await this.store.cloudSync.signOutUser();
+    if (!signedOut && this.store.cloudSync.status() === 'conflict') {
+      this.settingsNotice.set('⚠️ พบข้อมูลเซฟไม่ตรงกัน กรุณาเลือกเซฟก่อนออกจากระบบ');
+      return;
+    }
     this.settingsNotice.set('ออกจากระบบ Google แล้ว (เซฟในเครื่องยังคงอยู่)');
   }
 
