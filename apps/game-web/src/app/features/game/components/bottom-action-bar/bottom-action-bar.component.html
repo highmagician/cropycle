@@ -5,7 +5,7 @@
       <button
         type="button"
         class="dock-btn dock-btn-amber px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-        (click)="bagClick.emit()"
+        (click)="onBagClick()"
       >
         <app-game-icon icon="bag" [size]="18" />
         <span>กระเป๋า ({{ bagCount() }})</span>
@@ -17,7 +17,7 @@
         class="dock-btn dock-btn-wood px-2.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer"
         title="สมุดภารกิจหมู่บ้าน"
         aria-label="ภารกิจ"
-        (click)="questClick.emit()"
+        (click)="onQuestClick()"
       >
         <app-game-icon icon="scroll" [size]="18" />
         <span class="hidden sm:inline">ภารกิจ</span>
@@ -31,7 +31,7 @@
           [disabled]="isBusy()"
           title="เก็บสมุนไพรป่าฟรี (เฉพาะเมื่อกระเป๋าว่างและไม่มีการผลิต)"
           aria-label="เก็บของป่า"
-          (click)="forageClick.emit()"
+          (click)="onForageClick()"
         >
           <app-game-icon icon="wild_herb" [size]="18" />
         </button>
@@ -40,14 +40,16 @@
 
     <!-- Primary Turn Progression Action: End Week -->
     <button
+      #endTurnBtn
       type="button"
       data-action="end-turn"
-      class="dock-btn dock-btn-green px-4 py-2 rounded-xl text-xs sm:text-sm font-bold cursor-pointer shrink-0 inline-flex items-center gap-1.5"
+      class="dock-btn dock-btn-green dock-btn-end-turn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold cursor-pointer shrink-0 inline-flex items-center justify-center gap-1.5"
+      [class.dock-btn-confirm]="confirmingEndWeek()"
       [disabled]="isBusy()"
-      (click)="endWeekClick.emit()"
+      (click)="onEndWeekTap()"
     >
       <app-game-icon [icon]="isFinalWeek() ? 'summer' : 'hourglass'" [size]="17" />
-      <span>{{ isFinalWeek() ? 'ขึ้นปีใหม่' : 'จบสัปดาห์' }}</span>
+      <span>{{ endWeekLabel() }}</span>
     </button>
   </div>
 </footer>
