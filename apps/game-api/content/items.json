@@ -132,6 +132,7 @@
       "shopSeasons": [
         "winter"
       ],
+      "shopUnlockAttribute": "frostberry_stock",
       "rare": true,
       "desc": "เติบโตได้ดีในหิมะฤดูหนาว! ใช้ทำแยมและย้อมผ้าพันคอ"
     },

@@ -666,11 +666,18 @@ export class ContentEditorComponent {
 
   shopSummary(c: CardDefinition): string {
     const seasons = c.shopSeasons ?? [];
-    if (seasons.length === 0) return '-';
-    const seasonPart = seasons.length === SEASON_IDS.length ? 'ทุกฤดู' : this.seasonsText(seasons);
-    if (!c.shopUnlockAttribute) return seasonPart;
-    const label = this.unlockAttributeMap().get(c.shopUnlockAttribute) ?? c.shopUnlockAttribute;
-    return `${seasonPart} · 🔒 ${label}`;
+    const seasonPart =
+      seasons.length === 0
+        ? ''
+        : seasons.length === SEASON_IDS.length
+          ? 'ทุกฤดู'
+          : this.seasonsText(seasons);
+    const attrPart = c.shopUnlockAttribute
+      ? `🔓 ${this.unlockAttributeMap().get(c.shopUnlockAttribute) ?? c.shopUnlockAttribute}`
+      : '';
+    if (!seasonPart && !attrPart) return '-';
+    if (seasonPart && attrPart) return `${seasonPart} หรือ ${attrPart}`;
+    return seasonPart || attrPart;
   }
 
   chainSummary(steps: Array<{ title: string }>): string {

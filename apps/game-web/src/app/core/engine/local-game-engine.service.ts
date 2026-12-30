@@ -1591,7 +1591,9 @@ export class LocalGameEngineService implements GameEngineApi {
   ): MarketStockItem[] {
     const { ownedTools, unlockedUpgrades } = context;
     const allCards = Object.values(this.cards);
-    const hasDataDrivenShop = allCards.some((c) => Array.isArray(c.shopSeasons));
+    const hasDataDrivenShop = allCards.some(
+      (c) => Array.isArray(c.shopSeasons) || Boolean(c.shopUnlockAttribute),
+    );
 
     if (hasDataDrivenShop) {
       const seedStock: MarketStockItem[] = [];
@@ -1599,14 +1601,16 @@ export class LocalGameEngineService implements GameEngineApi {
       const otherStock: MarketStockItem[] = [];
 
       for (const c of allCards) {
-        const inSeason =
-          (c.shopSeasons?.includes(season) ?? false) ||
-          (c.id === 'frostberry_seed' && unlockedUpgrades.includes('frostberry_stock'));
-        if (!inSeason) continue;
+        const inShopSeason = c.shopSeasons?.includes(season) ?? false;
+        const unlockedByAttribute = Boolean(
+          c.shopUnlockAttribute && this.hasPlayerAttribute(c.shopUnlockAttribute, context),
+        );
+        const legacyFrostberryPerk =
+          !c.shopUnlockAttribute &&
+          c.id === 'frostberry_seed' &&
+          unlockedUpgrades.includes('frostberry_stock');
 
-        if (c.shopUnlockAttribute && !this.hasPlayerAttribute(c.shopUnlockAttribute, context)) {
-          continue;
-        }
+        if (!inShopSeason && !unlockedByAttribute && !legacyFrostberryPerk) continue;
 
         // Skip tools the player already owns so they don't buy duplicates.
         if (c.type === 'tool' && ownedTools.includes(c.id)) {
