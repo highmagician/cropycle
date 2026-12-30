@@ -5,14 +5,14 @@
       [class.active]="mode() === 'bottom-up'"
       (click)="setMode('bottom-up')"
     >
-      ⬆️ Bottom-Up (จากวัตถุดิบ → ผลผลิต)
+      ⬆️ Bottom-Up (วัตถุดิบ → ผลผลิต)
     </button>
     <button
       type="button"
       [class.active]="mode() === 'top-down'"
       (click)="setMode('top-down')"
     >
-      ⬇️ Top-Down (จากผลผลิต → วัตถุดิบ)
+      ⬇️ Top-Down (ผลผลิต → วัตถุดิบ)
     </button>
   </div>
 
@@ -32,6 +32,14 @@
       <option [value]="c.id">{{ c.th }} ({{ c.id }}) · T{{ c.tier }}</option>
     }
   </select>
+
+  <span class="spacer"></span>
+
+  <div class="zoom-bar">
+    <button type="button" (click)="adjustZoom(-0.15)">−</button>
+    <button type="button" (click)="resetZoom()">{{ zoomPercent() }}%</button>
+    <button type="button" (click)="adjustZoom(0.15)">+</button>
+  </div>
 </div>
 
 <div class="quick-bar">
@@ -51,120 +59,217 @@
   }
 </div>
 
+<div class="legend">
+  <span class="leg"><i class="sw sw-root"></i> จุดตั้งต้น</span>
+  <span class="leg"><i class="sw sw-main"></i> สายผลิตหลัก</span>
+  <span class="leg"><i class="sw sw-side"></i> {{ mode() === 'bottom-up' ? 'วัตถุดิบร่วม (1 ชั้น)' : 'ผลผลิตร่วม (1 ชั้น)' }}</span>
+  <span class="leg"><i class="sw sw-loop"></i> วนซ้ำ (Loop)</span>
+  <span class="muted">· คลิกที่การ์ดไอเทมหรือสถานีเพื่อดูรายละเอียด / ย้ายจุดตั้งต้น</span>
+</div>
+
 <div class="canvas">
-  @if (rootTree(); as root) {
-    <div class="tree-stage" [class.bottom-up]="mode() === 'bottom-up'" [class.top-down]="mode() === 'top-down'">
-      <ng-container
-        *ngTemplateOutlet="treeNodeTpl; context: { node: root, isRoot: true }"
-      />
+  @if (graphLayout(); as layout) {
+    <div
+      class="graph-box"
+      [style.width.px]="layout.width * zoom()"
+      [style.height.px]="layout.height * zoom()"
+    >
+      <div
+        class="graph-inner"
+        [style.width.px]="layout.width"
+        [style.height.px]="layout.height"
+        [style.transform]="'scale(' + zoom() + ')'"
+      >
+        <!-- SVG Edges Layer -->
+        <svg
+          class="edges-svg"
+          [attr.width]="layout.width"
+          [attr.height]="layout.height"
+          [attr.viewBox]="'0 0 ' + layout.width + ' ' + layout.height"
+        >
+          <defs>
+            <marker id="arr-main" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#8b734b" />
+            </marker>
+            <marker id="arr-side" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706" />
+            </marker>
+            <marker id="arr-loop" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626" />
+            </marker>
+          </defs>
+
+          @for (e of layout.edges; track e.id) {
+            <path
+              [attr.d]="e.path"
+              [class]="'edge-path edge-' + e.edgeKind"
+              [attr.marker-end]="'url(#arr-' + e.edgeKind + ')'"
+            />
+          }
+        </svg>
+
+        <!-- Edge Quantity Labels -->
+        @for (e of layout.edges; track e.id) {
+          <span
+            class="edge-lbl"
+            [class]="'edge-lbl lbl-' + e.edgeKind"
+            [style.left.px]="e.labelX"
+            [style.top.px]="e.labelY"
+          >
+            {{ e.label }}
+          </span>
+        }
+
+        <!-- Item Nodes -->
+        @for (n of layout.items; track n.id) {
+          <button
+            type="button"
+            class="node-card item-card"
+            [class.root]="n.isRoot"
+            [class.side]="n.isSide"
+            [class.terminal]="n.isTerminal && !n.isRoot"
+            [style.left.px]="n.x"
+            [style.top.px]="n.y"
+            [style.width.px]="n.width"
+            [style.height.px]="n.height"
+            (click)="openItemPopup(n.cardId)"
+          >
+            <img class="item-img" [src]="itemSpriteSrc(n.cardId)" [alt]="n.cardId" />
+            <div class="item-body">
+              <div class="item-title">{{ cardName(n.cardId) }}</div>
+              <div class="item-sub">
+                <code>{{ n.cardId }}</code>
+                @if (card(n.cardId)?.sellValue; as sv) { · {{ sv }}G }
+              </div>
+              @if (n.isSide) {
+                <div class="badge-side">{{ mode() === 'bottom-up' ? 'วัตถุดิบร่วม' : 'ผลผลิตร่วม' }}</div>
+              } @else if (n.isTerminal && !n.isRoot) {
+                <div class="badge-end">
+                  {{ mode() === 'top-down' && shopHint(n.cardId) ? shopHint(n.cardId) : (mode() === 'bottom-up' ? '🏁 ปลายทาง' : '🌱 วัตถุดิบตั้งต้น') }}
+                </div>
+              }
+            </div>
+          </button>
+        }
+
+        <!-- Recipe Station Nodes -->
+        @for (r of layout.recipes; track r.id) {
+          <button
+            type="button"
+            class="node-card recipe-card"
+            [style.left.px]="r.x"
+            [style.top.px]="r.y"
+            [style.width.px]="r.width"
+            [style.height.px]="r.height"
+            (click)="openRecipePopup(r.recipe.id)"
+          >
+            <div class="stations">
+              @for (stId of r.recipe.stations; track stId) {
+                <span class="st-badge">
+                  <img [src]="stationSpriteSrc(stId)" [alt]="stId" />
+                  <span>{{ cardName(stId) }}</span>
+                </span>
+              }
+            </div>
+            <div class="recipe-meta">
+              <span class="pill">⏳ {{ r.recipe.turns }}w</span>
+              @for (attrId of reqAttributes(r.recipe); track attrId) {
+                <span class="pill lock">🔒 {{ attrLabel(attrId) }}</span>
+              }
+            </div>
+          </button>
+        }
+      </div>
     </div>
   } @else {
     <div class="empty">เลือกไอเทมด้านบนเพื่อดูแผนผังห่วงโซ่การผลิต</div>
   }
 </div>
 
-<!-- Recursive Item Node Template -->
-<ng-template #treeNodeTpl let-node="node" let-isRoot="isRoot">
-  <div class="node-wrap" [class.is-bottom-up]="mode() === 'bottom-up'">
-    <!-- Children / Recipe Branches (above item in bottom-up via column-reverse, below in top-down) -->
-    @if (node.branches.length > 0) {
-      <div class="branches-row">
-        @for (br of node.branches; track br.recipe.id) {
-          <div class="branch-col" [class.is-bottom-up]="mode() === 'bottom-up'">
-            <!-- Next chain nodes (outputs going UP in bottom-up; inputs going DOWN in top-down) -->
-            <div class="children-row">
-              @for (child of br.nextNodes; track child.cardId) {
-                <ng-container
-                  *ngTemplateOutlet="treeNodeTpl; context: { node: child, isRoot: false }"
-                />
-              }
+<!-- Item Detail Popup -->
+@if (popupCard(); as c) {
+  <div class="modal-backdrop" (click)="closePopups()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-head">
+        <img class="modal-img" [src]="itemSpriteSrc(c.id)" [alt]="c.id" />
+        <div>
+          <h3>{{ c.th }}</h3>
+          <small>{{ c.name }} · <code>{{ c.id }}</code> · Tier {{ c.tier }}</small>
+        </div>
+        <span class="spacer"></span>
+        <button type="button" (click)="closePopups()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="kv">
+          <span>ราคาซื้อ: <b>{{ c.buyValue > 0 ? c.buyValue + 'G' : '-' }}</b></span>
+          <span>ราคาขาย: <b>{{ c.sellValue > 0 ? c.sellValue + 'G' : '-' }}</b></span>
+          @if (c.seasons?.length) { <span>ฤดูเหมาะ: <b>{{ seasonsText(c.seasons) }}</b></span> }
+          @if (shopHint(c.id)) { <span>ร้านค้า: <b>{{ shopHint(c.id) }}</b></span> }
+        </div>
+        @if (c.desc) { <p class="desc-p">{{ c.desc }}</p> }
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="primary" (click)="focusItem(c.id)">🎯 ตั้งเป็นจุดเริ่มต้นของ Tree</button>
+        <button type="button" (click)="closePopups()">ปิด</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Recipe Detail Popup -->
+@if (popupRecipe(); as rec) {
+  <div class="modal-backdrop" (click)="closePopups()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-head">
+        <img class="modal-img" [src]="stationSpriteSrc(rec.stations[0])" [alt]="rec.stations[0]" />
+        <div>
+          <h3>สูตรผลิต <code>{{ rec.id }}</code></h3>
+          <small>⏳ {{ rec.turns }} สัปดาห์ · ฤดูเหมาะ: {{ seasonsText(rec.favSeasons) || 'ทุกฤดู' }}</small>
+        </div>
+        <span class="spacer"></span>
+        <button type="button" (click)="closePopups()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="pop-sec">
+          <b>สถานีที่ใช้:</b>
+          <div class="pop-chips">
+            @for (stId of rec.stations; track stId) {
+              <span class="pop-chip"><img [src]="stationSpriteSrc(stId)" [alt]="stId" /> {{ cardName(stId) }}</span>
+            }
+          </div>
+        </div>
+        @if (reqAttributes(rec).length) {
+          <div class="pop-sec">
+            <b>เงื่อนไข Attribute:</b>
+            <div class="pop-chips">
+              @for (a of reqAttributes(rec); track a) { <span class="pill lock">🔒 {{ attrLabel(a) }}</span> }
             </div>
-
-            <div class="stem">{{ mode() === 'bottom-up' ? '▲' : '▼' }}</div>
-
-            <!-- Recipe Station Node -->
-            <div class="recipe-card">
-              <div class="stations">
-                @for (stId of br.recipe.stations; track stId) {
-                  <div class="st-badge" [title]="cardName(stId)">
-                    <img [src]="stationSpriteSrc(stId)" [alt]="stId" />
-                    <span>{{ cardName(stId) }}</span>
-                  </div>
-                }
-              </div>
-              <div class="recipe-meta">
-                <span class="pill">⏳ {{ br.recipe.turns }}w</span>
-                <span class="pill" [title]="mode() === 'bottom-up' ? 'ใช้วัตถุดิบตั้งต้นนี้' : 'ได้ผลผลิตนี้'">
-                  {{ mode() === 'bottom-up' ? 'ใช้ ×' + br.anchorQty : 'ได้ ×' + br.anchorQty }}
-                </span>
-                @for (attrId of reqAttributes(br.recipe); track attrId) {
-                  <span class="pill lock">🔒 {{ attrLabel(attrId) }}</span>
-                }
-              </div>
-
-              <!-- 1-level reverse sub-branch: co-ingredients (bottom-up) or co-outputs (top-down) -->
-              @if (br.sideItems.length > 0) {
-                <div class="side-branch">
-                  <span class="side-title">
-                    {{ mode() === 'bottom-up' ? '↙ วัตถุดิบร่วม:' : '↗ ผลผลิตร่วม:' }}
-                  </span>
-                  @for (si of br.sideItems; track si.cardId) {
-                    <button
-                      type="button"
-                      class="side-item"
-                      (click)="focusItem(si.cardId)"
-                      [title]="'คลิกเพื่อดู Tree ของ ' + cardName(si.cardId)"
-                    >
-                      <img [src]="itemSpriteSrc(si.cardId)" [alt]="si.cardId" />
-                      <span>{{ cardName(si.cardId) }} ×{{ si.qty }}</span>
-                    </button>
-                  }
-                </div>
-              }
-            </div>
-
-            <div class="stem">{{ mode() === 'bottom-up' ? '▲' : '▼' }}</div>
           </div>
         }
-      </div>
-    }
-
-    <!-- Item Card -->
-    <button
-      type="button"
-      class="item-card"
-      [class.root]="isRoot"
-      [class.loop]="node.isLoop"
-      [class.terminal]="!node.isLoop && node.branches.length === 0"
-      (click)="focusItem(node.cardId)"
-      [title]="'คลิกเพื่อตั้ง ' + cardName(node.cardId) + ' เป็นจุดเริ่มต้น'"
-    >
-      <img class="item-img" [src]="itemSpriteSrc(node.cardId)" [alt]="node.cardId" />
-      <div class="item-body">
-        <div class="item-title">
-          <b>{{ cardName(node.cardId) }}</b>
-          @if (node.qty !== undefined) {
-            <span class="qty-badge">×{{ node.qty }}</span>
-          }
+        <div class="pop-sec">
+          <b>วัตถุดิบ (คลิกเพื่อดู Tree):</b>
+          <div class="pop-chips">
+            @for (inp of rec.inputs; track inp.cardId) {
+              <button type="button" class="pop-chip clickable" (click)="focusItem(inp.cardId)">
+                <img [src]="itemSpriteSrc(inp.cardId)" [alt]="inp.cardId" /> {{ cardName(inp.cardId) }} ×{{ inp.qty }}
+              </button>
+            }
+          </div>
         </div>
-        <div class="item-sub">
-          <code>{{ node.cardId }}</code>
-          @if (card(node.cardId)?.sellValue; as sv) {
-            <span> · ขาย {{ sv }}G</span>
-          }
+        <div class="pop-sec">
+          <b>ผลผลิตที่ได้ (คลิกเพื่อดู Tree):</b>
+          <div class="pop-chips">
+            @for (out of recipeOutputs(rec); track out.cardId) {
+              <button type="button" class="pop-chip clickable" (click)="focusItem(out.cardId)">
+                <img [src]="itemSpriteSrc(out.cardId)" [alt]="out.cardId" /> {{ cardName(out.cardId) }} ×{{ out.qty }}
+              </button>
+            }
+          </div>
         </div>
-        @if (node.isLoop) {
-          <div class="tag-loop">🔄 วนซ้ำ (Loop)</div>
-        } @else if (node.branches.length === 0) {
-          @if (mode() === 'top-down' && shopHint(node.cardId)) {
-            <div class="tag-base">{{ shopHint(node.cardId) }}</div>
-          } @else if (!isRoot) {
-            <div class="tag-end">{{ mode() === 'bottom-up' ? '🏁 ปลายทาง' : '🌱 วัตถุดิบตั้งต้น' }}</div>
-          } @else {
-            <div class="tag-end">{{ mode() === 'bottom-up' ? 'ไม่มีสูตรที่ใช้วัตถุดิบนี้' : 'ไม่มีสูตรที่ผลิตไอเทมนี้' }}</div>
-          }
-        }
       </div>
-    </button>
+      <div class="modal-foot">
+        <button type="button" (click)="closePopups()">ปิด</button>
+      </div>
+    </div>
   </div>
-</ng-template>
+}
