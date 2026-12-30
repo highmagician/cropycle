@@ -303,17 +303,17 @@ jobs:
       - name: Stage static or built Landing Web
         run: |
           set -euo pipefail
-          rm -rf apps/landing-web/.stage
-          mkdir -p apps/landing-web/.stage
+          rm -rf apps/landing-web/dist-stage
+          mkdir -p apps/landing-web/dist-stage
           if [ -f apps/landing-web/package.json ]; then
             cd apps/landing-web
             npm ci
             npm run build
-            cp -r dist/. .stage/
+            cp -r dist/. dist-stage/
           else
-            cp apps/landing-web/index.html apps/landing-web/.stage/index.html
+            cp apps/landing-web/index.html apps/landing-web/dist-stage/index.html
             if [ -d apps/landing-web/landing-assets ]; then
-              cp -r apps/landing-web/landing-assets apps/landing-web/.stage/landing-assets
+              cp -r apps/landing-web/landing-assets apps/landing-web/dist-stage/landing-assets
             fi
           fi
 
@@ -321,7 +321,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: landing-web-dist
-          path: apps/landing-web/.stage
+          path: apps/landing-web/dist-stage
+          if-no-files-found: error
           retention-days: 1
 
   # =========================================================================
