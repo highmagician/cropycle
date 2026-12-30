@@ -7,6 +7,27 @@ service cloud.firestore {
     // Assumed Data Model
     // ===============================================================
     //
+    // Collection: admins
+    // Document ID: {email} (lowercase normalized email address)
+    // Fields:
+    //   - email: string (required, 3..120 chars, valid email, must equal
+    //       document ID and lowercase) - Admin/Owner email address (immutable)
+    //   - role: string (required, 'owner' or 'admin') - RBAC role.
+    //       For bootstrap owner ('highmagician@gmail.com'), role must stay 'owner'.
+    //   - displayName: string (optional, 0..100 chars) - Display name
+    //   - addedBy: string (optional, 0..120 chars, must equal callerEmail() if
+    //       present) - Email of owner who added/updated
+    //   - updatedAt: int (required, > 0 and <= 8640000000000000) - UTC ms timestamp
+    //
+    // Collection: users
+    // Document ID: {uid} (Firebase Auth UID)
+    // Fields:
+    //   - uid: string (required, 1..128 chars, must equal document ID, immutable)
+    //   - email: string (required, 0..120 chars, bound to auth token email or '') - Player email (PII; owner & admins only)
+    //   - displayName: string (required, 0..100 chars) - Player display name
+    //   - photoURL: string (required, 0..500 chars, empty or http(s) URL) - Avatar URL
+    //   - lastSeenAt: int (required, > 0 and <= 8640000000000000) - UTC ms timestamp
+    //
     // Collection: users/{uid}/saves
     // Document ID: cropycle (single save document per authenticated user)
     // Fields:
@@ -19,14 +40,29 @@ service cloud.firestore {
     //       shortQuests, phase, etc.)
     //   - savedAt: int (required, > 0 and <= 8640000000000000) - UTC
     //       millisecond timestamp. Mutable on update to allow client clock
-    //       skew, manual save import, and save resets by the owner.
+    //       skew, manual save import, and save resets.
     //   - deviceId: string (required, 1..64 chars) - Client device identifier
     //   - schemaVersion: int (required, must equal 1) - Save schema version
     //
+    // Collection: game_content
+    // Document ID: {env} ('stg' or 'prod')
+    // Fields:
+    //   - schemaVersion: int (required, must equal 1) - Content bundle schema version
+    //   - bundleJson: string (required, 2..500000 chars) - Serialized game content JSON
+    //   - updatedAt: int (required, > 0 and <= 8640000000000000) - UTC ms timestamp
+    //   - updatedBy: string (required, 1..128 chars, must equal request.auth.uid) - Publisher UID
+    //
     // Access Patterns:
-    //   - Single-document get, create, update, and delete on
-    //     users/{uid}/saves/cropycle by the authenticated owner only.
-    //   - Collection listing (`list`) is disallowed on `users` and `saves`.
+    //   - Bootstrap owner: verified email 'highmagician@gmail.com'.
+    //   - admins/{email}: any verified user can get their own doc; admins/owners
+    //     can get/list all; only owners can create/update/delete (bootstrap owner
+    //     cannot be demoted or deleted).
+    //   - users/{uid}: owner or admins can get; only admins can list; only owner
+    //     can create/update their own profile; delete is disallowed.
+    //   - users/{uid}/saves/cropycle: owner or admins can get/create/update/delete;
+    //     list is disallowed.
+    //   - game_content/{env}: public get for valid env ('stg', 'prod'); list and
+    //     delete disallowed; only admins/owners can create/update.
     //   - All other collections and document paths are denied by default.
     //
     // ===============================================================
@@ -45,6 +81,41 @@ service cloud.firestore {
       return isAuthenticated() && request.auth.uid == userId;
     }
 
+    // Check if the caller has a verified email address on their auth token
+    function isVerifiedEmail() {
+      return isAuthenticated() &&
+             'email' in request.auth.token &&
+             request.auth.token.email is string &&
+             'email_verified' in request.auth.token &&
+             request.auth.token.email_verified == true;
+    }
+
+    // Return the caller's normalized (lowercase) email address
+    function callerEmail() {
+      return request.auth.token.email.lower();
+    }
+
+    // Check if the caller is the hardcoded bootstrap owner
+    function isBootstrapOwner() {
+      return isVerifiedEmail() && callerEmail() == 'highmagician@gmail.com';
+    }
+
+    // Check if the caller holds the 'owner' role
+    function isOwnerRole() {
+      return isBootstrapOwner() ||
+             (isVerifiedEmail() &&
+              exists(/databases/$(database)/documents/admins/$(callerEmail())) &&
+              get(/databases/$(database)/documents/admins/$(callerEmail())).data.role == 'owner');
+    }
+
+    // Check if the caller holds 'admin' or 'owner' role
+    function isAdminRole() {
+      return isBootstrapOwner() ||
+             (isVerifiedEmail() &&
+              exists(/databases/$(database)/documents/admins/$(callerEmail())) &&
+              get(/databases/$(database)/documents/admins/$(callerEmail())).data.role in ['admin', 'owner']);
+    }
+
     // Validate that the incoming document contains all required keys
     function hasRequiredFields(fields) {
       return request.resource.data.keys().hasAll(fields);
@@ -55,11 +126,36 @@ service cloud.firestore {
       return request.resource.data.keys().hasOnly(fields);
     }
 
-    // Validate string length bounds on a field
+    // Validate string length bounds on a value
     function validStringLength(value, minLen, maxLen) {
       return value is string &&
              value.size() >= minLen &&
              value.size() <= maxLen;
+    }
+
+    // Validate an optional string field (absent or string within length bounds)
+    function isValidOptionalString(data, field, minLen, maxLen) {
+      return !(field in data) || validStringLength(data[field], minLen, maxLen);
+    }
+
+    // Validate lowercase email format
+    function isValidLowercaseEmail(email) {
+      return email is string &&
+             email == email.lower() &&
+             email.matches('^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}$');
+    }
+
+    // Validate URL format (must start with https:// or http://)
+    function isValidUrl(url) {
+      return url is string &&
+             (url.matches('^https://.*') || url.matches('^http://.*'));
+    }
+
+    // Validate an integer UTC millisecond timestamp within JS Date bounds
+    function isValidEpochMs(value) {
+      return value is int &&
+             value > 0 &&
+             value <= 8640000000000000;
     }
 
     // Validate that a map does not exceed a top-level key count limit
@@ -67,9 +163,47 @@ service cloud.firestore {
       return value is map && value.keys().size() <= maxKeys;
     }
 
+    // Validate allowed environment document IDs for game_content
+    function isValidGameContentEnv(env) {
+      return env in ['stg', 'prod'];
+    }
+
     // ===============================================================
     // Domain Validators (Used in BOTH create and update)
     // ===============================================================
+
+    function isValidAdminDocument(data, emailId) {
+      let allowedFields = ['email', 'role', 'displayName', 'addedBy', 'updatedAt'];
+      let requiredFields = ['email', 'role', 'updatedAt'];
+      return hasOnlyAllowedFields(allowedFields) &&
+             hasRequiredFields(requiredFields) &&
+             validStringLength(data.email, 3, 120) &&
+             data.email == emailId &&
+             isValidLowercaseEmail(data.email) &&
+             data.role is string &&
+             data.role in ['owner', 'admin'] &&
+             (emailId != 'highmagician@gmail.com' || data.role == 'owner') &&
+             isValidOptionalString(data, 'displayName', 0, 100) &&
+             isValidOptionalString(data, 'addedBy', 0, 120) &&
+             (!('addedBy' in data) || data.addedBy == callerEmail()) &&
+             isValidEpochMs(data.updatedAt);
+    }
+
+    function isValidUserProfile(data, uid) {
+      let allowedFields = ['uid', 'email', 'displayName', 'photoURL', 'lastSeenAt'];
+      return hasOnlyAllowedFields(allowedFields) &&
+             hasRequiredFields(allowedFields) &&
+             validStringLength(data.uid, 1, 128) &&
+             data.uid == uid &&
+             validStringLength(data.email, 0, 120) &&
+             (('email' in request.auth.token && request.auth.token.email is string)
+               ? data.email == request.auth.token.email
+               : data.email == '') &&
+             validStringLength(data.displayName, 0, 100) &&
+             validStringLength(data.photoURL, 0, 500) &&
+             (data.photoURL == '' || isValidUrl(data.photoURL)) &&
+             isValidEpochMs(data.lastSeenAt);
+    }
 
     function isValidSaveDocument(data) {
       let allowedFields = ['meta', 'run', 'savedAt', 'deviceId', 'schemaVersion'];
@@ -77,30 +211,66 @@ service cloud.firestore {
              hasRequiredFields(allowedFields) &&
              isBoundedMap(data.meta, 50) &&
              isBoundedMap(data.run, 50) &&
-             data.savedAt is int &&
-             data.savedAt > 0 &&
-             data.savedAt <= 8640000000000000 &&
+             isValidEpochMs(data.savedAt) &&
              validStringLength(data.deviceId, 1, 64) &&
              data.schemaVersion is int &&
              data.schemaVersion == 1;
+    }
+
+    function isValidGameContentDocument(data) {
+      let allowedFields = ['schemaVersion', 'bundleJson', 'updatedAt', 'updatedBy'];
+      return hasOnlyAllowedFields(allowedFields) &&
+             hasRequiredFields(allowedFields) &&
+             data.schemaVersion is int &&
+             data.schemaVersion == 1 &&
+             validStringLength(data.bundleJson, 2, 500000) &&
+             isValidEpochMs(data.updatedAt) &&
+             data.updatedBy == request.auth.uid &&
+             validStringLength(data.updatedBy, 1, 128);
     }
 
     // ===============================================================
     // Collection Rules
     // ===============================================================
 
-    // Disallow all access to user root documents and any other subcollections
+    // Admin & Owner RBAC registry: admins/{email}
+    match /admins/{email} {
+      allow get: if isAdminRole() || (isVerifiedEmail() && callerEmail() == email);
+      allow list: if isAdminRole();
+      allow create: if isOwnerRole() && isValidAdminDocument(request.resource.data, email);
+      allow update: if isOwnerRole() &&
+                       isValidAdminDocument(request.resource.data, email) &&
+                       request.resource.data.email == resource.data.email;
+      allow delete: if isOwnerRole() && email != 'highmagician@gmail.com';
+    }
+
+    // Player profile metadata and per-user save documents
     match /users/{uid} {
-      allow read, write: if false;
+      allow get: if isOwner(uid) || isAdminRole();
+      allow list: if isAdminRole();
+      allow create: if isOwner(uid) && isValidUserProfile(request.resource.data, uid);
+      allow update: if isOwner(uid) &&
+                       isValidUserProfile(request.resource.data, uid) &&
+                       request.resource.data.uid == resource.data.uid;
+      allow delete: if false;
 
       // Single save document per authenticated user: users/{uid}/saves/cropycle
       match /saves/cropycle {
-        allow get: if isOwner(uid);
+        allow get: if isOwner(uid) || isAdminRole();
         allow list: if false;
-        allow create: if isOwner(uid) && isValidSaveDocument(request.resource.data);
-        allow update: if isOwner(uid) && isValidSaveDocument(request.resource.data);
-        allow delete: if isOwner(uid);
+        allow create: if (isOwner(uid) || isAdminRole()) && isValidSaveDocument(request.resource.data);
+        allow update: if (isOwner(uid) || isAdminRole()) && isValidSaveDocument(request.resource.data);
+        allow delete: if isOwner(uid) || isAdminRole();
       }
+    }
+
+    // Game content bundles: game_content/{env} ('stg' | 'prod')
+    match /game_content/{env} {
+      allow get: if isValidGameContentEnv(env);
+      allow list: if false;
+      allow create: if isValidGameContentEnv(env) && isAdminRole() && isValidGameContentDocument(request.resource.data);
+      allow update: if isValidGameContentEnv(env) && isAdminRole() && isValidGameContentDocument(request.resource.data);
+      allow delete: if false;
     }
 
     // Default deny all other paths
