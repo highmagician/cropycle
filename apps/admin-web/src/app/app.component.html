@@ -52,6 +52,14 @@
   <button class="reload" (click)="loadStaticBundle()" [disabled]="loading()" title="โหลดค่าเริ่มต้นจาก Static JSON (ไม่ใช้โควต้า Firestore)">
     📦 Static
   </button>
+  <button
+    class="reload"
+    (click)="restoreFromStaticToFirestore()"
+    [disabled]="loading() || publishing()"
+    title="เขียนทับ Firestore ด้วย Static Restore Bundle ล่าสุดจาก game-api"
+  >
+    ♻️ Restore {{ contentEnv().toUpperCase() }}
+  </button>
   <span class="ro">
     {{
       contentSource() === 'firestore'

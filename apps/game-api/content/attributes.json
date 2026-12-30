@@ -1,5 +1,14 @@
 {
   "attributes": {
+    "farming": {
+      "id": "farming",
+      "category": "skill",
+      "name": "Farming Skill",
+      "th": "ปลูกพืช",
+      "icon": "🌱",
+      "assetValue": 2,
+      "desc": "ได้รับจากเควสต์เตรียมดินของคุณปู่ — ปลดล็อกการปลูกพืชทุกชนิดบนแปลงปลูก (Plot)"
+    },
     "milling": {
       "id": "milling",
       "category": "skill",

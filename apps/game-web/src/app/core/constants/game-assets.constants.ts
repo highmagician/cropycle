@@ -180,6 +180,7 @@ export const GAME_ASSETS = {
     spa_kit: '/assets/icons/spa_kit.webp',
     shop: '/assets/icons/shop.webp',
     hoe: '/assets/icons/hoe.webp',
+    farming: '/assets/icons/hoe.webp',
     milling: '/assets/icons/milling.webp',
     juicing: '/assets/icons/juicing.webp',
     weaving: '/assets/icons/weaving.webp',

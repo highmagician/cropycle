@@ -21,7 +21,9 @@
         "spring"
       ],
       "winterHardy": true,
-      "reqAttributes": []
+      "reqAttributes": [
+        "farming"
+      ]
     },
     {
       "id": "grow_wheat",
@@ -41,7 +43,9 @@
       "favSeasons": [
         "summer"
       ],
-      "reqAttributes": []
+      "reqAttributes": [
+        "farming"
+      ]
     },
     {
       "id": "grow_watermelon",
@@ -61,7 +65,9 @@
       "favSeasons": [
         "summer"
       ],
-      "reqAttributes": []
+      "reqAttributes": [
+        "farming"
+      ]
     },
     {
       "id": "grow_strawberry",
@@ -81,7 +87,9 @@
       "favSeasons": [
         "spring"
       ],
-      "reqAttributes": []
+      "reqAttributes": [
+        "farming"
+      ]
     },
     {
       "id": "grow_cotton",
@@ -101,7 +109,9 @@
       "favSeasons": [
         "autumn"
       ],
-      "reqAttributes": []
+      "reqAttributes": [
+        "farming"
+      ]
     },
     {
       "id": "grow_pumpkin",
@@ -121,7 +131,9 @@
       "favSeasons": [
         "autumn"
       ],
-      "reqAttributes": []
+      "reqAttributes": [
+        "farming"
+      ]
     },
     {
       "id": "grow_frostberry",
@@ -142,7 +154,9 @@
         "winter"
       ],
       "winterHardy": true,
-      "reqAttributes": []
+      "reqAttributes": [
+        "farming"
+      ]
     },
     {
       "id": "make_flour",
