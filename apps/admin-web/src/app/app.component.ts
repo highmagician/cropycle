@@ -37,6 +37,8 @@ export class AppComponent implements OnInit {
   readonly fb = inject(AdminFirebaseService);
 
   readonly tab = signal<Tab>('items');
+  readonly editCardTarget = signal<string | null>(null);
+  readonly editRecipeTarget = signal<string | null>(null);
 
   readonly contentEnv = signal<GameContentEnv>(resolveGameContentEnv());
   readonly contentSource = signal<'firestore' | 'static' | null>(null);
@@ -52,6 +54,24 @@ export class AppComponent implements OnInit {
   ngOnInit(): void {
     void this.fb.init();
     void this.loadStaticBundle();
+  }
+
+  selectTab(next: Tab): void {
+    this.editCardTarget.set(null);
+    this.editRecipeTarget.set(null);
+    this.tab.set(next);
+  }
+
+  onEditItemFromTree(cardId: string): void {
+    this.editRecipeTarget.set(null);
+    this.editCardTarget.set(cardId);
+    this.tab.set('items');
+  }
+
+  onEditRecipeFromTree(recipeId: string): void {
+    this.editCardTarget.set(null);
+    this.editRecipeTarget.set(recipeId);
+    this.tab.set('recipes');
   }
 
   onChangeEnv(env: GameContentEnv): void {

@@ -1,31 +1,31 @@
 <header>
   <h1><img class="mini-icon" [src]="iconSrc('wheat')" alt="" /> Cropycle Admin</h1>
   <nav>
-    <button [class.active]="tab() === 'items'" (click)="tab.set('items')">
+    <button [class.active]="tab() === 'items'" (click)="selectTab('items')">
       <img class="mini-icon" [src]="iconSrc('bag')" alt="" /> ไอเทม
     </button>
-    <button [class.active]="tab() === 'attributes'" (click)="tab.set('attributes')">
+    <button [class.active]="tab() === 'attributes'" (click)="selectTab('attributes')">
       ✨ Attributes
     </button>
-    <button [class.active]="tab() === 'recipes'" (click)="tab.set('recipes')">
+    <button [class.active]="tab() === 'recipes'" (click)="selectTab('recipes')">
       <img class="mini-icon" [src]="iconSrc('hoe')" alt="" /> สูตรปลูก/ผลิต
     </button>
-    <button [class.active]="tab() === 'tree'" (click)="tab.set('tree')">
+    <button [class.active]="tab() === 'tree'" (click)="selectTab('tree')">
       🌳 Item Tree
     </button>
-    <button [class.active]="tab() === 'quests'" (click)="tab.set('quests')">
+    <button [class.active]="tab() === 'quests'" (click)="selectTab('quests')">
       <img class="mini-icon" [src]="iconSrc('quest_scroll')" alt="" /> เควสต์
     </button>
-    <button [class.active]="tab() === 'npcs'" (click)="tab.set('npcs')">
+    <button [class.active]="tab() === 'npcs'" (click)="selectTab('npcs')">
       <img class="mini-icon" [src]="iconSrc('somsri')" alt="" /> NPC
     </button>
-    <button [class.active]="tab() === 'json'" (click)="tab.set('json')">
+    <button [class.active]="tab() === 'json'" (click)="selectTab('json')">
       📝 Raw JSON
     </button>
-    <button [class.active]="tab() === 'debug'" (click)="tab.set('debug')">
+    <button [class.active]="tab() === 'debug'" (click)="selectTab('debug')">
       <img class="mini-icon" [src]="iconSrc('settings')" alt="" /> Debug Save
     </button>
-    <button [class.active]="tab() === 'admins'" (click)="tab.set('admins')">
+    <button [class.active]="tab() === 'admins'" (click)="selectTab('admins')">
       <img class="mini-icon" [src]="iconSrc('npc_kamphon')" alt="" /> จัดการ Admin
     </button>
   </nav>
@@ -78,7 +78,12 @@
   @switch (tab()) {
     @case ('items') {
       @if (bundle(); as b) {
-        <app-content-editor [bundle]="b" section="items" (bundleChange)="onBundleChange($event)" />
+        <app-content-editor
+          [bundle]="b"
+          section="items"
+          [initialEditCardId]="editCardTarget()"
+          (bundleChange)="onBundleChange($event)"
+        />
       }
     }
     @case ('attributes') {
@@ -88,12 +93,21 @@
     }
     @case ('recipes') {
       @if (bundle(); as b) {
-        <app-content-editor [bundle]="b" section="recipes" (bundleChange)="onBundleChange($event)" />
+        <app-content-editor
+          [bundle]="b"
+          section="recipes"
+          [initialEditRecipeId]="editRecipeTarget()"
+          (bundleChange)="onBundleChange($event)"
+        />
       }
     }
     @case ('tree') {
       @if (bundle(); as b) {
-        <app-item-tree [bundle]="b" />
+        <app-item-tree
+          [bundle]="b"
+          (editItem)="onEditItemFromTree($event)"
+          (editRecipe)="onEditRecipeFromTree($event)"
+        />
       }
     }
     @case ('quests') {

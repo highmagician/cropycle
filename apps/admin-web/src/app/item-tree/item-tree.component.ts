@@ -1,4 +1,4 @@
-import { Component, computed, effect, input, signal } from '@angular/core';
+import { Component, computed, effect, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import dagre from '@dagrejs/dagre';
 import {
@@ -79,6 +79,20 @@ const RECIPE_H = 88;
 })
 export class ItemTreeComponent {
   readonly bundle = input.required<GameContentBundle>();
+  readonly editItem = output<string>();
+  readonly editRecipe = output<string>();
+
+  onEditItemClick(event: Event, cardId: string): void {
+    event.stopPropagation();
+    this.closePopups();
+    this.editItem.emit(cardId);
+  }
+
+  onEditRecipeClick(event: Event, recipeId: string): void {
+    event.stopPropagation();
+    this.closePopups();
+    this.editRecipe.emit(recipeId);
+  }
 
   readonly mode = signal<ItemTreeMode>('bottom-up');
   readonly selectedCardId = signal<string>('');

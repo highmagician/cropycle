@@ -25,6 +25,8 @@ img{object-fit:contain}
 .lbl-side{background:#fffbeb;border-color:#f59e0b;color:#92400e}.lbl-loop{background:#fef2f2;border-color:#f87171;color:#b91c1c}
 
 .node-card{position:absolute;cursor:pointer;border-radius:12px}
+.edit-btn{position:absolute;top:3px;right:3px;padding:1px 4px;font-size:11px;line-height:1.2;border-radius:6px;border:1px solid var(--line);background:#fff;opacity:.85;cursor:pointer}
+.edit-btn:hover{opacity:1;border-color:var(--accent)}
 .node-card:hover,.clickable:hover{border-color:var(--accent)}
 .item-card{display:flex;align-items:center;gap:8px;text-align:left;background:#fff;border:2px solid var(--line);padding:8px 10px}
 .root{border-color:#d97706;background:#fffbeb}

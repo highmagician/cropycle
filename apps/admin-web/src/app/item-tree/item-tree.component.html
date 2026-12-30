@@ -122,8 +122,9 @@
 
         <!-- Item Nodes -->
         @for (n of layout.items; track n.id) {
-          <button
-            type="button"
+          <div
+            role="button"
+            tabindex="0"
             class="node-card item-card"
             [class.root]="n.isRoot"
             [class.side]="n.isSide"
@@ -134,6 +135,14 @@
             [style.height.px]="n.height"
             (click)="openItemPopup(n.cardId)"
           >
+            <button
+              type="button"
+              class="edit-btn"
+              title="แก้ไขไอเทมนี้"
+              (click)="onEditItemClick($event, n.cardId)"
+            >
+              ✏️
+            </button>
             <img class="item-img" [src]="itemSpriteSrc(n.cardId)" [alt]="n.cardId" />
             <div class="item-body">
               <div class="item-title">{{ cardName(n.cardId) }}</div>
@@ -149,13 +158,14 @@
                 </div>
               }
             </div>
-          </button>
+          </div>
         }
 
         <!-- Recipe Station Nodes -->
         @for (r of layout.recipes; track r.id) {
-          <button
-            type="button"
+          <div
+            role="button"
+            tabindex="0"
             class="node-card recipe-card"
             [style.left.px]="r.x"
             [style.top.px]="r.y"
@@ -163,6 +173,14 @@
             [style.height.px]="r.height"
             (click)="openRecipePopup(r.recipe.id)"
           >
+            <button
+              type="button"
+              class="edit-btn"
+              title="แก้ไขสูตรนี้"
+              (click)="onEditRecipeClick($event, r.recipe.id)"
+            >
+              ✏️
+            </button>
             <div class="stations">
               @for (stId of r.recipe.stations; track stId) {
                 <span class="st-badge">
@@ -177,7 +195,7 @@
                 <span class="pill lock">🔒 {{ attrLabel(attrId) }}</span>
               }
             </div>
-          </button>
+          </div>
         }
       </div>
     </div>
@@ -209,7 +227,8 @@
         @if (c.desc) { <p class="desc-p">{{ c.desc }}</p> }
       </div>
       <div class="modal-foot">
-        <button type="button" class="primary" (click)="focusItem(c.id)">🎯 ตั้งเป็นจุดเริ่มต้นของ Tree</button>
+        <button type="button" (click)="onEditItemClick($event, c.id)">✏️ แก้ไขไอเทม</button>
+        <button type="button" class="primary" (click)="focusItem(c.id)">🎯 ตั้งเป็นจุดเริ่มต้น</button>
         <button type="button" (click)="closePopups()">ปิด</button>
       </div>
     </div>
@@ -268,6 +287,7 @@
         </div>
       </div>
       <div class="modal-foot">
+        <button type="button" class="primary" (click)="onEditRecipeClick($event, rec.id)">✏️ แก้ไขสูตร</button>
         <button type="button" (click)="closePopups()">ปิด</button>
       </div>
     </div>

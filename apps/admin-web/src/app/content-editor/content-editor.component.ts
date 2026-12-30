@@ -1,4 +1,4 @@
-import { Component, computed, input, output, signal } from '@angular/core';
+import { Component, computed, effect, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
   getItemSprite,
@@ -57,7 +57,27 @@ const VILLAGER_NPCS: Array<Exclude<NpcId, 'grandpa'>> = ['somsri', 'tom', 'mint'
 export class ContentEditorComponent {
   readonly bundle = input.required<GameContentBundle>();
   readonly section = input.required<ContentEditorSection>();
+  readonly initialEditCardId = input<string | null>(null);
+  readonly initialEditRecipeId = input<string | null>(null);
   readonly bundleChange = output<GameContentBundle>();
+
+  constructor() {
+    effect(() => {
+      const cardId = this.initialEditCardId();
+      if (cardId && this.section() === 'items') {
+        this.typeFilter.set('');
+        this.search.set(cardId);
+        this.editingCardId.set(cardId);
+      }
+    });
+    effect(() => {
+      const recipeId = this.initialEditRecipeId();
+      if (recipeId && this.section() === 'recipes') {
+        this.recipeSearch.set(recipeId);
+        this.editingRecipeId.set(recipeId);
+      }
+    });
+  }
 
   readonly seasonIds = SEASON_IDS;
   readonly seasonTh = SEASON_TH;
