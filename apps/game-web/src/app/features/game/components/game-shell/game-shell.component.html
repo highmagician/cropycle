@@ -163,7 +163,9 @@
       <!-- =================================================================== -->
       @if (activeDrawer() !== 'none' && activeDrawer() !== 'npc') {
         <div
-          class="fixed inset-0 z-50 bg-black/60 flex items-end justify-center p-2"
+          class="fixed inset-0 z-50 bg-black/60 flex justify-center p-2"
+          [class.items-center]="activeDrawer() === 'plot'"
+          [class.items-end]="activeDrawer() !== 'plot'"
           (click)="closeDrawer()"
         >
           <div
@@ -218,15 +220,15 @@
                   mode="action"
                   [items]="plotSeedTiles()"
                   emptyText="ยังไม่มีเมล็ดพันธุ์ในกระเป๋า ลองไปแลกเมล็ดที่ร้านป้าสมศรีในหมู่บ้าน!"
-                  (tileSelect)="onPlantSeed($event.cardId)"
+                  (tileSelect)="onInspectPlotSeed($event.cardId)"
                   (infoClick)="onOpenItemInfo($event)"
                 />
               } @else {
                 <app-item-stack-grid
                   mode="action"
                   [items]="plotCraftTiles()"
-                  emptyText="ยังไม่มีสูตรผลิตที่ปลดล็อกสำหรับสถานีนี้"
-                  (tileSelect)="onCraftRecipe($event.key)"
+                  emptyText="ยังไม่มีสูตรผลิตที่มีวัตถุดิบครบสำหรับสถานีนี้"
+                  (tileSelect)="onInspectPlotRecipe($event.key)"
                   (infoClick)="onOpenItemInfo($event)"
                 />
               }
@@ -474,7 +476,13 @@
               <div class="space-y-2 text-xs text-ink">
                 @for (rec of allRecipes; track rec.id) {
                   @let out = getCard(rec.outputCardId);
-                  <div class="rounded-xl p-2.5 bg-white/85 border border-wood-rim/60 space-y-1">
+                  <div
+                    role="button"
+                    tabindex="0"
+                    class="rounded-xl p-2.5 bg-white/85 border border-wood-rim/60 space-y-1 cursor-pointer hover:border-amber-500/80 transition"
+                    (click)="onOpenRecipeDetail(rec)"
+                    (keydown.enter)="onOpenRecipeDetail(rec)"
+                  >
                     <div class="flex items-center justify-between gap-2">
                       <span class="font-extrabold inline-flex items-center gap-1 flex-wrap">
                         @for (ro of getRecipeOutputs(rec); track ro.cardId; let last = $last) {
@@ -1047,6 +1055,14 @@
         (closeClick)="closeItemInfo()"
       />
 
+      <app-recipe-detail-modal
+        [recipe]="inspectedRecipe()?.recipe ?? null"
+        [plot]="inspectedRecipe()?.plot ?? null"
+        [remainingManDays]="store.remainingManDays()"
+        (closeClick)="closeRecipeDetail()"
+        (startClick)="onStartRecipeFromModal($event)"
+      />
+
       <!-- Cancel Plot Action Confirmation Modal (Digging / Growing / Crafting) -->
       @if (cancelTargetInfo(); as info) {
         <div
@@ -1147,6 +1163,7 @@
           [isGrandpaDialogOpen]="activeDrawer() === 'npc' && selectedNpcId() === 'grandpa'"
           [npcDialogMode]="npcDialogView().mode"
           [isPlotDrawerOpen]="activeDrawer() === 'plot'"
+          [isRecipeDetailOpen]="inspectedRecipe() !== null"
           [offerSum]="offerSum()"
           [cartCount]="cartCount()"
           [canConfirmTrade]="canConfirmTrade()"

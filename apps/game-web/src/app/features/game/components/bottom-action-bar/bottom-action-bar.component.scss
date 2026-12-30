@@ -55,6 +55,34 @@
   text-shadow: 0 1px 2px rgba(10, 30, 14, 0.75);
 }
 
+.dock-btn-end-turn {
+  min-width: 112px;
+  transition: transform 0.14s ease, filter 0.14s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+@keyframes confirmPulse {
+  0%, 100% {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.45),
+      inset 0 -2px 0 rgba(16, 46, 22, 0.65),
+      0 0 0 3px rgba(253, 224, 71, 0.55),
+      0 0 14px rgba(250, 204, 21, 0.65);
+  }
+  50% {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.55),
+      inset 0 -2px 0 rgba(16, 46, 22, 0.65),
+      0 0 0 4px rgba(253, 224, 71, 0.8),
+      0 0 18px rgba(250, 204, 21, 0.85);
+  }
+}
+
+.dock-btn-confirm {
+  border-color: #fde047;
+  filter: brightness(1.08);
+  animation: confirmPulse 1.3s ease-in-out infinite;
+}
+
 .dock-btn-disabled {
   background: linear-gradient(180deg, #54331c 0%, #3d2312 100%);
   border: 2px solid #8c5c34;

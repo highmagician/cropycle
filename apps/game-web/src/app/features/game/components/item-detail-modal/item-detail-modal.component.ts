@@ -51,13 +51,44 @@ export class ItemDetailModalComponent {
     const recipes = this.store.content.recipes();
     const growRecipe =
       card.subtype === 'seed'
-        ? recipes.find((r) => r.inputs.some((inp) => inp.cardId === card.id)) ?? null
+        ? recipes.find(
+            (r) =>
+              (r.stations.includes('farm_plot') || r.stations.includes('greenhouse')) &&
+              r.inputs.some((inp) => inp.cardId === card.id),
+          ) ??
+          recipes.find((r) => r.inputs.some((inp) => inp.cardId === card.id)) ??
+          null
         : null;
     const craftRecipe =
       recipes.find((r) => getRecipeOutputs(r).some((o) => o.cardId === card.id)) ?? null;
 
-    const seasonList = card.seasons ?? craftRecipe?.favSeasons ?? growRecipe?.favSeasons ?? [];
+    const seasonList =
+      (growRecipe?.favSeasons?.length ? growRecipe.favSeasons : null) ??
+      (craftRecipe?.favSeasons?.length ? craftRecipe.favSeasons : null) ??
+      card.seasons ??
+      [];
     const seasonsLabel = seasonList.map((s) => SEASON_LABELS[s] ?? s).join(' · ');
+
+    const currentSeason = this.store.state()?.season;
+    let currentSeasonGrowTurns: number | null = null;
+    if (growRecipe && currentSeason) {
+      let turns = growRecipe.turns;
+      const isOffSeason =
+        Boolean(growRecipe.favSeasons?.length) && !growRecipe.favSeasons!.includes(currentSeason);
+      if (isOffSeason) {
+        turns = turns * 2;
+      }
+      if (this.store.state()?.flags.oneTimeQuests.unlockedUpgrades.includes('quick_hoe')) {
+        turns = Math.max(1, turns - 1);
+      }
+      if (
+        growRecipe.favSeasons?.includes(currentSeason) &&
+        (currentSeason === 'spring' || currentSeason === 'summer')
+      ) {
+        turns = Math.max(1, turns - 1);
+      }
+      currentSeasonGrowTurns = turns;
+    }
 
     const typeLabel = attr
       ? attr.category === 'skill'
@@ -87,6 +118,7 @@ export class ItemDetailModalComponent {
       sellPrice: card.sellValue,
       ownedCount: this.store.countInInventory(card.id),
       growRecipe,
+      currentSeasonGrowTurns,
       craftRecipe,
       seasonsLabel,
     };

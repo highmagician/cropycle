@@ -1,0 +1,188 @@
+@if (detail(); as info) {
+  <div
+    class="fixed inset-0 z-[70] bg-black/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
+    (click)="closeClick.emit()"
+  >
+    <div
+      data-recipe-detail-modal="true"
+      class="drawer-sheet font-ui w-full max-w-[380px] max-h-[88dvh] rounded-3xl flex flex-col overflow-hidden text-ink shadow-2xl"
+      (click)="$event.stopPropagation()"
+    >
+      <!-- Fixed Top Header: Top-Left Close + Recipe Kind Badge -->
+      <div class="shrink-0 flex items-center justify-between gap-2 border-b border-wood-rim/40 px-4 pt-3 pb-2">
+        <button
+          type="button"
+          class="px-2.5 py-1 rounded-xl bg-wood-mid text-white text-xs font-bold cursor-pointer shrink-0"
+          (click)="closeClick.emit()"
+        >
+          ✕ ปิด
+        </button>
+        <span class="px-2.5 py-0.5 rounded-full bg-amber-900/10 text-amber-950 text-[11px] font-bold truncate">
+          {{ info.isCropRecipe ? '🌱 สูตรปลูกพืช' : '⚙️ สูตรผลิต' }} · {{ info.stationName }}
+        </span>
+      </div>
+
+      <!-- Scrollable Recipe Detail Body -->
+      <div class="flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-3">
+        <!-- Outputs Section -->
+        <div class="rounded-2xl p-2.5 bg-white/85 border border-wood-rim/55 space-y-2">
+          <div class="text-[11px] font-extrabold text-ink-muted">ผลลัพธ์ที่จะได้รับ</div>
+          <div class="space-y-1.5">
+            @for (out of info.outputs; track out.cardId) {
+              <div class="flex items-center justify-between gap-2 rounded-xl px-2 py-1.5 bg-amber-50/75 border border-amber-300/60">
+                <div class="flex items-center gap-2 min-w-0">
+                  <div class="w-10 h-10 rounded-xl bg-white border border-wood-rim/40 flex items-center justify-center shrink-0 p-1">
+                    @if (out.spriteUrl; as sprite) {
+                      <img
+                        [src]="sprite"
+                        [alt]="out.name"
+                        decoding="async"
+                        class="w-full h-full object-contain drop-shadow-xs"
+                      />
+                    } @else {
+                      <span class="text-xl leading-none">{{ out.icon }}</span>
+                    }
+                  </div>
+                  <div class="min-w-0">
+                    <div class="text-sm font-extrabold text-ink leading-tight truncate">{{ out.name }}</div>
+                    @if (out.sellValue > 0) {
+                      <div class="text-[10px] font-bold text-amber-800">ราคาขาย {{ out.sellValue }}G / ชิ้น</div>
+                    }
+                  </div>
+                </div>
+                <span class="px-2 py-0.5 rounded-lg bg-emerald-700 text-white text-xs font-extrabold tabular-nums shrink-0">
+                  ×{{ out.qty }}
+                </span>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Duration Section -->
+        <div class="rounded-2xl p-2.5 bg-white/85 border border-wood-rim/55 space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-ink inline-flex items-center gap-1.5">
+              <app-game-icon icon="hourglass" fallback="⏳" [size]="15" />
+              {{ info.isCropRecipe ? 'ระยะเวลาปลูก' : 'ระยะเวลาผลิต' }}
+            </span>
+            <span
+              class="px-2.5 py-0.5 rounded-lg text-xs font-extrabold tabular-nums"
+              [class.bg-rose-100]="info.isOffSeason"
+              [class.text-rose-800]="info.isOffSeason"
+              [class.bg-amber-100]="!info.isOffSeason"
+              [class.text-amber-900]="!info.isOffSeason"
+            >
+              {{ info.turns }} สัปดาห์
+            </span>
+          </div>
+          @if (info.isOffSeason) {
+            <div class="text-[11px] font-bold text-rose-700">
+              นอกฤดูที่เหมาะสม (ใช้เวลาเพิ่มจากฐาน {{ info.baseTurns }} สัปดาห์)
+            </div>
+          }
+          @if (info.seasonsLabel) {
+            <div class="text-[11px] text-ink-muted">
+              ฤดูที่เหมาะสม: <strong>{{ info.seasonsLabel }}</strong>
+            </div>
+          }
+        </div>
+
+        <!-- Inputs / Ingredients Section -->
+        <div class="rounded-2xl p-2.5 bg-white/85 border border-wood-rim/55 space-y-2">
+          <div class="text-[11px] font-extrabold text-ink-muted">วัตถุดิบที่ใช้</div>
+          @if (info.inputs.length > 0) {
+            <div class="space-y-1.5">
+              @for (inp of info.inputs; track inp.cardId) {
+                <div
+                  class="flex items-center justify-between gap-2 rounded-xl px-2 py-1.5 border"
+                  [class.bg-emerald-50]="inp.sufficient"
+                  [class.border-emerald-300]="inp.sufficient"
+                  [class.bg-rose-50]="!inp.sufficient"
+                  [class.border-rose-300]="!inp.sufficient"
+                >
+                  <div class="flex items-center gap-2 min-w-0">
+                    <div class="w-8 h-8 rounded-lg bg-white border border-wood-rim/35 flex items-center justify-center shrink-0 p-0.5">
+                      @if (inp.spriteUrl; as sprite) {
+                        <img
+                          [src]="sprite"
+                          [alt]="inp.name"
+                          decoding="async"
+                          class="w-full h-full object-contain"
+                        />
+                      } @else {
+                        <span class="text-base leading-none">{{ inp.icon }}</span>
+                      }
+                    </div>
+                    <span class="text-xs font-extrabold text-ink truncate">{{ inp.name }}</span>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0 tabular-nums">
+                    <span
+                      class="text-[11px] font-bold"
+                      [class.text-emerald-800]="inp.sufficient"
+                      [class.text-rose-700]="!inp.sufficient"
+                    >
+                      มี {{ inp.ownedQty }}
+                    </span>
+                    <span class="px-2 py-0.5 rounded-lg bg-wood-mid/15 text-ink text-xs font-extrabold">
+                      ใช้ ×{{ inp.requiredQty }}
+                    </span>
+                  </div>
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="text-xs text-ink-muted">ไม่ต้องใช้วัตถุดิบ</div>
+          }
+        </div>
+
+        <!-- Required Attributes (if any) -->
+        @if (info.reqAttributes.length > 0) {
+          <div class="rounded-2xl p-2.5 bg-white/85 border border-wood-rim/55 space-y-1.5">
+            <div class="text-[11px] font-extrabold text-ink-muted">เงื่อนไข / ทักษะที่ต้องมี</div>
+            <div class="flex flex-wrap gap-1.5">
+              @for (attr of info.reqAttributes; track attr.id) {
+                <span
+                  class="inline-flex items-center gap-1 px-2 py-1 rounded-xl text-[11px] font-bold border"
+                  [class.bg-emerald-50]="attr.satisfied"
+                  [class.border-emerald-300]="attr.satisfied"
+                  [class.text-emerald-900]="attr.satisfied"
+                  [class.bg-rose-50]="!attr.satisfied"
+                  [class.border-rose-300]="!attr.satisfied"
+                  [class.text-rose-800]="!attr.satisfied"
+                >
+                  <app-game-icon [icon]="attr.id" [fallback]="attr.icon" [size]="14" />
+                  <span>{{ attr.name }}</span>
+                  <span>{{ attr.satisfied ? '✓' : '✕' }}</span>
+                </span>
+              }
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- Action Footer: Shown ONLY when opened from selecting a farm plot / station -->
+      @if (info.plot !== null) {
+        <div class="shrink-0 border-t border-wood-rim/40 px-4 py-3 bg-amber-50/70 space-y-1.5">
+          @if (info.disabledReason; as reason) {
+            <div class="text-center text-[11px] font-bold text-rose-700">
+              {{ reason }}
+            </div>
+          }
+          <button
+            type="button"
+            data-recipe-action="start"
+            class="w-full py-2.5 px-4 rounded-2xl text-sm font-extrabold text-white shadow-sm transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+            [class.bg-emerald-700]="info.isCropRecipe"
+            [class.hover:bg-emerald-600]="info.isCropRecipe && info.canStart"
+            [class.bg-amber-600]="!info.isCropRecipe"
+            [class.hover:bg-amber-500]="!info.isCropRecipe && info.canStart"
+            [disabled]="!info.canStart"
+            (click)="onStart()"
+          >
+            {{ info.actionLabel }}
+          </button>
+        </div>
+      }
+    </div>
+  </div>
+}

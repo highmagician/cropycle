@@ -71,8 +71,13 @@
         <!-- Growth / Production Duration & Recipe -->
         @if (info.growRecipe; as rec) {
           <div class="rounded-xl p-2.5 bg-white/85 border border-wood-rim/50 space-y-1 text-xs">
-            <div class="font-extrabold text-ink inline-flex items-center gap-1">
-              <app-game-icon icon="seed_wheat" fallback="🌱" [size]="14" /> ระยะเวลาปลูก: <span class="text-emerald-800">{{ rec.turns }} สัปดาห์</span>
+            <div class="font-extrabold text-ink inline-flex items-center gap-1 flex-wrap">
+              <app-game-icon icon="seed_wheat" fallback="🌱" [size]="14" />
+              <span>ระยะเวลาปลูก:</span>
+              <span class="text-emerald-800">{{ rec.turns }} สัปดาห์</span>
+              @if (info.currentSeasonGrowTurns !== null && info.currentSeasonGrowTurns !== rec.turns) {
+                <span class="text-[11px] font-bold text-amber-800">(ฤดูนี้ {{ info.currentSeasonGrowTurns }} สัปดาห์)</span>
+              }
             </div>
             <div class="text-[11px] text-ink-muted flex items-center gap-1 flex-wrap">
               <span>ผลผลิตที่ได้:</span>
@@ -85,7 +90,9 @@
               }
             </div>
             @if (info.seasonsLabel) {
-              <div class="text-[11px] text-ink-muted">ฤดูที่เหมาะสม: {{ info.seasonsLabel }}</div>
+              <div class="text-[11px] text-ink-muted">
+                ฤดูที่เหมาะสม: <strong>{{ info.seasonsLabel }}</strong>
+              </div>
             }
           </div>
         } @else if (info.craftRecipe) {
