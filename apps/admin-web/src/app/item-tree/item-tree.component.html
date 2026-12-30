@@ -1,0 +1,170 @@
+<div class="bar">
+  <div class="mode-switch" role="tablist">
+    <button
+      type="button"
+      [class.active]="mode() === 'bottom-up'"
+      (click)="setMode('bottom-up')"
+    >
+      ⬆️ Bottom-Up (จากวัตถุดิบ → ผลผลิต)
+    </button>
+    <button
+      type="button"
+      [class.active]="mode() === 'top-down'"
+      (click)="setMode('top-down')"
+    >
+      ⬇️ Top-Down (จากผลผลิต → วัตถุดิบ)
+    </button>
+  </div>
+
+  <input
+    class="search-in"
+    placeholder="ค้นหาไอเทม..."
+    [ngModel]="itemSearch()"
+    (ngModelChange)="itemSearch.set($event)"
+  />
+
+  <select
+    class="item-select"
+    [ngModel]="selectedCardId()"
+    (ngModelChange)="selectedCardId.set($event)"
+  >
+    @for (c of selectableItems(); track c.id) {
+      <option [value]="c.id">{{ c.th }} ({{ c.id }}) · T{{ c.tier }}</option>
+    }
+  </select>
+</div>
+
+<div class="quick-bar">
+  <span class="muted">
+    {{ mode() === 'bottom-up' ? 'วัตถุดิบตั้งต้น:' : 'ผลผลิตปลายทาง:' }}
+  </span>
+  @for (c of suggestedItems(); track c.id) {
+    <button
+      type="button"
+      class="chip"
+      [class.active]="selectedCardId() === c.id"
+      (click)="focusItem(c.id)"
+    >
+      <img [src]="itemSpriteSrc(c.id)" [alt]="c.id" />
+      <span>{{ c.th }}</span>
+    </button>
+  }
+</div>
+
+<div class="canvas">
+  @if (rootTree(); as root) {
+    <div class="tree-stage" [class.bottom-up]="mode() === 'bottom-up'" [class.top-down]="mode() === 'top-down'">
+      <ng-container
+        *ngTemplateOutlet="treeNodeTpl; context: { node: root, isRoot: true }"
+      />
+    </div>
+  } @else {
+    <div class="empty">เลือกไอเทมด้านบนเพื่อดูแผนผังห่วงโซ่การผลิต</div>
+  }
+</div>
+
+<!-- Recursive Item Node Template -->
+<ng-template #treeNodeTpl let-node="node" let-isRoot="isRoot">
+  <div class="node-wrap" [class.is-bottom-up]="mode() === 'bottom-up'">
+    <!-- Children / Recipe Branches (above item in bottom-up via column-reverse, below in top-down) -->
+    @if (node.branches.length > 0) {
+      <div class="branches-row">
+        @for (br of node.branches; track br.recipe.id) {
+          <div class="branch-col" [class.is-bottom-up]="mode() === 'bottom-up'">
+            <!-- Next chain nodes (outputs going UP in bottom-up; inputs going DOWN in top-down) -->
+            <div class="children-row">
+              @for (child of br.nextNodes; track child.cardId) {
+                <ng-container
+                  *ngTemplateOutlet="treeNodeTpl; context: { node: child, isRoot: false }"
+                />
+              }
+            </div>
+
+            <div class="stem">{{ mode() === 'bottom-up' ? '▲' : '▼' }}</div>
+
+            <!-- Recipe Station Node -->
+            <div class="recipe-card">
+              <div class="stations">
+                @for (stId of br.recipe.stations; track stId) {
+                  <div class="st-badge" [title]="cardName(stId)">
+                    <img [src]="stationSpriteSrc(stId)" [alt]="stId" />
+                    <span>{{ cardName(stId) }}</span>
+                  </div>
+                }
+              </div>
+              <div class="recipe-meta">
+                <span class="pill">⏳ {{ br.recipe.turns }}w</span>
+                <span class="pill" [title]="mode() === 'bottom-up' ? 'ใช้วัตถุดิบตั้งต้นนี้' : 'ได้ผลผลิตนี้'">
+                  {{ mode() === 'bottom-up' ? 'ใช้ ×' + br.anchorQty : 'ได้ ×' + br.anchorQty }}
+                </span>
+                @for (attrId of reqAttributes(br.recipe); track attrId) {
+                  <span class="pill lock">🔒 {{ attrLabel(attrId) }}</span>
+                }
+              </div>
+
+              <!-- 1-level reverse sub-branch: co-ingredients (bottom-up) or co-outputs (top-down) -->
+              @if (br.sideItems.length > 0) {
+                <div class="side-branch">
+                  <span class="side-title">
+                    {{ mode() === 'bottom-up' ? '↙ วัตถุดิบร่วม:' : '↗ ผลผลิตร่วม:' }}
+                  </span>
+                  @for (si of br.sideItems; track si.cardId) {
+                    <button
+                      type="button"
+                      class="side-item"
+                      (click)="focusItem(si.cardId)"
+                      [title]="'คลิกเพื่อดู Tree ของ ' + cardName(si.cardId)"
+                    >
+                      <img [src]="itemSpriteSrc(si.cardId)" [alt]="si.cardId" />
+                      <span>{{ cardName(si.cardId) }} ×{{ si.qty }}</span>
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+
+            <div class="stem">{{ mode() === 'bottom-up' ? '▲' : '▼' }}</div>
+          </div>
+        }
+      </div>
+    }
+
+    <!-- Item Card -->
+    <button
+      type="button"
+      class="item-card"
+      [class.root]="isRoot"
+      [class.loop]="node.isLoop"
+      [class.terminal]="!node.isLoop && node.branches.length === 0"
+      (click)="focusItem(node.cardId)"
+      [title]="'คลิกเพื่อตั้ง ' + cardName(node.cardId) + ' เป็นจุดเริ่มต้น'"
+    >
+      <img class="item-img" [src]="itemSpriteSrc(node.cardId)" [alt]="node.cardId" />
+      <div class="item-body">
+        <div class="item-title">
+          <b>{{ cardName(node.cardId) }}</b>
+          @if (node.qty !== undefined) {
+            <span class="qty-badge">×{{ node.qty }}</span>
+          }
+        </div>
+        <div class="item-sub">
+          <code>{{ node.cardId }}</code>
+          @if (card(node.cardId)?.sellValue; as sv) {
+            <span> · ขาย {{ sv }}G</span>
+          }
+        </div>
+        @if (node.isLoop) {
+          <div class="tag-loop">🔄 วนซ้ำ (Loop)</div>
+        } @else if (node.branches.length === 0) {
+          @if (mode() === 'top-down' && shopHint(node.cardId)) {
+            <div class="tag-base">{{ shopHint(node.cardId) }}</div>
+          } @else if (!isRoot) {
+            <div class="tag-end">{{ mode() === 'bottom-up' ? '🏁 ปลายทาง' : '🌱 วัตถุดิบตั้งต้น' }}</div>
+          } @else {
+            <div class="tag-end">{{ mode() === 'bottom-up' ? 'ไม่มีสูตรที่ใช้วัตถุดิบนี้' : 'ไม่มีสูตรที่ผลิตไอเทมนี้' }}</div>
+          }
+        }
+      </div>
+    </button>
+  </div>
+</ng-template>

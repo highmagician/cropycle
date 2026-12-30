@@ -13,16 +13,23 @@ import {
   ContentEditorSection,
 } from './content-editor/content-editor.component';
 import { SaveDebuggerComponent } from './debug-save/save-debugger.component';
+import { ItemTreeComponent } from './item-tree/item-tree.component';
 import { AdminFirebaseService } from './services/admin-firebase.service';
 
-type Tab = ContentEditorSection | 'debug' | 'admins';
+type Tab = ContentEditorSection | 'tree' | 'debug' | 'admins';
 
 const CONTENT_BUNDLE_URL = '/api/v1/content/bundle.json';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [FormsModule, ContentEditorComponent, SaveDebuggerComponent, AdminUsersComponent],
+  imports: [
+    FormsModule,
+    ContentEditorComponent,
+    ItemTreeComponent,
+    SaveDebuggerComponent,
+    AdminUsersComponent,
+  ],
   styleUrl: './app.component.scss',
   templateUrl: './app.component.html',
 })

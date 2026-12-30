@@ -10,6 +10,9 @@
     <button [class.active]="tab() === 'recipes'" (click)="tab.set('recipes')">
       <img class="mini-icon" [src]="iconSrc('hoe')" alt="" /> สูตรปลูก/ผลิต
     </button>
+    <button [class.active]="tab() === 'tree'" (click)="tab.set('tree')">
+      🌳 Item Tree
+    </button>
     <button [class.active]="tab() === 'quests'" (click)="tab.set('quests')">
       <img class="mini-icon" [src]="iconSrc('quest_scroll')" alt="" /> เควสต์
     </button>
@@ -86,6 +89,11 @@
     @case ('recipes') {
       @if (bundle(); as b) {
         <app-content-editor [bundle]="b" section="recipes" (bundleChange)="onBundleChange($event)" />
+      }
+    }
+    @case ('tree') {
+      @if (bundle(); as b) {
+        <app-item-tree [bundle]="b" />
       }
     }
     @case ('quests') {
