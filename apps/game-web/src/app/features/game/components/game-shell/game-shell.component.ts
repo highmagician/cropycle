@@ -923,7 +923,9 @@ export class GameShellComponent implements OnInit {
   onReturnHome(): void {
     this.allowExitNavigation = true;
     this.closeDrawer();
-    void this.router.navigate(['/']);
+    if (typeof window !== 'undefined') {
+      window.location.assign('/');
+    }
   }
 
   onPlotSelect(plot: PlotSlot): void {

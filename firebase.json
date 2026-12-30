@@ -53,6 +53,14 @@
           "destination": "/admin/index.html"
         },
         {
+          "source": "/play",
+          "destination": "/game.html"
+        },
+        {
+          "source": "/play/**",
+          "destination": "/game.html"
+        },
+        {
           "source": "**",
           "destination": "/index.html"
         }
@@ -95,6 +103,15 @@
         },
         {
           "source": "/index.html",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
+            }
+          ]
+        },
+        {
+          "source": "/game.html",
           "headers": [
             {
               "key": "Cache-Control",
@@ -196,6 +213,14 @@
           "destination": "/admin/index.html"
         },
         {
+          "source": "/play",
+          "destination": "/game.html"
+        },
+        {
+          "source": "/play/**",
+          "destination": "/game.html"
+        },
+        {
           "source": "**",
           "destination": "/index.html"
         }
@@ -242,6 +267,15 @@
         },
         {
           "source": "/index.html",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
+            }
+          ]
+        },
+        {
+          "source": "/game.html",
           "headers": [
             {
               "key": "Cache-Control",

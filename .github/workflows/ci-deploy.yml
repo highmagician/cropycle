@@ -296,43 +296,32 @@ jobs:
       (needs.backend_stg.result == 'success' || needs.backend_stg.result == 'skipped') &&
       (needs.backend_prod.result == 'success' || needs.backend_prod.result == 'skipped')
     runs-on: ubuntu-latest
-    outputs:
-      ready: ${{ steps.check.outputs.ready }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Check if apps/landing-web is scaffolded
-        id: check
+      - name: Stage static or built Landing Web
         run: |
+          set -euo pipefail
+          rm -rf apps/landing-web/.stage
+          mkdir -p apps/landing-web/.stage
           if [ -f apps/landing-web/package.json ]; then
-            echo "ready=true" >> "$GITHUB_OUTPUT"
+            cd apps/landing-web
+            npm ci
+            npm run build
+            cp -r dist/. .stage/
           else
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "apps/landing-web is not scaffolded yet — skipping build."
+            cp apps/landing-web/index.html apps/landing-web/.stage/index.html
+            if [ -d apps/landing-web/landing-assets ]; then
+              cp -r apps/landing-web/landing-assets apps/landing-web/.stage/landing-assets
+            fi
           fi
 
-      - name: Setup Node.js
-        if: steps.check.outputs.ready == 'true'
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: apps/landing-web/package-lock.json
-
-      - name: Install & build Landing Web
-        if: steps.check.outputs.ready == 'true'
-        working-directory: apps/landing-web
-        run: |
-          npm ci
-          npm run build
-
       - name: Upload Landing Web artifact
-        if: steps.check.outputs.ready == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: landing-web-dist
-          path: apps/landing-web/dist
+          path: apps/landing-web/.stage
           retention-days: 1
 
   # =========================================================================
@@ -363,6 +352,15 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: game-web-dist
+          path: apps/game-web/dist/game-web/browser
+
+      - name: Move Game Web entry to /game.html
+        run: mv apps/game-web/dist/game-web/browser/index.html apps/game-web/dist/game-web/browser/game.html
+
+      - name: Download Landing Web build (root /)
+        uses: actions/download-artifact@v4
+        with:
+          name: landing-web-dist
           path: apps/game-web/dist/game-web/browser
 
       - name: Download Admin Web build (/admin)
@@ -406,6 +404,15 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: game-web-dist
+          path: apps/game-web/dist/game-web/browser
+
+      - name: Move Game Web entry to /game.html
+        run: mv apps/game-web/dist/game-web/browser/index.html apps/game-web/dist/game-web/browser/game.html
+
+      - name: Download Landing Web build (root /)
+        uses: actions/download-artifact@v4
+        with:
+          name: landing-web-dist
           path: apps/game-web/dist/game-web/browser
 
       - name: Download Admin Web build (/admin)
@@ -466,6 +473,15 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: game-web-dist
+          path: apps/game-web/dist/game-web/browser
+
+      - name: Move Game Web entry to /game.html
+        run: mv apps/game-web/dist/game-web/browser/index.html apps/game-web/dist/game-web/browser/game.html
+
+      - name: Download Landing Web build (root /)
+        uses: actions/download-artifact@v4
+        with:
+          name: landing-web-dist
           path: apps/game-web/dist/game-web/browser
 
       - name: Download Admin Web build (/admin)
