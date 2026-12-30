@@ -23,6 +23,7 @@ export class HudOverlayComponent {
   readonly year = input.required<number>();
   readonly week = input.required<number>();
   readonly season = input.required<SeasonDefinition>();
+  readonly goldCount = input<number>(0);
   readonly missionCurrentValue = input.required<number>();
   readonly seasonalMission = input<ActiveSeasonalMissionState | null>(null);
   readonly activeFestival = input<FestivalDefinition | null>(null);
@@ -34,26 +35,20 @@ export class HudOverlayComponent {
   readonly missionClick = output<void>();
   readonly sceneToggle = output<SceneId>();
 
-  readonly nextScene = computed<SceneId>(() =>
-    this.activeScene() === 'farm' ? 'village' : 'farm',
-  );
-
-  readonly nextSceneLabel = computed(() => {
-    if (this.activeScene() === 'village') return 'กลับที่นา';
-    return this.activeFestival() ? '🎉 เทศกาล!' : 'หมู่บ้าน';
-  });
-
-  readonly nextSceneIcon = computed(() => {
-    if (this.activeScene() === 'village') return '🏡';
-    return this.activeFestival()?.icon ?? '🏘️';
-  });
-
   readonly isMissionReady = computed(() => {
     const m = this.seasonalMission();
     return Boolean(m && m.status === 'active' && this.missionCurrentValue() >= m.targetAssets);
   });
 
-  onToggleScene(): void {
-    this.sceneToggle.emit(this.nextScene());
+  readonly sceneHint = computed(() =>
+    this.activeScene() === 'farm'
+      ? 'แตะแปลงว่างเพื่อลงปลูก/ผลิต หรือขุดแปลงใหม่'
+      : 'แตะร้านค้า บอร์ดภารกิจ หรือชาวบ้านเพื่อพูดคุย',
+  );
+
+  onSelectScene(scene: SceneId): void {
+    if (this.activeScene() !== scene) {
+      this.sceneToggle.emit(scene);
+    }
   }
 }

@@ -10,16 +10,22 @@ export const GAME_ASSETS = {
   BACKGROUNDS: {
     landingHero: '/assets/banner-landing-hero.webp',
     farm: {
-      spring: '/assets/diorama-farm-spring.webp',
-      summer: '/assets/diorama-bg.webp',
-      autumn: '/assets/diorama-farm-autumn.webp',
-      winter: '/assets/diorama-farm-winter.webp',
+      spring: '/assets/farm-world-spring.webp',
+      summer: '/assets/farm-world-summer.webp',
+      autumn: '/assets/farm-world-autumn.webp',
+      winter: '/assets/farm-world-winter.webp',
+    } as Record<SeasonId, string>,
+    farmGround: {
+      spring: '/assets/farm-ground-spring.webp',
+      summer: '/assets/farm-ground-summer.webp',
+      autumn: '/assets/farm-ground-autumn.webp',
+      winter: '/assets/farm-ground-winter.webp',
     } as Record<SeasonId, string>,
     village: {
-      spring: '/assets/diorama-village-spring.webp',
-      summer: '/assets/diorama-village-bg.webp',
-      autumn: '/assets/diorama-village-autumn.webp',
-      winter: '/assets/diorama-village-winter.webp',
+      spring: '/assets/village-world-spring.webp',
+      summer: '/assets/village-world-summer.webp',
+      autumn: '/assets/village-world-autumn.webp',
+      winter: '/assets/village-world-winter.webp',
     } as Record<SeasonId, string>,
     /** Character-free dialog scene backdrops for compositing any NPC speaker */
     dialogScenes: {
@@ -332,6 +338,10 @@ const NPC_DEFAULT_DIALOG_SCENE: Record<NpcId, DialogSceneId> = {
 
 export function getSceneBackground(scene: SceneId, season: SeasonId): string {
   return GAME_ASSETS.BACKGROUNDS[scene][season] ?? GAME_ASSETS.BACKGROUNDS.farm.summer;
+}
+
+export function getFarmGroundTile(season: SeasonId): string {
+  return GAME_ASSETS.BACKGROUNDS.farmGround[season] ?? GAME_ASSETS.BACKGROUNDS.farmGround.summer;
 }
 
 export function getNpcDefaultDialogScene(npcId: NpcId): DialogSceneId {

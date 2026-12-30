@@ -1,25 +1,28 @@
-<footer class="wood-dock font-ui rounded-t-3xl lg:rounded-t-none px-3 sm:px-4 py-2.5 relative z-30 shrink-0">
-  <div class="flex items-center justify-between gap-2">
-    <!-- Left Action Cluster: Bag, Quest Scroll, Forage -->
-    <div class="flex items-center gap-1.5">
+<footer class="wood-dock font-ui px-3 sm:px-5 py-2 relative z-30 shrink-0 pointer-events-auto">
+  <div class="max-w-[1280px] mx-auto flex items-center justify-between sm:grid sm:grid-cols-3 gap-2">
+    <!-- Left Spacer on Desktop for Balanced Center Cluster -->
+    <div class="hidden sm:block"></div>
+
+    <!-- Center (Desktop) / Left (Mobile): Bag, Quest Scroll, Forage -->
+    <div class="flex items-center sm:justify-center gap-1.5">
       <button
         type="button"
-        class="dock-btn dock-btn-amber px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+        class="dock-btn dock-btn-amber px-3 py-1.5 sm:py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer"
         (click)="onBagClick()"
       >
-        <app-game-icon icon="bag" [size]="18" />
+        <app-game-icon icon="bag" [size]="17" />
         <span>กระเป๋า ({{ bagCount() }})</span>
       </button>
 
       <button
         type="button"
         data-action="open-quests"
-        class="dock-btn dock-btn-wood px-2.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer"
+        class="dock-btn dock-btn-wood px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer"
         title="สมุดภารกิจหมู่บ้าน"
         aria-label="ภารกิจ"
         (click)="onQuestClick()"
       >
-        <app-game-icon icon="scroll" [size]="18" />
+        <app-game-icon icon="scroll" [size]="17" />
         <span class="hidden sm:inline">ภารกิจ</span>
       </button>
 
@@ -27,29 +30,31 @@
         <button
           type="button"
           data-action="forage"
-          class="dock-btn dock-btn-wood px-2.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer"
+          class="dock-btn dock-btn-wood px-2.5 py-1.5 sm:py-2 rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer"
           [disabled]="isBusy()"
           title="เก็บสมุนไพรป่าฟรี (เฉพาะเมื่อกระเป๋าว่างและไม่มีการผลิต)"
           aria-label="เก็บของป่า"
           (click)="onForageClick()"
         >
-          <app-game-icon icon="wild_herb" [size]="18" />
+          <app-game-icon icon="wild_herb" [size]="17" />
         </button>
       }
     </div>
 
-    <!-- Primary Turn Progression Action: End Week -->
-    <button
-      #endTurnBtn
-      type="button"
-      data-action="end-turn"
-      class="dock-btn dock-btn-green dock-btn-end-turn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold cursor-pointer shrink-0 inline-flex items-center justify-center gap-1.5"
-      [class.dock-btn-confirm]="confirmingEndWeek()"
-      [disabled]="isBusy()"
-      (click)="onEndWeekTap()"
-    >
-      <app-game-icon [icon]="isFinalWeek() ? 'summer' : 'hourglass'" [size]="17" />
-      <span>{{ endWeekLabel() }}</span>
-    </button>
+    <!-- Right: Primary Turn Progression Action (End Week) -->
+    <div class="flex items-center justify-end">
+      <button
+        #endTurnBtn
+        type="button"
+        data-action="end-turn"
+        class="dock-btn dock-btn-green dock-btn-end-turn px-4 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold cursor-pointer shrink-0 inline-flex items-center justify-center gap-1.5"
+        [class.dock-btn-confirm]="confirmingEndWeek()"
+        [disabled]="isBusy()"
+        (click)="onEndWeekTap()"
+      >
+        <app-game-icon [icon]="isFinalWeek() ? 'summer' : 'hourglass'" [size]="17" />
+        <span>{{ endWeekLabel() }}</span>
+      </button>
+    </div>
   </div>
 </footer>

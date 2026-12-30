@@ -1,104 +1,124 @@
-<header class="hud-header font-ui px-3 pt-3 pb-1 flex items-start justify-between gap-2 relative z-30 pointer-events-none">
-  <!-- Top-Left: Player Avatar Main Menu Button -->
-  <button
-    type="button"
-    class="player-menu-btn wood-panel wood-panel-gold relative w-[56px] h-[56px] rounded-2xl overflow-hidden shrink-0 cursor-pointer pointer-events-auto"
-    title="เมนูหลัก (Main Menu)"
-    aria-label="เมนูหลัก"
-    (click)="settingsClick.emit()"
-  >
-    <img
-      [src]="playerAvatarSrc"
-      alt="เมนูหลัก"
-      class="player-avatar-face w-full h-full object-cover object-top select-none pointer-events-none"
-    />
-    <span
-      class="absolute bottom-0.5 right-0.5 w-4 h-4 rounded-md bg-[#3d2312]/90 border border-[#f4c864]/80 text-[#fff6e5] text-[9px] font-extrabold flex items-center justify-center leading-none shadow"
-      aria-hidden="true"
-    >
-      ☰
-    </span>
-  </button>
-
-  <!-- Center: Compact 2-Row Wooden Status Pills -->
-  <div class="flex-1 min-w-0 flex flex-col gap-1.5 pointer-events-auto">
-    <!-- Row 1: Calendar (Season, Week, Year) + Man Day Counter -->
-    <div class="flex items-center gap-1.5 min-w-0">
-      <div class="wood-pill flex-1 min-w-0 rounded-xl px-2 py-1 flex items-center justify-between gap-1 text-xs font-bold tabular-nums">
-        <span class="flex items-center gap-1 truncate">
-          <app-game-icon [icon]="season().id" [fallback]="season().icon" [size]="15" />
-          <span class="sm:hidden truncate">W{{ week() }}/48</span>
-          <span class="hidden sm:inline truncate">สัปดาห์ {{ week() }}/48</span>
-        </span>
-        <span class="text-[#ffebb8] shrink-0">
-          <span class="sm:hidden">Y{{ year() }}</span>
-          <span class="hidden sm:inline">ปี {{ year() }}</span>
-        </span>
-      </div>
-      <div
-        data-hud-manday="true"
-        class="wood-pill shrink-0 rounded-xl px-2 py-1 flex items-center gap-1 text-xs font-extrabold tabular-nums"
-        [ngClass]="usedManDays() >= maxManDays() ? 'ring-1 ring-rose-400/90 text-rose-200' : 'text-[#ffebb8]'"
-        [title]="'Man Day สัปดาห์นี้: ใช้ไป ' + usedManDays() + '/' + maxManDays() + ' MD (ขุดแปลง 1 MD, ปลูกพืช 1 MD, ผลิตสินค้า 1 MD)'"
-      >
-        <app-game-icon icon="hoe" fallback="⛏️" [size]="14" />
-        <span>{{ usedManDays() }}/{{ maxManDays() }} MD</span>
-      </div>
-    </div>
-
-    <!-- Row 2: Seasonal Mission Title (tap to open description) -->
+<header class="hud-header font-ui px-2.5 sm:px-4 pt-2 sm:pt-2.5 pb-1 flex items-start justify-between gap-2 relative z-30 pointer-events-none">
+  <!-- Left Cluster: Avatar Main Menu + Slim Status Pills -->
+  <div class="flex items-start gap-2 min-w-0 flex-1 max-w-[560px]">
+    <!-- Player Avatar Main Menu Button -->
     <button
       type="button"
-      class="wood-pill rounded-xl px-2.5 py-1 w-full flex items-center justify-between gap-2 text-xs font-bold text-left cursor-pointer transition active:scale-[0.98]"
-      [ngClass]="
-        isMissionReady()
-          ? 'ring-1 ring-emerald-400/80'
-          : ''
-      "
-      [title]="seasonalMission()?.title || 'เป้าหมายประจำฤดู'"
-      (click)="missionClick.emit()"
+      class="player-menu-btn wood-panel wood-panel-gold relative w-[46px] h-[46px] sm:w-[50px] sm:h-[50px] rounded-2xl overflow-hidden shrink-0 cursor-pointer pointer-events-auto"
+      title="เมนูหลัก (Main Menu)"
+      aria-label="เมนูหลัก"
+      (click)="settingsClick.emit()"
     >
-      @if (seasonalMission(); as m) {
-        <span class="flex items-center gap-1.5 min-w-0 truncate">
-          <app-game-icon [icon]="m.icon" [size]="15" />
-          <span class="truncate">{{ m.title }}</span>
-        </span>
-        <span class="shrink-0 text-[11px] font-extrabold text-[#ffd89b] inline-flex items-center">
-          @if (m.status === 'completed') {
-            <app-game-icon icon="medal" [size]="14" />
-          } @else if (m.status === 'failed') {
-            <span>✕</span>
-          } @else if (isMissionReady()) {
-            <app-game-icon icon="star" [size]="14" />
-          } @else {
-            <span>?</span>
-          }
-        </span>
+      <img
+        [src]="playerAvatarSrc"
+        alt="เมนูหลัก"
+        class="player-avatar-face w-full h-full object-cover object-top select-none pointer-events-none"
+      />
+      <span
+        class="absolute bottom-0.5 right-0.5 w-3.5 h-3.5 rounded bg-[#3d2312]/90 border border-[#f4c864]/80 text-[#fff6e5] text-[8px] font-extrabold flex items-center justify-center leading-none shadow"
+        aria-hidden="true"
+      >
+        ☰
+      </span>
+    </button>
+
+    <!-- Slim 2-Row Status Cluster -->
+    <div class="flex-1 min-w-0 flex flex-col gap-1 pointer-events-auto">
+      <!-- Row 1: Calendar + Gold + Man Day -->
+      <div class="flex items-center gap-1 sm:gap-1.5 flex-wrap">
+        <div class="wood-pill rounded-full px-2.5 py-0.5 flex items-center gap-1.5 text-[11px] sm:text-xs font-bold tabular-nums">
+          <app-game-icon [icon]="season().id" [fallback]="season().icon" [size]="14" />
+          <span class="sm:hidden">ปี {{ year() }} · W{{ week() }}/48</span>
+          <span class="hidden sm:inline">ปี {{ year() }} / {{ season().th }} / สัปดาห์ {{ week() }}/48</span>
+        </div>
+
+        <div
+          class="wood-pill rounded-full px-2.5 py-0.5 flex items-center gap-1 text-[11px] sm:text-xs font-extrabold tabular-nums text-[#ffe699]"
+          title="เหรียญทองในกระเป๋า"
+        >
+          <app-game-icon icon="gold_coin" fallback="🪙" [size]="13" />
+          <span>{{ goldCount() }}G</span>
+        </div>
+
+        <div
+          data-hud-manday="true"
+          class="wood-pill shrink-0 rounded-full px-2.5 py-0.5 flex items-center gap-1 text-[11px] sm:text-xs font-extrabold tabular-nums"
+          [ngClass]="usedManDays() >= maxManDays() ? 'ring-1 ring-rose-400/90 text-rose-200' : 'text-[#ffebb8]'"
+          [title]="'Man Day สัปดาห์นี้: ใช้ไป ' + usedManDays() + '/' + maxManDays() + ' MD'"
+        >
+          <app-game-icon icon="hoe" fallback="⛏️" [size]="13" />
+          <span>{{ usedManDays() }}/{{ maxManDays() }} MD</span>
+        </div>
+      </div>
+
+      <!-- Row 2: Seasonal Mission Title Pill (tap to open description) -->
+      <button
+        type="button"
+        class="wood-pill rounded-full px-2.5 py-0.5 max-w-full sm:max-w-[380px] flex items-center justify-between gap-2 text-[11px] sm:text-xs font-bold text-left cursor-pointer transition active:scale-[0.98]"
+        [ngClass]="isMissionReady() ? 'ring-1 ring-emerald-400/90' : ''"
+        [title]="seasonalMission()?.title || 'เป้าหมายประจำฤดู'"
+        (click)="missionClick.emit()"
+      >
+        @if (seasonalMission(); as m) {
+          <span class="flex items-center gap-1.5 min-w-0 truncate">
+            <app-game-icon [icon]="m.icon" [size]="14" />
+            <span class="truncate">{{ m.title }}</span>
+          </span>
+          <span class="shrink-0 text-[11px] font-extrabold text-[#ffd89b] inline-flex items-center">
+            @if (m.status === 'completed') {
+              <app-game-icon icon="medal" [size]="13" />
+            } @else if (m.status === 'failed') {
+              <span>✕</span>
+            } @else if (isMissionReady()) {
+              <app-game-icon icon="star" [size]="13" />
+            } @else {
+              <span>?</span>
+            }
+          </span>
+        } @else {
+          <span class="truncate inline-flex items-center gap-1.5">
+            <app-game-icon icon="target" [size]="14" />
+            <span>เป้าหมายประจำฤดู</span>
+          </span>
+          <span class="shrink-0 text-[11px] font-extrabold text-[#ffd89b]">?</span>
+        }
+      </button>
+    </div>
+  </div>
+
+  <!-- Center/Right: Unified Scene Switcher Pills (Farm / Village) -->
+  <div class="flex items-center gap-1.5 shrink-0 pointer-events-auto">
+    <button
+      type="button"
+      data-tab="farm"
+      class="scene-pill px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs font-extrabold cursor-pointer inline-flex items-center gap-1 transition"
+      [ngClass]="activeScene() === 'farm' ? 'scene-pill--active' : 'scene-pill--idle'"
+      (click)="onSelectScene('farm')"
+    >
+      <app-game-icon icon="farm_plot" fallback="🏡" [size]="15" />
+      <span>ที่นา</span>
+    </button>
+    <button
+      type="button"
+      data-tab="village"
+      class="scene-pill px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs font-extrabold cursor-pointer inline-flex items-center gap-1 transition"
+      [ngClass]="activeScene() === 'village' ? 'scene-pill--active' : 'scene-pill--idle'"
+      (click)="onSelectScene('village')"
+    >
+      @if (activeFestival(); as fest) {
+        <app-game-icon icon="festival" [fallback]="fest.icon" [size]="15" />
+        <span class="max-w-[90px] truncate">{{ fest.name }}</span>
       } @else {
-        <span class="truncate inline-flex items-center gap-1.5">
-          <app-game-icon icon="target" [size]="15" />
-          <span>เป้าหมายประจำฤดู</span>
-        </span>
-        <span class="shrink-0 text-[11px] font-extrabold text-[#ffd89b]">?</span>
+        <app-game-icon icon="village" fallback="🏘️" [size]="15" />
+        <span>หมู่บ้าน</span>
       }
     </button>
   </div>
 
-  <!-- Top-Right: Village / Farm Scene Switcher (mobile portrait only) -->
-  <button
-    type="button"
-    [attr.data-tab]="nextScene()"
-    class="scene-switch-btn w-[88px] shrink-0 wood-panel wood-panel-gold rounded-2xl p-1.5 text-center cursor-pointer pointer-events-auto flex flex-col items-center"
-    (click)="onToggleScene()"
-  >
-    <div class="text-[11px] font-bold text-[#ffebb8] truncate max-w-full">{{ nextSceneLabel() }}</div>
-    <div class="my-0.5 flex items-center justify-center">
-      <app-game-icon
-        [icon]="activeScene() === 'village' ? 'farm_plot' : (activeFestival()?.icon ?? 'village')"
-        [fallback]="nextSceneIcon()"
-        [size]="28"
-      />
-    </div>
-    <div class="text-[10px] font-semibold text-[#f5d59c]">◀ เปลี่ยนฉาก</div>
-  </button>
+  <!-- Far Right (Desktop XL only): Subtle Edge Guidance Pill -->
+  <div class="hidden xl:flex items-center shrink-0 pointer-events-none">
+    <span class="hud-hint-pill rounded-full px-3 py-1 text-[11px] font-bold">
+      {{ sceneHint() }}
+    </span>
+  </div>
 </header>

@@ -21,6 +21,7 @@ import {
   SceneId,
   SeasonId,
 } from '../../../../core/models/game-save.models';
+import { GameIconComponent } from '../../../../shared/components/game-icon/game-icon.component';
 
 interface WalkRipple {
   id: number;
@@ -33,10 +34,69 @@ interface DepthEntry {
   anchor: HTMLElement;
 }
 
+interface VillageLandmarkDef {
+  id: 'shop' | 'quest_board' | 'blacksmith' | 'manor';
+  label: string;
+  sublabel?: string;
+  icon: string;
+  fallback: string;
+  /** Normalized coordinates (0..1) on the 16:9 village artwork */
+  nx: number;
+  ny: number;
+  npcId?: NpcId;
+  dataAction?: string;
+}
+
+export interface PositionedLandmark extends VillageLandmarkDef {
+  leftPx: number;
+  topPx: number;
+  active: boolean;
+}
+
+const VILLAGE_LANDMARKS: VillageLandmarkDef[] = [
+  {
+    id: 'shop',
+    label: 'ร้านป้าสมศรี',
+    icon: 'shop',
+    fallback: '🏪',
+    nx: 0.165,
+    ny: 0.60,
+    dataAction: 'open-market',
+  },
+  {
+    id: 'quest_board',
+    label: 'บอร์ดภารกิจ',
+    icon: 'quest_scroll',
+    fallback: '📜',
+    nx: 0.475,
+    ny: 0.62,
+    dataAction: 'open-quest-board',
+  },
+  {
+    id: 'blacksmith',
+    label: 'โรงตีเหล็ก',
+    sublabel: 'ช่างต้อม',
+    icon: 'hoe',
+    fallback: '🔨',
+    nx: 0.635,
+    ny: 0.50,
+    npcId: 'tom',
+  },
+  {
+    id: 'manor',
+    label: 'สำนักงานเสี่ยกำพล',
+    icon: 'gold_coin',
+    fallback: '🎩',
+    nx: 0.825,
+    ny: 0.53,
+    npcId: 'kamphon',
+  },
+];
+
 @Component({
   selector: 'app-diorama-scene',
   standalone: true,
-  imports: [NgClass],
+  imports: [NgClass, GameIconComponent],
   templateUrl: './diorama-scene.component.html',
   styleUrl: './diorama-scene.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -53,6 +113,7 @@ export class DioramaSceneComponent {
 
   readonly npcSelect = output<NpcId>();
   readonly shopSelect = output<void>();
+  readonly questBoardSelect = output<void>();
   readonly sceneSwipe = output<SceneId>();
 
   readonly stageRef = viewChild<ElementRef<HTMLElement>>('miniStage');
@@ -69,9 +130,60 @@ export class DioramaSceneComponent {
   readonly isWalking = signal<boolean>(false);
   readonly playerBadge = signal<string | null>(null);
   readonly ripples = signal<WalkRipple[]>([]);
+  readonly stageSize = signal<{ width: number; height: number }>({ width: 0, height: 0 });
+
+  /**
+   * Maps normalized 16:9 village artwork coordinates into exact viewport pixel positions
+   * under background-size: cover, clamping within the visible safe area on narrow portrait screens.
+   */
+  readonly villageLandmarks = computed<PositionedLandmark[]>(() => {
+    if (this.scene() !== 'village') return [];
+    const { width: stageW, height: stageH } = this.stageSize();
+    const present = new Set<NpcId>(['somsri', ...this.visitors()]);
+
+    if (stageW <= 0 || stageH <= 0) {
+      return VILLAGE_LANDMARKS.map((lm) => ({
+        ...lm,
+        leftPx: 0,
+        topPx: 0,
+        active: !lm.npcId || present.has(lm.npcId),
+      }));
+    }
+
+    const artAspect = 16 / 9;
+    const stageAspect = stageW / stageH;
+    let renderedW: number;
+    let renderedH: number;
+    if (stageAspect >= artAspect) {
+      renderedW = stageW;
+      renderedH = stageW / artAspect;
+    } else {
+      renderedH = stageH;
+      renderedW = stageH * artAspect;
+    }
+    const offsetX = (stageW - renderedW) * 0.5;
+    // Matches CSS background-position: center 52%
+    const offsetY = (stageH - renderedH) * 0.52;
+
+    const padX = Math.min(68, stageW * 0.14);
+    const minTop = 86;
+    const maxTop = Math.max(minTop + 40, stageH - 110);
+
+    return VILLAGE_LANDMARKS.map((lm) => {
+      const rawX = offsetX + lm.nx * renderedW;
+      const rawY = offsetY + lm.ny * renderedH;
+      return {
+        ...lm,
+        leftPx: Math.round(Math.max(padX, Math.min(stageW - padX, rawX))),
+        topPx: Math.round(Math.max(minTop, Math.min(maxTop, rawY))),
+        active: !lm.npcId || present.has(lm.npcId),
+      };
+    });
+  });
 
   private walkTimer: ReturnType<typeof setTimeout> | null = null;
   private depthRafId: number | null = null;
+  private resizeObserver: ResizeObserver | null = null;
   private cachedFigurines: DepthEntry[] = [];
   private figurinesDirty = true;
   private lastDepthSortAt = 0;
@@ -86,11 +198,29 @@ export class DioramaSceneComponent {
   private suppressNextClick = false;
   private suppressClickTimer: ReturnType<typeof setTimeout> | null = null;
 
-  /** Unified walkable ground ratio across BOTH Farm and Village scenes (bottom ~38% of stage) */
-  private readonly WALKABLE_GROUND_TOP_RATIO = 0.62;
-
   constructor() {
     this.startDepthSortLoop();
+
+    // Observe stage viewport size for responsive landmark mapping & avatar bounds clamping
+    effect(() => {
+      const stageEl = this.stageRef()?.nativeElement;
+      if (!stageEl) return;
+
+      this.resizeObserver?.disconnect();
+      const updateSize = () => {
+        const rect = stageEl.getBoundingClientRect();
+        this.stageSize.set({ width: rect.width, height: rect.height });
+        this.clampAvatarWithinStage();
+      };
+      updateSize();
+
+      if (typeof ResizeObserver !== 'undefined') {
+        this.resizeObserver = new ResizeObserver(() => {
+          this.ngZone.run(() => updateSize());
+        });
+        this.resizeObserver.observe(stageEl);
+      }
+    });
 
     // Mark figurine cache dirty whenever scene or visitors change
     effect(() => {
@@ -105,13 +235,16 @@ export class DioramaSceneComponent {
       this.cancelActiveWalk();
       requestAnimationFrame(() => this.resetPlayerToDefaultGround());
     });
+
+    this.destroyRef.onDestroy(() => {
+      this.resizeObserver?.disconnect();
+      this.resizeObserver = null;
+    });
   }
 
   /**
    * Bird's-eye view depth sorting: avatars further down the stage (larger foot Y)
    * are closer to the camera and always render in front of avatars higher up.
-   * Optimized to avoid layout thrashing (batched DOM reads before writes),
-   * cache figurine references, throttle when idle, and pause when tab is hidden.
    */
   private startDepthSortLoop(): void {
     this.ngZone.runOutsideAngular(() => {
@@ -139,7 +272,6 @@ export class DioramaSceneComponent {
             }
 
             if (this.cachedFigurines.length > 0) {
-              // Phase 1: Batch all layout reads to avoid forced synchronous reflow per item
               const stageTop = stage.getBoundingClientRect().top;
               const nextZList = new Array<string>(this.cachedFigurines.length);
               for (let i = 0; i < this.cachedFigurines.length; i++) {
@@ -148,7 +280,6 @@ export class DioramaSceneComponent {
                 nextZList[i] = String(Math.max(20, 100 + Math.round(footY)));
               }
 
-              // Phase 2: Batch all style writes
               for (let i = 0; i < this.cachedFigurines.length; i++) {
                 const fig = this.cachedFigurines[i].fig;
                 const nextZ = nextZList[i];
@@ -206,6 +337,28 @@ export class DioramaSceneComponent {
     return this.content.npcs()[npcId]?.placement.strollClass ?? `stroll-${idx % 3}`;
   }
 
+  onLandmarkClick(event: MouseEvent, lm: PositionedLandmark): void {
+    event.stopPropagation();
+    if (this.suppressNextClick) {
+      this.suppressNextClick = false;
+      return;
+    }
+    if (lm.id === 'shop') {
+      this.walkToNpc('somsri', () => this.shopSelect.emit());
+      return;
+    }
+    if (lm.id === 'quest_board') {
+      this.walkPlayerTo(lm.leftPx - 22, lm.topPx + 10, {
+        badge: '📜',
+        onArrive: () => this.questBoardSelect.emit(),
+      });
+      return;
+    }
+    if (lm.npcId && lm.active) {
+      this.walkToNpc(lm.npcId, () => this.npcSelect.emit(lm.npcId!));
+    }
+  }
+
   /** Horizontal swipe on the walking area: swipe left -> village, swipe right -> farm */
   onStagePointerDown(event: PointerEvent): void {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
@@ -246,7 +399,7 @@ export class DioramaSceneComponent {
     this.swipePointerId = null;
   }
 
-  /** Tap anywhere on the diorama stage to walk the player avatar within the unified ground area */
+  /** Tap anywhere on the stage to walk the player avatar within the walkable yard/plaza */
   onStageClick(event: MouseEvent): void {
     if (this.suppressNextClick) {
       this.suppressNextClick = false;
@@ -254,7 +407,7 @@ export class DioramaSceneComponent {
     }
 
     const target = event.target as HTMLElement | null;
-    if (target?.closest('[data-npc-figurine]')) {
+    if (target?.closest('[data-npc-figurine]') || target?.closest('[data-village-landmark]')) {
       return;
     }
 
@@ -267,7 +420,7 @@ export class DioramaSceneComponent {
     const avW = avRect.width || 44;
     const avH = avRect.height || 66;
 
-    // Aim avatar feet at the tapped point
+    // Aim avatar feet at the tapped point (scroll-safe because both use viewport rects)
     const rawLeft = event.clientX - stageRect.left - avW / 2;
     const rawTop = event.clientY - stageRect.top - avH + 10;
 
@@ -295,7 +448,7 @@ export class DioramaSceneComponent {
   }
 
   /**
-   * Public method callable from GameShellComponent (e.g. when selecting an NPC from the menu cards).
+   * Public method callable from GameShellComponent.
    * Walks the player avatar to the NPC's figurine in the scene, then invokes onArrive.
    */
   walkToNpc(npcId: NpcId, onArrive: () => void): void {
@@ -313,10 +466,9 @@ export class DioramaSceneComponent {
     const tgtLeft = tgtRect.left - stageRect.left;
     const tgtTop = tgtRect.top - stageRect.top;
 
-    // For Auntie Somsri at the left stall, stand slightly in front & to the right of her stall
     const preferLeft =
       npcId === 'somsri' || tgtLeft < stageRect.width * 0.28 ? tgtLeft + 44 : tgtLeft - 42;
-    const preferTop = npcId === 'somsri' ? tgtTop + 26 : tgtTop + 4;
+    const preferTop = npcId === 'somsri' ? tgtTop + 20 : tgtTop + 4;
 
     this.walkPlayerTo(preferLeft, preferTop, {
       badge: '💬',
@@ -326,19 +478,37 @@ export class DioramaSceneComponent {
   }
 
   // =========================================================================
-  // Unified Walkable Bounds & Smooth Walking Engine
+  // Walkable Bounds & Smooth Walking Engine
   // =========================================================================
 
   private getUnifiedGroundBounds(stage: HTMLElement, avW: number, avH: number) {
     const stageRect = stage.getBoundingClientRect();
-    const minLeft = 8;
-    const maxLeft = Math.max(minLeft, stageRect.width - avW - 8);
-    const maxTop = Math.max(4, stageRect.height - avH - 4);
-    // Identical walkable ground horizon across BOTH Farm and Village scenes
-    const groundTopY = stageRect.height * this.WALKABLE_GROUND_TOP_RATIO;
+    const minLeft = 12;
+    const maxLeft = Math.max(minLeft, stageRect.width - avW - 12);
+    // Leave clearance above the floating bottom dock in full-bleed village mode
+    const bottomInset = this.scene() === 'village' ? 76 : 10;
+    const maxTop = Math.max(4, stageRect.height - avH - bottomInset);
+    const groundTopRatio = this.scene() === 'farm' ? 0.58 : 0.56;
+    const groundTopY = stageRect.height * groundTopRatio;
     const rawMinTop = groundTopY - avH + 14;
     const minTop = Math.max(4, Math.min(maxTop, rawMinTop));
     return { stageRect, minLeft, maxLeft, minTop, maxTop };
+  }
+
+  private clampAvatarWithinStage(): void {
+    const stage = this.stageRef()?.nativeElement;
+    const avatar = this.playerRef()?.nativeElement;
+    if (!stage || !avatar || !avatar.style.top || avatar.style.top === 'auto') {
+      return;
+    }
+    const avRect = avatar.getBoundingClientRect();
+    const bounds = this.getUnifiedGroundBounds(stage, avRect.width || 44, avRect.height || 66);
+    const curLeft = parseFloat(avatar.style.left);
+    const curTop = parseFloat(avatar.style.top);
+    if (Number.isFinite(curLeft) && Number.isFinite(curTop)) {
+      avatar.style.left = `${Math.max(bounds.minLeft, Math.min(bounds.maxLeft, curLeft))}px`;
+      avatar.style.top = `${Math.max(bounds.minTop, Math.min(bounds.maxTop, curTop))}px`;
+    }
   }
 
   private resetPlayerToDefaultGround(): void {
@@ -347,8 +517,13 @@ export class DioramaSceneComponent {
     avatar.style.transition = 'none';
     avatar.style.top = '';
     avatar.style.right = '';
-    avatar.style.left = this.scene() === 'farm' ? '70%' : '44%';
-    avatar.style.bottom = '4%';
+    if (this.scene() === 'farm') {
+      avatar.style.left = '54%';
+      avatar.style.bottom = '14%';
+    } else {
+      avatar.style.left = '48%';
+      avatar.style.bottom = '16%';
+    }
   }
 
   private walkPlayerTo(
@@ -375,7 +550,6 @@ export class DioramaSceneComponent {
     const avH = avRect.height || 66;
     const bounds = this.getUnifiedGroundBounds(stage, avW, avH);
 
-    // Freeze avatar at its exact current visual coordinates (works smoothly even mid-walk)
     const curLeft = avRect.left - bounds.stageRect.left;
     const curTop = avRect.top - bounds.stageRect.top;
     avatar.style.transition = 'none';
@@ -390,7 +564,7 @@ export class DioramaSceneComponent {
 
     const dist = Math.hypot(destLeft - curLeft, destTop - curTop);
     const durationMs =
-      dist < 16 ? 200 : Math.round(Math.max(420, Math.min(1300, (dist / 115) * 1000)));
+      dist < 16 ? 200 : Math.round(Math.max(380, Math.min(1150, (dist / 130) * 1000)));
 
     if (opts.showRipple) {
       this.spawnRipple(destLeft + avW / 2, destTop + avH - 8);
