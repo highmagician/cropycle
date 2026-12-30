@@ -84,6 +84,63 @@ export class ContentEditorComponent {
   );
   readonly toolCards = computed(() => this.allCards().filter((c) => c.type === 'tool'));
   readonly stationCards = computed(() => this.allCards().filter((c) => c.type === 'station'));
+  readonly unlockAttributeGroups = computed(() => {
+    const groups: Array<{ group: string; options: Array<{ id: string; label: string; short: string }> }> = [];
+
+    const tools = this.toolCards().map((t) => ({
+      id: t.id,
+      label: `${t.th} (${t.id})`,
+      short: t.th,
+    }));
+    if (tools.length) groups.push({ group: 'ทักษะ / เครื่องมือ', options: tools });
+
+    const seen = new Set<string>(tools.map((t) => t.id));
+    const perksAndFlags: Array<{ id: string; label: string; short: string }> = [];
+    for (const p of this.bundle().questPerks ?? []) {
+      if (seen.has(p.id)) continue;
+      seen.add(p.id);
+      perksAndFlags.push({ id: p.id, label: `${p.label} (${p.id})`, short: p.label });
+    }
+    for (const m of this.bundle().metaUpgrades ?? []) {
+      if (seen.has(m.id)) continue;
+      seen.add(m.id);
+      perksAndFlags.push({ id: m.id, label: `${m.th} (${m.id})`, short: m.th });
+    }
+    if (perksAndFlags.length) {
+      groups.push({ group: 'เปิร์ก / เรื่องราว / ของสำคัญ', options: perksAndFlags });
+    }
+
+    const favorOpts: Array<{ id: string; label: string; short: string }> = [];
+    for (const npcId of this.villagerNpcs) {
+      const name = this.npcName(npcId);
+      for (let lvl = 1; lvl <= 5; lvl++) {
+        const id = `favor:${npcId}>=${lvl}`;
+        favorOpts.push({ id, label: `${name} ≥ ${lvl} ♥`, short: `${name} ≥ ${lvl}♥` });
+      }
+    }
+    groups.push({ group: 'ความสนิทกับตัวละคร (หัวใจ)', options: favorOpts });
+
+    const missionOpts = this.storyMissions().map((m) => ({
+      id: `mission:${m.id}`,
+      label: `ผ่านภารกิจ: ${m.title}`,
+      short: `ภารกิจ: ${m.title}`,
+    }));
+    if (missionOpts.length) {
+      groups.push({ group: 'ภารกิจเนื้อเรื่องที่ทำสำเร็จ', options: missionOpts });
+    }
+
+    return groups;
+  });
+
+  readonly unlockAttributeMap = computed(() => {
+    const map = new Map<string, string>();
+    for (const g of this.unlockAttributeGroups()) {
+      for (const opt of g.options) {
+        map.set(opt.id, opt.short);
+      }
+    }
+    return map;
+  });
 
   readonly filteredItems = computed(() => {
     const q = this.search().trim().toLowerCase();
@@ -199,6 +256,26 @@ export class ContentEditorComponent {
       const updated: CardDefinition = { ...existing, seasons: next.length ? next : undefined };
       this.syncCardIntoDraft(draft, updated);
     });
+  }
+
+  toggleCardShopSeason(cardId: string, seasonId: SeasonId): void {
+    this.mutate((draft) => {
+      const existing = draft.cards[cardId];
+      if (!existing) return;
+      const cur = existing.shopSeasons ?? [];
+      const next = cur.includes(seasonId)
+        ? cur.filter((s) => s !== seasonId)
+        : [...cur, seasonId];
+      const updated: CardDefinition = {
+        ...existing,
+        shopSeasons: next.length ? next : undefined,
+      };
+      this.syncCardIntoDraft(draft, updated);
+    });
+  }
+
+  setCardShopSeasons(cardId: string, seasons: SeasonId[] | undefined): void {
+    this.updateCardField(cardId, 'shopSeasons', seasons ? [...seasons] : undefined);
   }
 
   deleteCard(cardId: string): void {
@@ -570,6 +647,30 @@ export class ContentEditorComponent {
 
   seasonsText(list?: SeasonId[]): string {
     return (list ?? []).map((s) => SEASON_TH[s] ?? s).join(', ');
+  }
+
+  isCustomUnlockAttribute(value?: string): boolean {
+    if (!value) return false;
+    return !this.unlockAttributeMap().has(value);
+  }
+
+  promptCustomUnlockAttribute(cardId: string, current?: string): void {
+    const input = window.prompt(
+      'ระบุรหัสคุณสมบัติปลดล็อก (เช่น lore_grandpa_secret, key_letter, favor:somsri>=3, mission:m1):',
+      current ?? '',
+    );
+    if (input === null) return;
+    const trimmed = input.trim();
+    this.updateCardField(cardId, 'shopUnlockAttribute', trimmed || undefined);
+  }
+
+  shopSummary(c: CardDefinition): string {
+    const seasons = c.shopSeasons ?? [];
+    if (seasons.length === 0) return '-';
+    const seasonPart = seasons.length === SEASON_IDS.length ? 'ทุกฤดู' : this.seasonsText(seasons);
+    if (!c.shopUnlockAttribute) return seasonPart;
+    const label = this.unlockAttributeMap().get(c.shopUnlockAttribute) ?? c.shopUnlockAttribute;
+    return `${seasonPart} · 🔒 ${label}`;
   }
 
   chainSummary(steps: Array<{ title: string }>): string {

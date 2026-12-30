@@ -24,6 +24,7 @@
       "buyValue": 9,
       "assetValue": 8,
       "reqTool": "milling",
+      "shopSeasons": ["summer", "autumn", "winter", "spring"],
       "desc": "เครื่องแปรรูปผลผลิตเป็นแป้ง แยม และซุปมูลค่าสูง (ต้องเรียนทักษะโรงสีจากป้าสมศรี)"
     },
     "loom": {
@@ -37,6 +38,7 @@
       "buyValue": 12,
       "assetValue": 11,
       "reqTool": "weaving",
+      "shopSeasons": ["summer", "autumn", "winter", "spring"],
       "desc": "เครื่องทอฝ้ายเป็นผ้าทอและผ้าพันคอราคาแพง (ต้องเรียนทักษะเย็บทอจากช่างต้อม)"
     },
     "greenhouse": {
@@ -50,6 +52,7 @@
       "buyValue": 16,
       "assetValue": 15,
       "reqTool": "hoe",
+      "shopSeasons": ["summer", "autumn", "winter", "spring"],
       "desc": "ปลูกพืชได้ทุกฤดูรวมถึงฤดูหนาว และลดเวลาโต -1 สัปดาห์"
     },
     "juice_extractor": {
@@ -63,6 +66,7 @@
       "buyValue": 10,
       "assetValue": 9,
       "reqTool": "milling",
+      "shopSeasons": ["summer", "autumn", "winter", "spring"],
       "desc": "คั้นเบอร์รีและผลไม้สดเป็นน้ำผลไม้และแยมคุณภาพสูง (ต้องมีทักษะโรงสีจากป้าสมศรี)"
     },
     "baking_station": {
@@ -76,6 +80,7 @@
       "buyValue": 11,
       "assetValue": 10,
       "reqTool": "milling",
+      "shopSeasons": ["summer", "autumn", "winter", "spring"],
       "desc": "อบแป้งสาลีและฟักทองเป็นขนมปังและพายหอมกรุ่น (ต้องมีทักษะโรงสีจากป้าสมศรี)"
     },
     "spa_kit": {
@@ -89,6 +94,7 @@
       "buyValue": 14,
       "assetValue": 13,
       "reqTool": "frost_craft",
+      "shopSeasons": ["summer", "autumn", "winter", "spring"],
       "desc": "กลั่นสมุนไพรป่าและฟรอสต์เบอร์รีเป็นชุดสปาพรีเมียม (ต้องเรียนทักษะงานหนาวจากมิ้นท์)"
     }
   },

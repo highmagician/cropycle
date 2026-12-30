@@ -52,7 +52,7 @@
     <div class="scroll">
       <table>
         <thead>
-          <tr><th>Sprite</th><th>ชื่อ</th><th>id</th><th>ประเภท</th><th>Tier</th><th>ขาย</th><th>ซื้อ</th><th>ฤดู</th><th>คำอธิบาย</th><th>จัดการ</th></tr>
+          <tr><th>Sprite</th><th>ชื่อ</th><th>id</th><th>ประเภท</th><th>Tier</th><th>ขาย</th><th>ซื้อ</th><th>ฤดูเหมาะ</th><th>วางขายในร้าน</th><th>คำอธิบาย</th><th>จัดการ</th></tr>
         </thead>
         <tbody>
           @for (c of filteredItems(); track c.id) {
@@ -65,6 +65,7 @@
               <td class="num">{{ c.sellValue }}</td>
               <td class="num">{{ c.buyValue }}</td>
               <td>{{ seasonsText(c.seasons) }}</td>
+              <td>{{ shopSummary(c) }}</td>
               <td class="desc">{{ c.desc }}</td>
               <td class="act-cell">
                 <button type="button" (click)="editingCardId.set(editingCardId() === c.id ? null : c.id)">
@@ -75,7 +76,7 @@
             </tr>
             @if (editingCardId() === c.id) {
               <tr class="edit-row">
-                <td colspan="10">
+                <td colspan="11">
                   <div class="form-grid">
                     <label>ชื่อไทย <input [ngModel]="c.th" (ngModelChange)="updateCardField(c.id, 'th', $event)" /></label>
                     <label>ชื่ออังกฤษ <input [ngModel]="c.name" (ngModelChange)="updateCardField(c.id, 'name', $event)" /></label>
@@ -105,6 +106,25 @@
                         @for (tl of toolCards(); track tl.id) { <option [value]="tl.id">{{ tl.th }} ({{ tl.id }})</option> }
                       </select>
                     </label>
+                    <label>
+                      คุณสมบัติปลดล็อกในร้าน (shopUnlockAttribute)
+                      <div style="display:flex; gap:6px; align-items:center;">
+                        <select style="flex:1; min-width:0;" [ngModel]="c.shopUnlockAttribute ?? ''" (ngModelChange)="updateCardField(c.id, 'shopUnlockAttribute', $event || undefined)">
+                          <option value="">(ไม่ต้องปลดล็อก)</option>
+                          @if (isCustomUnlockAttribute(c.shopUnlockAttribute)) {
+                            <option [value]="c.shopUnlockAttribute">กำหนดเอง: {{ c.shopUnlockAttribute }}</option>
+                          }
+                          @for (grp of unlockAttributeGroups(); track grp.group) {
+                            <optgroup [label]="grp.group">
+                              @for (opt of grp.options; track opt.id) {
+                                <option [value]="opt.id">{{ opt.label }}</option>
+                              }
+                            </optgroup>
+                          }
+                        </select>
+                        <button type="button" (click)="promptCustomUnlockAttribute(c.id, c.shopUnlockAttribute)">+ เอง</button>
+                      </div>
+                    </label>
                   </div>
                   <div class="row-checks">
                     <span class="muted">ฤดูที่เหมาะ:</span>
@@ -114,6 +134,17 @@
                         <span>{{ seasonTh[sid] }}</span>
                       </label>
                     }
+                  </div>
+                  <div class="row-checks">
+                    <span class="muted">ฤดูที่วางขายในร้าน (shopSeasons):</span>
+                    @for (sid of seasonIds; track sid) {
+                      <label class="chk">
+                        <input type="checkbox" [checked]="(c.shopSeasons ?? []).includes(sid)" (change)="toggleCardShopSeason(c.id, sid)" />
+                        <span>{{ seasonTh[sid] }}</span>
+                      </label>
+                    }
+                    <button type="button" (click)="setCardShopSeasons(c.id, seasonIds)">ทุกฤดู</button>
+                    <button type="button" (click)="setCardShopSeasons(c.id, undefined)">ไม่ขาย</button>
                   </div>
                   <label style="margin-top: 8px;">
                     คำอธิบาย

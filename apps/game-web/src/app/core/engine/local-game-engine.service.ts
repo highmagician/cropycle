@@ -558,11 +558,7 @@ export class LocalGameEngineService implements GameEngineApi {
     if (seasonChanged) {
       next.flags.world.lastSeasonNotified = nextSeason;
       next.flags.world.pendingSeasonEnd = false;
-      next.marketStock = this.generateMarketStock(
-        nextSeason,
-        next.flags.oneTimeQuests.unlockedUpgrades,
-        next.tools,
-      );
+      this.refreshMarketStock(next);
       const nextSeasonIdx = this.seasons.findIndex((s) => s.id === nextSeason);
       next.shortQuests = generateShortQuestsForSeason(
         Math.max(0, nextSeasonIdx),
@@ -725,6 +721,7 @@ export class LocalGameEngineService implements GameEngineApi {
     if (isFirstTime) {
       next.flags.oneTimeQuests.completedShortQuestIds.push(nextSq.id);
       this.applyNpcHearts(next, { [npcId]: 1 });
+      this.refreshMarketStock(next);
     }
     this.grantQuestReward(next, nextSq.reward);
 
@@ -756,22 +753,30 @@ export class LocalGameEngineService implements GameEngineApi {
     state: GameSaveState,
     heartsMap: Partial<Record<Exclude<NpcId, 'grandpa'>, number>>,
   ): void {
+    let changed = false;
     for (const [npcId, gain] of Object.entries(heartsMap) as Array<
       [Exclude<NpcId, 'grandpa'>, number]
     >) {
       if (!gain) continue;
       const oldH = state.flags.npcFavor[npcId] ?? 0;
-      state.flags.npcFavor[npcId] = Math.min(5, oldH + gain);
+      const nextH = Math.min(5, oldH + gain);
+      if (nextH !== oldH) {
+        state.flags.npcFavor[npcId] = nextH;
+        changed = true;
+      }
+    }
+    if (changed) {
+      this.refreshMarketStock(state);
     }
   }
 
   private grantQuestReward(state: GameSaveState, reward: QuestReward): void {
+    let shouldRefreshMarket = false;
+
     if (reward.type === 'tool' && reward.id) {
       if (!state.tools.includes(reward.id)) {
         state.tools.push(reward.id);
-        state.marketStock = state.marketStock.filter(
-          (m) => !(this.cards[m.cardId]?.type === 'tool' && state.tools.includes(m.cardId)),
-        );
+        shouldRefreshMarket = true;
       } else {
         addInventoryCards(state.inventory, GAME_CONSTANTS.GOLD_CARD_ID, 1, 5, () => this.uid());
       }
@@ -781,19 +786,15 @@ export class LocalGameEngineService implements GameEngineApi {
     } else if (reward.type === 'meta') {
       if (reward.id && !state.flags.oneTimeQuests.unlockedUpgrades.includes(reward.id)) {
         state.flags.oneTimeQuests.unlockedUpgrades.push(reward.id);
+        shouldRefreshMarket = true;
       }
     }
 
     // Quest-earned permanent perks
     if (reward.perk && !state.flags.oneTimeQuests.unlockedUpgrades.includes(reward.perk)) {
       state.flags.oneTimeQuests.unlockedUpgrades.push(reward.perk);
-      if (reward.perk === 'frostberry_stock') {
-        state.marketStock = this.generateMarketStock(
-          state.season,
-          state.flags.oneTimeQuests.unlockedUpgrades,
-          state.tools,
-        );
-      } else if (
+      shouldRefreshMarket = true;
+      if (
         reward.perk === 'debt_discount_10' &&
         state.seasonalMission &&
         state.seasonalMission.status === 'active' &&
@@ -805,6 +806,10 @@ export class LocalGameEngineService implements GameEngineApi {
           state.seasonalMission.targetAssets - GAME_CONSTANTS.CREDITOR_FAVOR_DISCOUNT_AMOUNT,
         );
       }
+    }
+
+    if (shouldRefreshMarket) {
+      this.refreshMarketStock(state);
     }
   }
 
@@ -1272,7 +1277,10 @@ export class LocalGameEngineService implements GameEngineApi {
       inventory: initialInventory,
       plots: initialPlots,
       tools: initialTools,
-      marketStock: this.generateMarketStock('summer', [], initialTools),
+      marketStock: this.generateMarketStock('summer', {
+        ownedTools: initialTools,
+        unlockedUpgrades: [],
+      }),
       villageVisitors: this.rollVillageVisitors(1),
       shortQuests: generateShortQuestsForSeason(0, this.shortQuestPool),
       seasonalMission: null,
@@ -1475,6 +1483,7 @@ export class LocalGameEngineService implements GameEngineApi {
     }
 
     this.applyNpcHearts(state, { [mission.npcId]: mission.heartGain });
+    this.refreshMarketStock(state);
 
     for (let i = 0; i < totalGold; i++) {
       state.inventory.push({
@@ -1521,27 +1530,102 @@ export class LocalGameEngineService implements GameEngineApi {
     ) {
       state.seasonalMission = this.createSeasonalMissionForState(state, state.season);
     }
-    if (
-      !state.marketStock ||
-      !state.marketStock.some((m) => m.cardId === 'turnip_seed') ||
-      state.marketStock.some((m) =>
-        ['farm_plot', 'milling', 'weaving', 'soil_lore', 'frost_craft'].includes(m.cardId),
-      )
-    ) {
-      state.marketStock = this.generateMarketStock(
-        state.season,
-        state.flags.oneTimeQuests.unlockedUpgrades,
-        state.tools,
-      );
-    }
+    this.refreshMarketStock(state);
     state.phase = 'playing';
+  }
+
+  private refreshMarketStock(state: GameSaveState): void {
+    const completedMissionIds = [
+      ...(state.flags.oneTimeQuests.completedSeasonalMissionIds ?? []),
+      ...(state.flags.oneTimeQuests.completedShortQuestIds ?? []),
+    ];
+    state.marketStock = this.generateMarketStock(state.season, {
+      ownedTools: state.tools,
+      unlockedUpgrades: state.flags.oneTimeQuests.unlockedUpgrades,
+      npcFavor: state.flags.npcFavor,
+      completedMissionIds,
+    });
+  }
+
+  /**
+   * Evaluates whether the player satisfies a general player attribute condition:
+   * - `favor:<npcId>>=<level>` -> NPC relationship hearts >= level
+   * - `mission:<id>` -> completed seasonal story mission or short quest
+   * - `<id>` -> owned tool/skill (`state.tools`) or unlocked perk/story flag/key item (`unlockedUpgrades`)
+   */
+  private hasPlayerAttribute(
+    attrKey: string,
+    context: {
+      ownedTools: string[];
+      unlockedUpgrades: string[];
+      npcFavor?: Partial<Record<Exclude<NpcId, 'grandpa'>, number>>;
+      completedMissionIds?: string[];
+    },
+  ): boolean {
+    const key = attrKey.trim();
+    if (!key) return true;
+
+    const favorMatch = /^favor:([a-z_]+)>=(\d+)$/.exec(key);
+    if (favorMatch) {
+      const npcId = favorMatch[1] as Exclude<NpcId, 'grandpa'>;
+      const required = Number(favorMatch[2]);
+      return (context.npcFavor?.[npcId] ?? 0) >= required;
+    }
+
+    if (key.startsWith('mission:')) {
+      const missionId = key.slice('mission:'.length);
+      return context.completedMissionIds?.includes(missionId) ?? false;
+    }
+
+    return context.ownedTools.includes(key) || context.unlockedUpgrades.includes(key);
   }
 
   private generateMarketStock(
     season: SeasonId,
-    unlockedUpgrades: string[],
-    _ownedTools: string[],
+    context: {
+      ownedTools: string[];
+      unlockedUpgrades: string[];
+      npcFavor?: Partial<Record<Exclude<NpcId, 'grandpa'>, number>>;
+      completedMissionIds?: string[];
+    },
   ): MarketStockItem[] {
+    const { ownedTools, unlockedUpgrades } = context;
+    const allCards = Object.values(this.cards);
+    const hasDataDrivenShop = allCards.some((c) => Array.isArray(c.shopSeasons));
+
+    if (hasDataDrivenShop) {
+      const seedStock: MarketStockItem[] = [];
+      const stationStock: MarketStockItem[] = [];
+      const otherStock: MarketStockItem[] = [];
+
+      for (const c of allCards) {
+        const inSeason =
+          (c.shopSeasons?.includes(season) ?? false) ||
+          (c.id === 'frostberry_seed' && unlockedUpgrades.includes('frostberry_stock'));
+        if (!inSeason) continue;
+
+        if (c.shopUnlockAttribute && !this.hasPlayerAttribute(c.shopUnlockAttribute, context)) {
+          continue;
+        }
+
+        // Skip tools the player already owns so they don't buy duplicates.
+        if (c.type === 'tool' && ownedTools.includes(c.id)) {
+          continue;
+        }
+
+        if (c.subtype === 'seed') {
+          seedStock.push({ cardId: c.id, stockTag: 'เมล็ด' });
+        } else if (c.type === 'station') {
+          stationStock.push({ cardId: c.id, stockTag: 'เครื่องแปรรูป' });
+        } else {
+          otherStock.push({ cardId: c.id, stockTag: c.type === 'tool' ? 'ทักษะ' : 'สินค้า' });
+        }
+      }
+
+      return [...seedStock, ...stationStock, ...otherStock];
+    }
+
+    // Legacy fallback when content bundle does not yet define shopSeasons
     const stock: MarketStockItem[] = [];
     const seeds = [...this.seasonalSeedsBySeason[season]];
     if (unlockedUpgrades.includes('frostberry_stock') && !seeds.includes('frostberry_seed')) {
@@ -1549,7 +1633,6 @@ export class LocalGameEngineService implements GameEngineApi {
     }
 
     seeds.forEach((cardId) => stock.push({ cardId, stockTag: 'เมล็ด' }));
-    // Farm plots are self-dug (1 week, max 1/week); machine skills are earned via NPC quests.
     ['mill', 'loom', 'greenhouse', 'juice_extractor', 'baking_station', 'spa_kit'].forEach(
       (cardId) => stock.push({ cardId, stockTag: 'เครื่องแปรรูป' }),
     );

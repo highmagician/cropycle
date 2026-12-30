@@ -288,6 +288,14 @@ export interface CardDefinition {
   assetValue?: number;
   reqTool?: string;
   seasons?: SeasonId[];
+  /** Seasons in which this item is listed in the village shop (omit/empty = not sold in shop) */
+  shopSeasons?: SeasonId[];
+  /**
+   * Optional player attribute/condition required to unlock this item in the village shop.
+   * Supports tool/skill IDs, quest perks/story flags/key items, NPC favor (`favor:<npcId>>=<1-5>`),
+   * or completed quests/missions (`mission:<id>`).
+   */
+  shopUnlockAttribute?: string;
   rare?: boolean;
   desc: string;
 }
