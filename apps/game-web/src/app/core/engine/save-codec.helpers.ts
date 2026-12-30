@@ -1,5 +1,5 @@
 import { GAME_CONSTANTS, generateShortQuestsForSeason } from '../constants/game-data.constants';
-import type { GameContentBundle } from '../content/game-content.api';
+import type { GameContentBundle } from '../content/game-content.types';
 import type {
   ActiveSeasonalMissionState,
   CardQuality,
