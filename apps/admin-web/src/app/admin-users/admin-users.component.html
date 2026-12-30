@@ -160,6 +160,12 @@
                   </td>
                 }
               </tr>
+            } @empty {
+              <tr>
+                <td [attr.colspan]="fb.isOwner() ? 6 : 5" class="muted" style="text-align: center; padding: 16px;">
+                  ยังไม่ได้โหลดรายชื่อจาก Firestore — กดปุ่ม <b>🔄 โหลดรายชื่อใหม่</b> ด้านบนเพื่อดึงข้อมูล
+                </td>
+              </tr>
             }
           </tbody>
         </table>

@@ -2,6 +2,7 @@ const CACHE_NAME = 'cropycle-pwa-__SW_VERSION__';
 const CORE_ASSETS = [
   '/',
   '/index.html',
+  '/game.html',
   '/play/farm',
   '/manifest.webmanifest',
   '/icons/icon-192.png',
@@ -58,7 +59,13 @@ self.addEventListener('fetch', (event) => {
         .catch(() =>
           caches
             .match(event.request)
-            .then((cached) => cached || caches.match('/play/farm') || caches.match('/index.html')),
+            .then(
+              (cached) =>
+                cached ||
+                (url.pathname.startsWith('/play')
+                  ? caches.match('/game.html') || caches.match('/play/farm')
+                  : caches.match('/index.html')),
+            ),
         ),
     );
     return;

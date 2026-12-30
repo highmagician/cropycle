@@ -2,7 +2,7 @@ import { Component, OnInit, computed, inject, input, signal } from '@angular/cor
 import { FormsModule } from '@angular/forms';
 import { resolveGameIconSrc } from '../../../../game-web/src/app/core/constants/game-assets.constants';
 import { GAME_CONSTANTS } from '../../../../game-web/src/app/core/constants/game-data.constants';
-import type { GameContentBundle } from '../../../../game-web/src/app/core/content/game-content.api';
+import type { GameContentBundle } from '../../../../game-web/src/app/core/content/game-content.types';
 import {
   compactGameSave,
   hydrateGameSave,
@@ -127,9 +127,14 @@ export class SaveDebuggerComponent implements OnInit {
     this.allCards().filter((c) => c.type === 'station'),
   );
 
-  readonly toolCards = computed(() =>
-    this.allCards().filter((c) => c.type === 'tool'),
-  );
+  readonly toolCards = computed(() => {
+    const tools = this.allCards().filter((c) => c.type === 'tool');
+    const seen = new Set(tools.map((t) => t.id));
+    const attrEntries = Object.values(this.bundle()?.attributes ?? {})
+      .filter((a) => !seen.has(a.id))
+      .map((a) => ({ id: a.id, th: a.th, icon: a.icon, name: a.name }));
+    return [...tools, ...attrEntries];
+  });
 
   readonly allRecipes = computed(() => this.bundle()?.recipes ?? []);
 
@@ -259,9 +264,6 @@ export class SaveDebuggerComponent implements OnInit {
     this.rawJson.set('');
     this.dirty.set(false);
     await this.fb.init();
-    if (this.fb.isAdmin()) {
-      await this.refreshPlayers();
-    }
   }
 
   async onCloudSignIn(): Promise<void> {
@@ -269,9 +271,6 @@ export class SaveDebuggerComponent implements OnInit {
     const ok = await this.fb.signInWithGoogle();
     if (ok) {
       await this.fb.refreshRole();
-      if (this.fb.isAdmin()) {
-        await this.refreshPlayers();
-      }
     }
   }
 
@@ -294,6 +293,7 @@ export class SaveDebuggerComponent implements OnInit {
       if (list.length > 0 && !this.selectedPlayerUid()) {
         this.selectedPlayerUid.set(list[0].uid);
       }
+      this.flash('ok', `☁️ โหลดรายชื่อผู้เล่นแล้ว (${list.length} บัญชี)`);
     } catch (err) {
       this.flash(
         'err',
@@ -304,11 +304,8 @@ export class SaveDebuggerComponent implements OnInit {
     }
   }
 
-  async onSelectPlayer(uid: string): Promise<void> {
+  onSelectPlayer(uid: string): void {
     this.selectedPlayerUid.set(uid);
-    if (uid) {
-      await this.loadCloudSave(uid);
-    }
   }
 
   async loadCloudSave(uidOverride?: string): Promise<void> {
@@ -659,10 +656,16 @@ export class SaveDebuggerComponent implements OnInit {
       const p = s.plots.find((x) => x.id === plotId);
       if (!p) return;
       delete p.diggingWeeks;
+      const outputs =
+        recipe.outputs && recipe.outputs.length > 0
+          ? recipe.outputs.map((o) => ({ cardId: o.cardId, qty: o.qty }))
+          : [{ cardId: recipe.outputCardId, qty: recipe.qty }];
+      const primary = outputs[0];
       const job: ActivePlotJob = {
         recipeId: recipe.id,
-        outputId: recipe.outputCardId,
-        qty: recipe.qty,
+        outputId: primary.cardId,
+        qty: primary.qty,
+        outputs: outputs.length > 1 ? outputs : undefined,
         remainingWeeks: recipe.turns,
         totalWeeks: recipe.turns,
         quality: 'normal',

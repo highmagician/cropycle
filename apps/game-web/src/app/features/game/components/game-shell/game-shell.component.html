@@ -231,14 +231,14 @@
                   </div>
                   <div class="flex flex-wrap gap-1.5">
                     @for (toolId of store.ownedTools(); track toolId) {
-                      @let tool = getCard(toolId);
+                      @let attr = getAttributeDisplay(toolId);
                       <button
                         type="button"
                         class="inline-flex items-center gap-1.5 px-2 py-1 rounded-xl bg-white/90 border border-amber-400/70 text-[11px] font-bold text-ink cursor-pointer"
                         (click)="onOpenItemInfo(toolId)"
                       >
-                        <app-game-icon [icon]="toolId" [fallback]="tool.icon" [size]="16" />
-                        <span>{{ tool.th }}</span>
+                        <app-game-icon [icon]="toolId" [fallback]="attr.icon" [size]="16" />
+                        <span>{{ attr.th }}</span>
                       </button>
                     }
                   </div>
@@ -466,11 +466,16 @@
                   @let out = getCard(rec.outputCardId);
                   <div class="rounded-xl p-2.5 bg-white/85 border border-wood-rim/60 space-y-1">
                     <div class="flex items-center justify-between gap-2">
-                      <span class="font-extrabold inline-flex items-center gap-1.5">
-                        <app-game-icon [icon]="out.id" [fallback]="out.icon" [size]="18" />
-                        {{ out.th }} ×{{ rec.qty }}
+                      <span class="font-extrabold inline-flex items-center gap-1 flex-wrap">
+                        @for (ro of getRecipeOutputs(rec); track ro.cardId; let last = $last) {
+                          @let roCard = getCard(ro.cardId);
+                          <span class="inline-flex items-center gap-1">
+                            <app-game-icon [icon]="roCard.id" [fallback]="roCard.icon" [size]="18" />
+                            {{ roCard.th }} ×{{ ro.qty }}{{ last ? '' : ' + ' }}
+                          </span>
+                        }
                       </span>
-                      <span class="text-[11px] font-bold text-amber-800 inline-flex items-center gap-1">
+                      <span class="text-[11px] font-bold text-amber-800 inline-flex items-center gap-1 shrink-0">
                         <app-game-icon icon="hourglass" fallback="⏳" [size]="12" /> {{ rec.turns }}w · ขาย {{ out.sellValue }}G
                       </span>
                     </div>
@@ -483,11 +488,19 @@
                         </span>
                       }
                     </div>
-                    <div class="text-[11px] text-ink-muted inline-flex items-center gap-1">
-                      <span>ทักษะ:</span>
-                      <app-game-icon [icon]="rec.reqTool" [fallback]="getCard(rec.reqTool).icon" [size]="14" />
-                      <strong>{{ getCard(rec.reqTool).th }}</strong>
-                    </div>
+                    @let reqAttrs = getRecipeReqAttributes(rec);
+                    @if (reqAttrs.length > 0) {
+                      <div class="text-[11px] text-ink-muted flex items-center gap-1 flex-wrap">
+                        <span>เงื่อนไข:</span>
+                        @for (attrId of reqAttrs; track attrId; let last = $last) {
+                          @let attr = getAttributeDisplay(attrId);
+                          <span class="inline-flex items-center gap-0.5">
+                            <app-game-icon [icon]="attrId" [fallback]="attr.icon" [size]="14" />
+                            <strong>{{ attr.th }}</strong>{{ last ? '' : ' + ' }}
+                          </span>
+                        }
+                      </div>
+                    }
                   </div>
                 }
               </div>
@@ -500,6 +513,7 @@
                 (signInGoogle)="onSignInGoogle()"
                 (signOutGoogle)="onSignOutGoogle()"
                 (syncNow)="onSyncNow()"
+                (refreshContent)="onRefreshContent()"
                 (resetProgress)="onResetProgress()"
                 (returnHome)="onReturnHome()"
               />

@@ -4,8 +4,7 @@ export const routes: Routes = [
   {
     path: '',
     pathMatch: 'full',
-    loadComponent: () =>
-      import('./features/landing/landing-page.component').then((m) => m.LandingPageComponent),
+    redirectTo: 'play/farm',
   },
   {
     path: 'play',
@@ -29,6 +28,6 @@ export const routes: Routes = [
   },
   {
     path: '**',
-    redirectTo: '',
+    redirectTo: 'play/farm',
   },
 ];

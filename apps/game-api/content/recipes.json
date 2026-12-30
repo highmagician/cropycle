@@ -6,7 +6,6 @@
         "farm_plot",
         "greenhouse"
       ],
-      "reqTool": "hoe",
       "inputs": [
         {
           "cardId": "turnip_seed",
@@ -21,7 +20,8 @@
         "autumn",
         "spring"
       ],
-      "winterHardy": true
+      "winterHardy": true,
+      "reqAttributes": []
     },
     {
       "id": "grow_wheat",
@@ -29,7 +29,6 @@
         "farm_plot",
         "greenhouse"
       ],
-      "reqTool": "hoe",
       "inputs": [
         {
           "cardId": "wheat_seed",
@@ -44,7 +43,8 @@
         "summer",
         "autumn"
       ],
-      "winterHardy": true
+      "winterHardy": true,
+      "reqAttributes": []
     },
     {
       "id": "grow_strawberry",
@@ -52,7 +52,6 @@
         "farm_plot",
         "greenhouse"
       ],
-      "reqTool": "hoe",
       "inputs": [
         {
           "cardId": "strawberry_seed",
@@ -65,7 +64,8 @@
       "favSeasons": [
         "spring",
         "summer"
-      ]
+      ],
+      "reqAttributes": []
     },
     {
       "id": "grow_cotton",
@@ -73,7 +73,6 @@
         "farm_plot",
         "greenhouse"
       ],
-      "reqTool": "hoe",
       "inputs": [
         {
           "cardId": "cotton_seed",
@@ -86,7 +85,8 @@
       "favSeasons": [
         "summer",
         "autumn"
-      ]
+      ],
+      "reqAttributes": []
     },
     {
       "id": "grow_pumpkin",
@@ -94,7 +94,6 @@
         "farm_plot",
         "greenhouse"
       ],
-      "reqTool": "hoe",
       "inputs": [
         {
           "cardId": "pumpkin_seed",
@@ -106,7 +105,8 @@
       "turns": 3,
       "favSeasons": [
         "autumn"
-      ]
+      ],
+      "reqAttributes": []
     },
     {
       "id": "grow_frostberry",
@@ -114,7 +114,6 @@
         "farm_plot",
         "greenhouse"
       ],
-      "reqTool": "hoe",
       "inputs": [
         {
           "cardId": "frostberry_seed",
@@ -127,7 +126,8 @@
       "favSeasons": [
         "winter"
       ],
-      "winterHardy": true
+      "winterHardy": true,
+      "reqAttributes": []
     },
     {
       "id": "make_flour",
@@ -136,7 +136,6 @@
         "flour_mill",
         "baking_station"
       ],
-      "reqTool": "milling",
       "inputs": [
         {
           "cardId": "wheat",
@@ -145,7 +144,10 @@
       ],
       "outputCardId": "flour",
       "qty": 1,
-      "turns": 2
+      "turns": 2,
+      "reqAttributes": [
+        "milling"
+      ]
     },
     {
       "id": "make_jam",
@@ -153,7 +155,6 @@
         "mill",
         "juice_extractor"
       ],
-      "reqTool": "milling",
       "inputs": [
         {
           "cardId": "strawberry",
@@ -166,7 +167,10 @@
       ],
       "outputCardId": "berry_jam",
       "qty": 1,
-      "turns": 2
+      "turns": 2,
+      "reqAttributes": [
+        "milling"
+      ]
     },
     {
       "id": "make_soup",
@@ -174,7 +178,6 @@
         "mill",
         "baking_station"
       ],
-      "reqTool": "milling",
       "inputs": [
         {
           "cardId": "pumpkin",
@@ -187,7 +190,10 @@
       ],
       "outputCardId": "pumpkin_soup",
       "qty": 1,
-      "turns": 2
+      "turns": 2,
+      "reqAttributes": [
+        "milling"
+      ]
     },
     {
       "id": "make_frost_jam",
@@ -196,7 +202,6 @@
         "juice_extractor",
         "spa_kit"
       ],
-      "reqTool": "frost_craft",
       "inputs": [
         {
           "cardId": "frostberry",
@@ -209,14 +214,16 @@
       ],
       "outputCardId": "frost_jam",
       "qty": 1,
-      "turns": 2
+      "turns": 2,
+      "reqAttributes": [
+        "frost_craft"
+      ]
     },
     {
       "id": "make_cloth",
       "stations": [
         "loom"
       ],
-      "reqTool": "weaving",
       "inputs": [
         {
           "cardId": "cotton",
@@ -225,14 +232,16 @@
       ],
       "outputCardId": "cloth",
       "qty": 1,
-      "turns": 2
+      "turns": 2,
+      "reqAttributes": [
+        "weaving"
+      ]
     },
     {
       "id": "make_scarf",
       "stations": [
         "loom"
       ],
-      "reqTool": "frost_craft",
       "inputs": [
         {
           "cardId": "cloth",
@@ -245,7 +254,10 @@
       ],
       "outputCardId": "winter_scarf",
       "qty": 1,
-      "turns": 3
+      "turns": 3,
+      "reqAttributes": [
+        "frost_craft"
+      ]
     }
   ]
 }

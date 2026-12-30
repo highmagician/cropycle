@@ -39,14 +39,7 @@ export class AdminUsersComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    void this.initAndLoad();
-  }
-
-  private async initAndLoad(): Promise<void> {
-    await this.fb.init();
-    if (this.fb.isAdmin()) {
-      await this.loadAdmins();
-    }
+    void this.fb.init();
   }
 
   async onSignIn(): Promise<void> {
@@ -54,9 +47,6 @@ export class AdminUsersComponent implements OnInit {
     const ok = await this.fb.signInWithGoogle();
     if (ok) {
       await this.fb.refreshRole();
-      if (this.fb.isAdmin()) {
-        await this.loadAdmins();
-      }
     }
   }
 
@@ -72,6 +62,7 @@ export class AdminUsersComponent implements OnInit {
     this.notice.set(null);
     try {
       this.admins.set(await this.fb.listAdmins());
+      this.notice.set({ kind: 'ok', text: '☁️ โหลดรายชื่อ Admin จาก Firestore แล้ว' });
     } catch (err) {
       this.notice.set({
         kind: 'err',
@@ -87,11 +78,27 @@ export class AdminUsersComponent implements OnInit {
     this.saving.set(true);
     this.notice.set(null);
     try {
-      await this.fb.upsertAdmin(this.newEmail(), this.newRole(), this.newDisplayName());
+      const email = this.newEmail().trim().toLowerCase();
+      const role = this.newRole();
+      const displayName = this.newDisplayName().trim();
+      await this.fb.upsertAdmin(email, role, displayName);
+      this.admins.update((list) => {
+        const filtered = list.filter((m) => m.email !== email);
+        return [
+          ...filtered,
+          {
+            email,
+            role,
+            displayName,
+            addedBy: (this.fb.user()?.email ?? BOOTSTRAP_OWNER_EMAIL).toLowerCase(),
+            updatedAt: Date.now(),
+            isBootstrapOwner: email === BOOTSTRAP_OWNER_EMAIL,
+          },
+        ];
+      });
       this.newEmail.set('');
       this.newDisplayName.set('');
       this.newRole.set('admin');
-      await this.loadAdmins();
       this.notice.set({ kind: 'ok', text: '✅ บันทึกสิทธิ์ Admin เรียบร้อยแล้ว' });
     } catch (err) {
       this.notice.set({
@@ -109,7 +116,9 @@ export class AdminUsersComponent implements OnInit {
     this.notice.set(null);
     try {
       await this.fb.upsertAdmin(member.email, role, member.displayName);
-      await this.loadAdmins();
+      this.admins.update((list) =>
+        list.map((m) => (m.email === member.email ? { ...m, role, updatedAt: Date.now() } : m)),
+      );
       this.notice.set({
         kind: 'ok',
         text: `✅ เปลี่ยนระดับของ ${member.email} เป็น ${role === 'owner' ? 'Owner' : 'Admin'} แล้ว`,
@@ -131,7 +140,7 @@ export class AdminUsersComponent implements OnInit {
     this.notice.set(null);
     try {
       await this.fb.removeAdmin(member.email);
-      await this.loadAdmins();
+      this.admins.update((list) => list.filter((m) => m.email !== member.email));
       this.notice.set({ kind: 'ok', text: `🗑️ ลบ ${member.email} ออกจากรายชื่อ Admin แล้ว` });
     } catch (err) {
       this.notice.set({

@@ -16,6 +16,7 @@ import {
   ShortQuestState,
   TradeOfferItem,
   TradePayload,
+  getJobOutputs,
 } from '../models/game-save.models';
 import { CloudSyncService } from './cloud-sync.service';
 
@@ -201,12 +202,17 @@ export class GameStateService {
     for (const plot of s.plots) {
       stationsValue += cards[plot.stationId]?.assetValue ?? 0;
       if (plot.job) {
-        producingValue +=
-          this.computeSellValue(s, plot.job.outputId, plot.job.quality) * plot.job.qty;
+        for (const out of getJobOutputs(plot.job)) {
+          producingValue += this.computeSellValue(s, out.cardId, plot.job.quality) * out.qty;
+        }
       }
     }
 
-    const toolsValue = s.tools.reduce((sum, tid) => sum + (cards[tid]?.assetValue ?? 0), 0);
+    const attributes = this.content.attributes();
+    const toolsValue = s.tools.reduce(
+      (sum, tid) => sum + (cards[tid]?.assetValue ?? attributes[tid]?.assetValue ?? 0),
+      0,
+    );
 
     let goldValue = 0;
     let goodsValue = producingValue;

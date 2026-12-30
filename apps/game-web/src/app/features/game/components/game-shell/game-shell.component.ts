@@ -24,9 +24,12 @@ import {
   InventoryStack,
   NpcId,
   PlotSlot,
+  RecipeDefinition,
   SceneId,
   TradeOfferItem,
   TradePurchaseItem,
+  getRecipeOutputs,
+  getRecipeReqAttributes,
 } from '../../../../core/models/game-save.models';
 import { GameStateService } from '../../../../core/services/game-state.service';
 import { BottomActionBarComponent } from '../bottom-action-bar/bottom-action-bar.component';
@@ -920,7 +923,9 @@ export class GameShellComponent implements OnInit {
   onReturnHome(): void {
     this.allowExitNavigation = true;
     this.closeDrawer();
-    void this.router.navigate(['/']);
+    if (typeof window !== 'undefined') {
+      window.location.assign('/');
+    }
   }
 
   onPlotSelect(plot: PlotSlot): void {
@@ -1267,6 +1272,17 @@ export class GameShellComponent implements OnInit {
     );
   }
 
+  async onRefreshContent(): Promise<void> {
+    this.settingsNotice.set('กำลังโหลดข้อมูลเกมล่าสุดจาก Firestore...');
+    const ok = await this.store.content.refreshContent();
+    const meta = this.store.content.meta();
+    this.settingsNotice.set(
+      ok
+        ? `📦 อัปเดตข้อมูลเกมเรียบร้อย (${meta?.source === 'firestore' ? `Firestore ${meta.env}` : 'Static'})`
+        : 'ไม่สามารถอัปเดตข้อมูลเกมได้ในขณะนี้',
+    );
+  }
+
   async onSignOutGoogle(): Promise<void> {
     await this.store.cloudSync.signOutUser();
     this.settingsNotice.set('ออกจากระบบ Google แล้ว (เซฟในเครื่องยังคงอยู่)');
@@ -1401,5 +1417,17 @@ export class GameShellComponent implements OnInit {
 
   getSeedRecipeId(seedCardId: string): string {
     return `grow_${seedCardId.replace('_seed', '')}`;
+  }
+
+  getRecipeOutputs(recipe: RecipeDefinition) {
+    return getRecipeOutputs(recipe);
+  }
+
+  getRecipeReqAttributes(recipe: RecipeDefinition): string[] {
+    return getRecipeReqAttributes(recipe);
+  }
+
+  getAttributeDisplay(attrId: string) {
+    return this.store.content.getAttributeDisplay(attrId);
   }
 }
