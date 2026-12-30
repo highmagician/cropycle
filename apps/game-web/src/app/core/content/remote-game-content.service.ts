@@ -45,7 +45,7 @@ export class RemoteGameContentService implements GameContentApi {
   }
 
   loadContentBundle(options?: GameContentLoadOptions): Promise<GameContentBundle> {
-    const forceRefresh = Boolean(options?.forceRefresh);
+    const forceRefresh = Boolean(options?.forceRefresh) || this.isPrPreviewHost();
 
     if (!forceRefresh) {
       const cached = this.readCache();

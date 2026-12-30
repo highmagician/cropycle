@@ -554,6 +554,24 @@
                     <div class="text-[11px] font-bold text-[#ffebb8]">💬 เลือกคำตอบเพื่อคุยกับ {{ dialog.npcName }}</div>
 
                     @if (dialog.npcId === 'grandpa') {
+                      @let grandpaQuests = activeNpcQuests();
+                      @for (q of grandpaQuests.chainSteps; track q.chain.id) {
+                        <button
+                          type="button"
+                          [attr.data-dialog-choice]="'chain-' + q.chain.id"
+                          class="npc-choice-btn npc-choice-btn--amber w-full rounded-2xl px-3 py-2.5 text-left flex items-center justify-between gap-2 cursor-pointer"
+                          (click)="setNpcDialogView({ mode: 'chain-quest', chainId: q.chain.id })"
+                        >
+                          <span class="font-extrabold text-xs sm:text-sm truncate">
+                            {{
+                              q.chain.id === 'grandpa_farming'
+                                ? '🌱 “แปลงปลูกเสร็จแล้วครับ/ค่ะ! (ส่งเควสต์เตรียมดิน)”'
+                                : '💬 “เรื่อง ' + q.step.title + ' ครับ/ค่ะ”'
+                            }}
+                          </span>
+                          <span class="text-xs opacity-85 shrink-0">▶</span>
+                        </button>
+                      }
                       <button
                         type="button"
                         class="npc-choice-btn w-full rounded-2xl px-3 py-2.5 text-left flex items-center justify-between gap-2 cursor-pointer"
