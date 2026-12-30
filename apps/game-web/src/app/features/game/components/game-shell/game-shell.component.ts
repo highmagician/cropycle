@@ -464,20 +464,6 @@ export class GameShellComponent implements OnInit {
   readonly inspectedCardId = signal<string | null>(null);
 
   onOpenItemInfo(cardId: string): void {
-    const card = this.store.content.cards()[cardId];
-    if (card?.subtype === 'seed') {
-      const growRecipe = this.store.content
-        .recipes()
-        .find((r) => r.inputs.some((inp) => inp.cardId === cardId));
-      if (growRecipe) {
-        const activePlot =
-          this.activeDrawer() === 'plot' && this.selectedPlot()?.kind === 'crop'
-            ? this.selectedPlot()
-            : null;
-        this.inspectedRecipe.set({ recipe: growRecipe, plot: activePlot });
-        return;
-      }
-    }
     this.inspectedCardId.set(cardId);
   }
 
