@@ -1,4 +1,4 @@
-import { generateShortQuestsForSeason } from '../constants/game-data.constants';
+import { GAME_CONSTANTS, generateShortQuestsForSeason } from '../constants/game-data.constants';
 import type { GameContentBundle } from '../content/game-content.api';
 import type {
   ActiveSeasonalMissionState,
@@ -13,6 +13,7 @@ import type {
   SeasonalMissionDefinition,
   ShortQuestState,
 } from '../models/game-save.models';
+import { migrateSaveToLatest } from './save-migrations.helpers';
 
 type VillagerId = Exclude<NpcId, 'grandpa'>;
 
@@ -114,22 +115,21 @@ export function compactGameSave(state: GameSaveState): PersistedGameSave {
     activeScene: state.activeScene,
     phase: state.phase,
     updatedAt: state.updatedAt,
-    version: state.version,
+    version: GAME_CONSTANTS.SAVE_VERSION,
   };
 }
 
 /**
- * Re-attaches static game content metadata (mission scripts/rewards and
- * shortQuest templates) from GameContentBundle and expands stacked inventory
- * back into runtime InventoryCard[].
+ * Migrates any older save format step-by-step (v1 -> v2 -> v3 -> ...) via
+ * `migrateSaveToLatest`, then re-attaches static game content metadata and
+ * expands stacked inventory back into runtime InventoryCard[].
  */
 export function hydrateGameSave(
   raw: unknown,
   bundle: GameContentBundle | null,
 ): GameSaveState | null {
-  if (!raw || typeof raw !== 'object') return null;
-  const obj = raw as Record<string, unknown>;
-  if (!Array.isArray(obj['plots']) || !obj['flags']) return null;
+  const obj = migrateSaveToLatest(raw, bundle);
+  if (!obj || !Array.isArray(obj['plots']) || !obj['flags']) return null;
 
   const cards = bundle?.cards ?? {};
   const rawInv = Array.isArray(obj['inventory'])
@@ -212,8 +212,10 @@ export function hydrateGameSave(
     Object.assign(shortQuests, generateShortQuestsForSeason(seasonIdx, pool));
   }
 
+  const { meta: _dropMeta, ...cleanObj } = obj;
+
   return {
-    ...(obj as unknown as GameSaveState),
+    ...(cleanObj as unknown as GameSaveState),
     inventory,
     shortQuests,
     seasonalMission,
@@ -224,6 +226,7 @@ export function hydrateGameSave(
       ? (obj['activeBroadcasts'] as GameSaveState['activeBroadcasts'])
       : [],
     phase: 'playing',
+    version: GAME_CONSTANTS.SAVE_VERSION,
   };
 }
 

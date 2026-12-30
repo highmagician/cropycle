@@ -3,17 +3,13 @@ import type { FirebaseApp } from 'firebase/app';
 import type { Auth, User } from 'firebase/auth';
 import type { Firestore } from 'firebase/firestore/lite';
 import { FIREBASE_CONFIG } from '../constants/firebase.config';
-import {
-  GAME_CONSTANTS,
-  generateShortQuestsForSeason,
-} from '../constants/game-data.constants';
 import { GameContentStore } from '../content/game-content.store';
 import {
   buildCompactFirestoreSaveDoc,
   compactGameSave,
   hydrateGameSave,
 } from '../engine/save-codec.helpers';
-import { GameSaveState, InventoryCard, PlotSlot, SeasonId } from '../models/game-save.models';
+import { GameSaveState, SeasonId } from '../models/game-save.models';
 
 export type CloudSyncStatus = 'idle' | 'syncing' | 'synced' | 'conflict' | 'offline' | 'error';
 
@@ -521,131 +517,11 @@ export class CloudSyncService {
     run: Record<string, unknown>,
     savedAt: number,
   ): GameSaveState | null {
-    // Native Angular GameSaveState format (compact or legacy full)
-    const hydrated = hydrateGameSave(run, this.content.bundle());
-    if (hydrated) {
-      return {
-        ...hydrated,
-        updatedAt: new Date(savedAt).toISOString(),
-      };
-    }
-
-    // Legacy prototype save migration (meta + run with turn/stations/hand)
-    const bundle = this.content.bundle();
-    const seasons = bundle?.seasons ?? [];
-    const cards = bundle?.cards ?? {};
-    const week = Number(run['turn'] ?? 1);
-    const seasonIdx = Math.min(
-      3,
-      Math.max(0, Math.floor((week - 1) / GAME_CONSTANTS.WEEKS_PER_SEASON)),
-    );
-    const season: SeasonId = seasons[seasonIdx]?.id ?? 'summer';
-
-    const legacyStations = Array.isArray(run['stations'])
-      ? (run['stations'] as Array<{
-          uid?: string;
-          cardId?: string;
-          job?: {
-            recipeId: string;
-            outputId: string;
-            qty: number;
-            remaining: number;
-            total: number;
-          } | null;
-        }>)
-      : [];
-
-    const plots: PlotSlot[] = legacyStations.map((st, idx) => {
-      const stationId = st.cardId ?? 'farm_plot';
-      return {
-        id: st.uid ?? `plot-${idx + 1}`,
-        stationId,
-        kind: stationId === 'farm_plot' || stationId === 'greenhouse' ? 'crop' : 'tool_station',
-        job: st.job
-          ? {
-              recipeId: st.job.recipeId,
-              outputId: st.job.outputId,
-              qty: st.job.qty,
-              remainingWeeks: st.job.remaining,
-              totalWeeks: st.job.total,
-              quality: 'normal',
-            }
-          : null,
-      };
-    });
-
-    const legacyHand = Array.isArray(run['hand'])
-      ? (run['hand'] as Array<{ uid?: string; cardId?: string; quality?: string }>)
-      : [];
-
-    const inventory: InventoryCard[] = legacyHand
-      .filter((c) => !!c.cardId)
-      .map((c, idx) => ({
-        uid: c.uid ?? `card-${idx}`,
-        cardId: c.cardId!,
-        tier: cards[c.cardId!]?.tier ?? 1,
-        quality: c.quality === 'silver' || c.quality === 'gold' ? c.quality : 'normal',
-      }));
-
-    const npcHearts = (meta['npcHearts'] as Record<string, number>) ?? {};
-
+    const hydrated = hydrateGameSave({ ...run, meta }, this.content.bundle());
+    if (!hydrated) return null;
     return {
-      saveId: 'default',
-      year: Number(meta['cycle'] ?? 1),
-      season,
-      week,
-      inventory,
-      plots,
-      tools: Array.isArray(run['tools']) ? (run['tools'] as string[]) : ['hoe'],
-      marketStock: Array.isArray(run['marketStock'])
-        ? (run['marketStock'] as Array<{ id?: string; cardId?: string; stockTag?: string }>).map(
-            (m) => ({
-              cardId: m.cardId ?? m.id ?? 'wheat_seed',
-              stockTag: m.stockTag ?? 'เมล็ด',
-            }),
-          )
-        : [],
-      villageVisitors: Array.isArray(run['villageVisitors'])
-        ? (run['villageVisitors'] as Array<'kamphon' | 'somsri' | 'tom' | 'mint'>)
-        : ['kamphon', 'tom'],
-      shortQuests: bundle ? generateShortQuestsForSeason(seasonIdx, bundle.shortQuestPool) : {},
-      flags: {
-        world: {
-          foragedThisWeek: Boolean(run['foragedThisTurn']),
-          lastSeasonNotified: season,
-          activeFestivalId: null,
-          tutorialStep:
-            typeof run['tutorialStep'] === 'number' ? (run['tutorialStep'] as number) : null,
-          tutorialDone: Boolean(meta['tutorialDone'] ?? true),
-          tutorialRewardClaimed: Boolean(meta['tutorialRewardClaimed'] ?? true),
-          seenIntro: true,
-        },
-        npcFavor: {
-          kamphon: Number(npcHearts['kamphon'] ?? 0),
-          somsri: Number(npcHearts['somsri'] ?? 0),
-          tom: Number(npcHearts['tom'] ?? 0),
-          mint: Number(npcHearts['mint'] ?? 0),
-        },
-        oneTimeQuests: {
-          questChainProgress: (meta['questProgress'] as Record<string, number>) ?? {},
-          completedShortQuestIds: Array.isArray(meta['completedShortQuestIds'])
-            ? (meta['completedShortQuestIds'] as string[])
-            : [],
-          completedSeasonalMissionIds: Array.isArray(meta['completedSeasonalMissionIds'])
-            ? (meta['completedSeasonalMissionIds'] as string[])
-            : [],
-          unlockedUpgrades: Array.isArray(meta['unlockedUpgrades'])
-            ? (meta['unlockedUpgrades'] as string[])
-            : [],
-          victories: Number(meta['victories'] ?? 0),
-          bestAssetValue: Number(meta['bestAssetValue'] ?? 0),
-        },
-      },
-      activeBroadcasts: [],
-      activeScene: run['activeTab'] === 'village' ? 'village' : 'farm',
-      phase: 'playing',
+      ...hydrated,
       updatedAt: new Date(savedAt).toISOString(),
-      version: GAME_CONSTANTS.SAVE_VERSION,
     };
   }
 

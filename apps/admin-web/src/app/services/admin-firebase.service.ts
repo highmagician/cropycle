@@ -226,12 +226,16 @@ export class AdminFirebaseService {
     if (!snap.exists()) return null;
 
     const data = snap.data() as {
+      meta?: Record<string, unknown>;
       run?: Record<string, unknown>;
       savedAt?: number;
       deviceId?: string;
     };
     const savedAt = Number(data.savedAt ?? Date.now());
-    const hydrated = hydrateGameSave(data.run, bundle);
+    const hydrated = hydrateGameSave(
+      data.run ? { ...data.run, meta: data.meta ?? {} } : null,
+      bundle,
+    );
     if (!hydrated) {
       throw new Error('เซฟนี้เป็นฟอร์แมตเก่าที่ยังไม่รองรับการแก้ไขโดยตรงใน Admin');
     }
