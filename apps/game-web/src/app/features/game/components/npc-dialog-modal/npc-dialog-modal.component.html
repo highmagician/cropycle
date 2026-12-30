@@ -27,23 +27,8 @@
         <!-- Dark top & bottom fade scrim for crisp contrast on top bar & bottom speech -->
         <div class="npc-dialog-banner-scrim absolute inset-0 pointer-events-none"></div>
 
-        <!-- Top edge bar: Top-left Back/Close + NPC Name + right-aligned Hearts / Badges -->
+        <!-- Top edge bar: NPC Name + Hearts/Badges + Top-right Back/Close -->
         <div class="npc-banner-topbar absolute inset-x-0 top-0 z-10 px-2.5 pt-2.5 pb-6 flex items-center gap-2 pointer-events-none">
-          @if (config().backLabel || config().showClose) {
-            <button
-              type="button"
-              class="npc-banner-action-pill pointer-events-auto shrink-0 px-2.5 py-1 rounded-xl text-xs font-extrabold cursor-pointer flex items-center gap-1"
-              [attr.data-dialog-topleft]="config().backLabel ? 'back' : 'close'"
-              (click)="onTopLeftAction()"
-            >
-              @if (config().backLabel; as backLbl) {
-                <span>◀ {{ backLbl }}</span>
-              } @else {
-                <span>✕ ปิด</span>
-              }
-            </button>
-          }
-
           <div class="min-w-0 flex-1">
             @if (config().eyebrow; as eyebrow) {
               <div class="text-[10px] font-bold text-[#ffd89b] leading-tight drop-shadow truncate">
@@ -78,6 +63,21 @@
                 </span>
               }
             </div>
+          }
+
+          @if (config().backLabel || config().showClose) {
+            <button
+              type="button"
+              class="npc-banner-action-pill pointer-events-auto shrink-0 px-2.5 py-1 rounded-xl text-xs font-extrabold cursor-pointer flex items-center gap-1"
+              [attr.data-dialog-topright]="config().backLabel ? 'back' : 'close'"
+              (click)="onTopLeftAction()"
+            >
+              @if (config().backLabel; as backLbl) {
+                <span>◀ {{ backLbl }}</span>
+              } @else {
+                <span>✕ ปิด</span>
+              }
+            </button>
           }
         </div>
 
