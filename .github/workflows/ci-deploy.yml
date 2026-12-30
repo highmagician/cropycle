@@ -1,4 +1,4 @@
-name: CI & Deploy (Backend -> Frontends)
+name: CI & Deploy (Backend -> Parallel Frontend Builds -> Hosting Deploy)
 
 on:
   push:
@@ -17,15 +17,14 @@ on:
           - STG
           - PROD
       scope:
-        description: 'Which apps to deploy'
+        description: 'Which tier to deploy'
         required: true
         default: 'all'
         type: choice
         options:
           - all
           - backend
-          - game-web
-          - landing-web
+          - frontend
 
 concurrency:
   group: ci-deploy-${{ github.ref }}
@@ -44,8 +43,7 @@ jobs:
     outputs:
       mode: ${{ steps.detect.outputs.mode }}
       backend: ${{ steps.detect.outputs.backend }}
-      game_web: ${{ steps.detect.outputs.game_web }}
-      landing_web: ${{ steps.detect.outputs.landing_web }}
+      frontend: ${{ steps.detect.outputs.frontend }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -80,17 +78,15 @@ jobs:
 
           # 2. Manual dispatch scope
           if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
-            BACKEND="false"; GAME_WEB="false"; LANDING_WEB="false"
+            BACKEND="false"; FRONTEND="false"
             case "$INPUT_SCOPE" in
-              all) BACKEND="true"; GAME_WEB="true"; LANDING_WEB="true" ;;
+              all) BACKEND="true"; FRONTEND="true" ;;
               backend) BACKEND="true" ;;
-              game-web) GAME_WEB="true" ;;
-              landing-web) LANDING_WEB="true" ;;
+              frontend) FRONTEND="true" ;;
             esac
             echo "backend=$BACKEND" >> "$GITHUB_OUTPUT"
-            echo "game_web=$GAME_WEB" >> "$GITHUB_OUTPUT"
-            echo "landing_web=$LANDING_WEB" >> "$GITHUB_OUTPUT"
-            echo "Manual dispatch -> mode=$MODE backend=$BACKEND game_web=$GAME_WEB landing_web=$LANDING_WEB"
+            echo "frontend=$FRONTEND" >> "$GITHUB_OUTPUT"
+            echo "Manual dispatch -> mode=$MODE backend=$BACKEND frontend=$FRONTEND"
             exit 0
           fi
 
@@ -111,23 +107,18 @@ jobs:
           }
 
           BACKEND="false"
-          GAME_WEB="false"
-          LANDING_WEB="false"
+          FRONTEND="false"
 
           if has_match '^(apps/game-api/|\.github/workflows/ci-deploy\.yml$)'; then
             BACKEND="true"
           fi
-          if has_match '^(apps/game-web/|apps/admin-web/|packages/shared/|firebase\.json$|\.firebaserc$|\.github/workflows/ci-deploy\.yml$)'; then
-            GAME_WEB="true"
-          fi
-          if has_match '^(apps/landing-web/|packages/shared/|firebase\.json$|\.github/workflows/ci-deploy\.yml$)'; then
-            LANDING_WEB="true"
+          if has_match '^(apps/game-web/|apps/admin-web/|apps/landing-web/|packages/shared/|firebase\.json$|\.firebaserc$|\.github/workflows/ci-deploy\.yml$)'; then
+            FRONTEND="true"
           fi
 
           echo "backend=$BACKEND" >> "$GITHUB_OUTPUT"
-          echo "game_web=$GAME_WEB" >> "$GITHUB_OUTPUT"
-          echo "landing_web=$LANDING_WEB" >> "$GITHUB_OUTPUT"
-          echo "Detected -> mode=$MODE backend=$BACKEND game_web=$GAME_WEB landing_web=$LANDING_WEB"
+          echo "frontend=$FRONTEND" >> "$GITHUB_OUTPUT"
+          echo "Detected -> mode=$MODE backend=$BACKEND frontend=$FRONTEND"
 
   # =========================================================================
   # 1. BACKEND (Game API): Build, Test, and Deploy FIRST
@@ -219,17 +210,140 @@ jobs:
         run: npm run deploy:prod
 
   # =========================================================================
-  # 2A. FRONTEND: Game Web + Admin Web (depends ONLY on Backend, not other Frontends)
+  # 2. FRONTEND BUILDS (Parallel & Independent, after Backend finishes)
   # =========================================================================
-  game_web_pr:
-    name: Frontend · Game Web + Admin (PR Preview)
-    needs: [changes, backend_pr]
+  build_game_web:
+    name: Build · Game Web
+    needs: [changes, backend_pr, backend_stg, backend_prod]
     if: >-
       always() &&
       needs.changes.result == 'success' &&
+      needs.changes.outputs.mode != 'none' &&
+      needs.changes.outputs.frontend == 'true' &&
       (needs.backend_pr.result == 'success' || needs.backend_pr.result == 'skipped') &&
+      (needs.backend_stg.result == 'success' || needs.backend_stg.result == 'skipped') &&
+      (needs.backend_prod.result == 'success' || needs.backend_prod.result == 'skipped')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/game-web/package-lock.json
+
+      - name: Install & build Game Web
+        working-directory: apps/game-web
+        run: |
+          npm ci
+          npm run build
+
+      - name: Upload Game Web artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: game-web-dist
+          path: apps/game-web/dist/game-web/browser
+          retention-days: 1
+
+  build_admin_web:
+    name: Build · Admin Web
+    needs: [changes, backend_pr, backend_stg, backend_prod]
+    if: >-
+      always() &&
+      needs.changes.result == 'success' &&
+      needs.changes.outputs.mode != 'none' &&
+      needs.changes.outputs.frontend == 'true' &&
+      (needs.backend_pr.result == 'success' || needs.backend_pr.result == 'skipped') &&
+      (needs.backend_stg.result == 'success' || needs.backend_stg.result == 'skipped') &&
+      (needs.backend_prod.result == 'success' || needs.backend_prod.result == 'skipped')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/admin-web/package-lock.json
+
+      - name: Install & build Admin Web
+        working-directory: apps/admin-web
+        run: |
+          npm ci
+          npm run build:hosted
+
+      - name: Upload Admin Web artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: admin-web-dist
+          path: apps/admin-web/dist/admin-web/browser
+          retention-days: 1
+
+  build_landing_web:
+    name: Build · Landing Web
+    needs: [changes, backend_pr, backend_stg, backend_prod]
+    if: >-
+      always() &&
+      needs.changes.result == 'success' &&
+      needs.changes.outputs.mode != 'none' &&
+      needs.changes.outputs.frontend == 'true' &&
+      (needs.backend_pr.result == 'success' || needs.backend_pr.result == 'skipped') &&
+      (needs.backend_stg.result == 'success' || needs.backend_stg.result == 'skipped') &&
+      (needs.backend_prod.result == 'success' || needs.backend_prod.result == 'skipped')
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check if apps/landing-web is scaffolded
+        id: check
+        run: |
+          if [ -f apps/landing-web/package.json ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "apps/landing-web is not scaffolded yet — skipping build."
+          fi
+
+      - name: Setup Node.js
+        if: steps.check.outputs.ready == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/landing-web/package-lock.json
+
+      - name: Install & build Landing Web
+        if: steps.check.outputs.ready == 'true'
+        working-directory: apps/landing-web
+        run: |
+          npm ci
+          npm run build
+
+      - name: Upload Landing Web artifact
+        if: steps.check.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: landing-web-dist
+          path: apps/landing-web/dist
+          retention-days: 1
+
+  # =========================================================================
+  # 3. UNIFIED HOSTING DEPLOY (Combines all frontend subpaths on 1 domain)
+  # =========================================================================
+  deploy_hosting_pr:
+    name: Deploy · Shared Hosting (PR Preview)
+    needs: [changes, build_game_web, build_admin_web, build_landing_web]
+    if: >-
       needs.changes.outputs.mode == 'pr' &&
-      needs.changes.outputs.game_web == 'true'
+      needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     environment: STG
     permissions:
@@ -244,29 +358,26 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: apps/game-web/package-lock.json
 
-      - name: Install dependencies & build Game Web
-        working-directory: apps/game-web
-        run: |
-          npm ci
-          npm run build
+      - name: Download Game Web build
+        uses: actions/download-artifact@v4
+        with:
+          name: game-web-dist
+          path: apps/game-web/dist/game-web/browser
 
-      - name: Build Admin Web (served at /admin)
-        working-directory: apps/admin-web
-        run: |
-          npm ci
-          npm run build:hosted
-          cp -r dist/admin-web/browser ../game-web/dist/game-web/browser/admin
+      - name: Download Admin Web build (/admin)
+        uses: actions/download-artifact@v4
+        with:
+          name: admin-web-dist
+          path: apps/game-web/dist/game-web/browser/admin
 
-      - name: Stage static Game API content (served at /api)
+      - name: Stage static Game API content (/api)
         working-directory: apps/game-api
         run: |
           npm run build
           cp -r dist/api ../game-web/dist/game-web/browser/api
 
-      - name: Deploy Game Web Preview Channel
+      - name: Deploy Preview Channel
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
@@ -274,15 +385,12 @@ jobs:
           projectId: ${{ vars.FIREBASE_PROJECT_ID || 'cropycle' }}
           target: ${{ vars.FIREBASE_PR_HOSTING_TARGET || 'prod' }}
 
-  game_web_stg:
-    name: Frontend · Game Web + Admin (Deploy STG)
-    needs: [changes, backend_stg]
+  deploy_hosting_stg:
+    name: Deploy · Shared Hosting (STG)
+    needs: [changes, build_game_web, build_admin_web, build_landing_web]
     if: >-
-      always() &&
-      needs.changes.result == 'success' &&
-      (needs.backend_stg.result == 'success' || needs.backend_stg.result == 'skipped') &&
       needs.changes.outputs.mode == 'stg' &&
-      needs.changes.outputs.game_web == 'true'
+      needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     environment: STG
     steps:
@@ -293,23 +401,20 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: apps/game-web/package-lock.json
 
-      - name: Install dependencies & build Game Web
-        working-directory: apps/game-web
-        run: |
-          npm ci
-          npm run build
+      - name: Download Game Web build
+        uses: actions/download-artifact@v4
+        with:
+          name: game-web-dist
+          path: apps/game-web/dist/game-web/browser
 
-      - name: Build Admin Web (served at /admin)
-        working-directory: apps/admin-web
-        run: |
-          npm ci
-          npm run build:hosted
-          cp -r dist/admin-web/browser ../game-web/dist/game-web/browser/admin
+      - name: Download Admin Web build (/admin)
+        uses: actions/download-artifact@v4
+        with:
+          name: admin-web-dist
+          path: apps/game-web/dist/game-web/browser/admin
 
-      - name: Stage static Game API content (served at /api)
+      - name: Stage static Game API content (/api)
         working-directory: apps/game-api
         run: |
           npm run build
@@ -331,7 +436,7 @@ jobs:
             fs.writeFileSync(".firebaserc", JSON.stringify(rc, null, 2) + "\n");
           '
 
-      - name: Deploy Game Web to Firebase Hosting (STG)
+      - name: Deploy to Firebase Hosting (STG)
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
@@ -340,15 +445,12 @@ jobs:
           projectId: ${{ vars.FIREBASE_PROJECT_ID || 'cropycle' }}
           target: ${{ vars.FIREBASE_HOSTING_TARGET || 'stg' }}
 
-  game_web_prod:
-    name: Frontend · Game Web + Admin (Deploy PROD)
-    needs: [changes, backend_prod]
+  deploy_hosting_prod:
+    name: Deploy · Shared Hosting (PROD)
+    needs: [changes, build_game_web, build_admin_web, build_landing_web]
     if: >-
-      always() &&
-      needs.changes.result == 'success' &&
-      (needs.backend_prod.result == 'success' || needs.backend_prod.result == 'skipped') &&
       needs.changes.outputs.mode == 'prod' &&
-      needs.changes.outputs.game_web == 'true'
+      needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     environment: PROD
     steps:
@@ -359,29 +461,26 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: apps/game-web/package-lock.json
 
-      - name: Install dependencies & build Game Web
-        working-directory: apps/game-web
-        run: |
-          npm ci
-          npm run build
+      - name: Download Game Web build
+        uses: actions/download-artifact@v4
+        with:
+          name: game-web-dist
+          path: apps/game-web/dist/game-web/browser
 
-      - name: Build Admin Web (served at /admin)
-        working-directory: apps/admin-web
-        run: |
-          npm ci
-          npm run build:hosted
-          cp -r dist/admin-web/browser ../game-web/dist/game-web/browser/admin
+      - name: Download Admin Web build (/admin)
+        uses: actions/download-artifact@v4
+        with:
+          name: admin-web-dist
+          path: apps/game-web/dist/game-web/browser/admin
 
-      - name: Stage static Game API content (served at /api)
+      - name: Stage static Game API content (/api)
         working-directory: apps/game-api
         run: |
           npm run build
           cp -r dist/api ../game-web/dist/game-web/browser/api
 
-      - name: Deploy Game Web to Firebase Hosting (PROD)
+      - name: Deploy to Firebase Hosting (PROD)
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
@@ -389,160 +488,3 @@ jobs:
           channelId: ${{ vars.FIREBASE_CHANNEL_ID || 'live' }}
           projectId: ${{ vars.FIREBASE_PROJECT_ID || 'cropycle' }}
           target: ${{ vars.FIREBASE_HOSTING_TARGET || 'prod' }}
-
-  # =========================================================================
-  # 2B. FRONTEND: Landing Web (depends ONLY on Backend, independent of Game Web)
-  # =========================================================================
-  landing_web_pr:
-    name: Frontend · Landing Web (PR Preview)
-    needs: [changes, backend_pr]
-    if: >-
-      always() &&
-      needs.changes.result == 'success' &&
-      (needs.backend_pr.result == 'success' || needs.backend_pr.result == 'skipped') &&
-      needs.changes.outputs.mode == 'pr' &&
-      needs.changes.outputs.landing_web == 'true'
-    runs-on: ubuntu-latest
-    environment: STG
-    permissions:
-      checks: write
-      contents: read
-      pull-requests: write
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Check if apps/landing-web is scaffolded
-        id: check
-        run: |
-          if [ -f apps/landing-web/package.json ]; then
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "apps/landing-web is not scaffolded yet — skipping build & deploy."
-          fi
-
-      - name: Setup Node.js
-        if: steps.check.outputs.ready == 'true'
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: apps/landing-web/package-lock.json
-
-      - name: Install dependencies & build Landing Web
-        if: steps.check.outputs.ready == 'true'
-        working-directory: apps/landing-web
-        run: |
-          npm ci
-          npm run build
-
-      - name: Deploy Landing Web Preview Channel
-        if: steps.check.outputs.ready == 'true'
-        uses: FirebaseExtended/action-hosting-deploy@v0
-        with:
-          repoToken: ${{ secrets.GITHUB_TOKEN }}
-          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-          projectId: ${{ vars.FIREBASE_PROJECT_ID || 'cropycle' }}
-          target: ${{ vars.LANDING_HOSTING_TARGET || '' }}
-
-  landing_web_stg:
-    name: Frontend · Landing Web (Deploy STG)
-    needs: [changes, backend_stg]
-    if: >-
-      always() &&
-      needs.changes.result == 'success' &&
-      (needs.backend_stg.result == 'success' || needs.backend_stg.result == 'skipped') &&
-      needs.changes.outputs.mode == 'stg' &&
-      needs.changes.outputs.landing_web == 'true'
-    runs-on: ubuntu-latest
-    environment: STG
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Check if apps/landing-web is scaffolded
-        id: check
-        run: |
-          if [ -f apps/landing-web/package.json ]; then
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "apps/landing-web is not scaffolded yet — skipping STG deploy."
-          fi
-
-      - name: Setup Node.js
-        if: steps.check.outputs.ready == 'true'
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: apps/landing-web/package-lock.json
-
-      - name: Install dependencies & build Landing Web
-        if: steps.check.outputs.ready == 'true'
-        working-directory: apps/landing-web
-        run: |
-          npm ci
-          npm run build
-
-      - name: Deploy Landing Web to Firebase Hosting (STG)
-        if: steps.check.outputs.ready == 'true'
-        uses: FirebaseExtended/action-hosting-deploy@v0
-        with:
-          repoToken: ${{ secrets.GITHUB_TOKEN }}
-          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-          channelId: ${{ vars.LANDING_CHANNEL_ID || 'landing-stg' }}
-          projectId: ${{ vars.FIREBASE_PROJECT_ID || 'cropycle' }}
-          target: ${{ vars.LANDING_HOSTING_TARGET || '' }}
-          expires: 30d
-
-  landing_web_prod:
-    name: Frontend · Landing Web (Deploy PROD)
-    needs: [changes, backend_prod]
-    if: >-
-      always() &&
-      needs.changes.result == 'success' &&
-      (needs.backend_prod.result == 'success' || needs.backend_prod.result == 'skipped') &&
-      needs.changes.outputs.mode == 'prod' &&
-      needs.changes.outputs.landing_web == 'true'
-    runs-on: ubuntu-latest
-    environment: PROD
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Check if apps/landing-web is scaffolded
-        id: check
-        run: |
-          if [ -f apps/landing-web/package.json ]; then
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "apps/landing-web is not scaffolded yet — skipping PROD deploy."
-          fi
-
-      - name: Setup Node.js
-        if: steps.check.outputs.ready == 'true'
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: apps/landing-web/package-lock.json
-
-      - name: Install dependencies & build Landing Web
-        if: steps.check.outputs.ready == 'true'
-        working-directory: apps/landing-web
-        run: |
-          npm ci
-          npm run build
-
-      - name: Deploy Landing Web to Firebase Hosting (PROD)
-        if: steps.check.outputs.ready == 'true'
-        uses: FirebaseExtended/action-hosting-deploy@v0
-        with:
-          repoToken: ${{ secrets.GITHUB_TOKEN }}
-          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-          channelId: ${{ vars.LANDING_CHANNEL_ID || 'live' }}
-          projectId: ${{ vars.FIREBASE_PROJECT_ID || 'cropycle' }}
-          target: ${{ vars.LANDING_HOSTING_TARGET || '' }}
