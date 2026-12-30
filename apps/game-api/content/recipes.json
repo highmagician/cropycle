@@ -36,14 +36,31 @@
         }
       ],
       "outputCardId": "wheat",
-      "qty": 2,
+      "qty": 1,
       "turns": 2,
       "favSeasons": [
-        "spring",
-        "summer",
-        "autumn"
+        "summer"
       ],
-      "winterHardy": true,
+      "reqAttributes": []
+    },
+    {
+      "id": "grow_watermelon",
+      "stations": [
+        "farm_plot",
+        "greenhouse"
+      ],
+      "inputs": [
+        {
+          "cardId": "watermelon_seed",
+          "qty": 1
+        }
+      ],
+      "outputCardId": "watermelon",
+      "qty": 1,
+      "turns": 3,
+      "favSeasons": [
+        "summer"
+      ],
       "reqAttributes": []
     },
     {
@@ -62,8 +79,7 @@
       "qty": 2,
       "turns": 3,
       "favSeasons": [
-        "spring",
-        "summer"
+        "spring"
       ],
       "reqAttributes": []
     },
@@ -83,7 +99,6 @@
       "qty": 2,
       "turns": 3,
       "favSeasons": [
-        "summer",
         "autumn"
       ],
       "reqAttributes": []
@@ -132,9 +147,7 @@
     {
       "id": "make_flour",
       "stations": [
-        "mill",
-        "flour_mill",
-        "baking_station"
+        "mill"
       ],
       "inputs": [
         {
@@ -144,9 +157,27 @@
       ],
       "outputCardId": "flour",
       "qty": 1,
-      "turns": 2,
+      "turns": 1,
       "reqAttributes": [
         "milling"
+      ]
+    },
+    {
+      "id": "make_watermelon_juice",
+      "stations": [
+        "juice_extractor"
+      ],
+      "inputs": [
+        {
+          "cardId": "watermelon",
+          "qty": 1
+        }
+      ],
+      "outputCardId": "watermelon_juice",
+      "qty": 1,
+      "turns": 1,
+      "reqAttributes": [
+        "juicing"
       ]
     },
     {

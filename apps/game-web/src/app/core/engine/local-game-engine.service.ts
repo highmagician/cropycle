@@ -1233,9 +1233,6 @@ export class LocalGameEngineService implements GameEngineApi {
     ) {
       turns = Math.max(1, turns - 1);
     }
-    if (recipe.favSeasons?.includes(season) && (season === 'spring' || season === 'summer')) {
-      turns = Math.max(1, turns - 1);
-    }
 
     let bonusQty = 0;
     if (plot.kind === 'crop') {

@@ -6,7 +6,7 @@
       "th": "ฤดูร้อน",
       "icon": "☀️",
       "themeClass": "theme-summer",
-      "desc": "พืชฤดูร้อนโตไว (Radish 1w, Wheat, Strawberry, Cotton)"
+      "desc": "ฤดูร้อนแห่งการเพาะปลูก (Radish 1w, Wheat 2w, Watermelon 3w)"
     },
     {
       "id": "autumn",
@@ -14,7 +14,7 @@
       "th": "ฤดูใบไม้ร่วง",
       "icon": "🍂",
       "themeClass": "theme-autumn",
-      "desc": "พืชฤดูใบไม้ร่วงได้ผลผลิตโบนัส +1 (Radish 1w, Pumpkin, Cotton, Wheat)"
+      "desc": "พืชฤดูใบไม้ร่วงได้ผลผลิตโบนัส +1 (Radish 1w, Pumpkin, Cotton)"
     },
     {
       "id": "winter",
@@ -22,7 +22,7 @@
       "th": "ฤดูหนาว",
       "icon": "❄️",
       "themeClass": "theme-winter",
-      "desc": "หิมะตก! ไชเท้า (1G) โตช้าลง 2 เท่า (2w), ข้าวสาลี และ Frostberry ปลูกกลางแจ้งได้"
+      "desc": "หิมะตก! ไชเท้า (1G) โตช้าลง 2 เท่า (2w) และ Frostberry ปลูกกลางแจ้งได้"
     },
     {
       "id": "spring",
@@ -30,7 +30,7 @@
       "th": "ฤดูใบไม้ผลิ",
       "icon": "🌸",
       "themeClass": "theme-spring",
-      "desc": "พืชฤดูใบไม้ผลิโตไว (Radish 1w, Strawberry, Wheat)"
+      "desc": "พืชฤดูใบไม้ผลิสดชื่น (Radish 1w, Strawberry)"
     }
   ],
   "festivals": {
@@ -98,25 +98,21 @@
   "seasonalSeedsBySeason": {
     "spring": [
       "turnip_seed",
-      "wheat_seed",
       "strawberry_seed"
     ],
     "summer": [
       "turnip_seed",
       "wheat_seed",
-      "strawberry_seed",
-      "cotton_seed"
+      "watermelon_seed"
     ],
     "autumn": [
       "turnip_seed",
-      "wheat_seed",
       "cotton_seed",
       "pumpkin_seed"
     ],
     "winter": [
       "turnip_seed",
-      "frostberry_seed",
-      "wheat_seed"
+      "frostberry_seed"
     ]
   }
 }
