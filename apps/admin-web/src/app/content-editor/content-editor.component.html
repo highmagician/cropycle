@@ -1,0 +1,409 @@
+@switch (section()) {
+  <!-- 1. ITEMS EDITOR -->
+  @case ('items') {
+    <div class="bar">
+      <input placeholder="ค้นหา id / ชื่อ / คำอธิบาย" [ngModel]="search()" (ngModelChange)="search.set($event)" />
+      <select [ngModel]="typeFilter()" (ngModelChange)="typeFilter.set($event)">
+        <option value="">ทุกประเภท</option>
+        @for (t of types; track t[0]) { <option [value]="t[0]">{{ t[1] }}</option> }
+      </select>
+      <select [ngModel]="sortKey()" (ngModelChange)="sortKey.set($event)">
+        <option value="tier">เรียงตาม tier</option>
+        <option value="sellValue">เรียงตามราคาขาย</option>
+        <option value="buyValue">เรียงตามราคาซื้อ</option>
+        <option value="th">เรียงตามชื่อ</option>
+      </select>
+      <span class="count">{{ filteredItems().length }} รายการ</span>
+      <span class="spacer"></span>
+      <button type="button" class="primary" (click)="showNewItemForm.set(!showNewItemForm())">
+        {{ showNewItemForm() ? '✕ ปิดฟอร์ม' : '+ เพิ่มไอเทมใหม่' }}
+      </button>
+    </div>
+
+    @if (showNewItemForm()) {
+      <div class="card edit-box">
+        <h4>➕ สร้างไอเทมใหม่ (รูป sprite จะโหลดจาก <code>/assets/sprites/items/&lt;id&gt;.webp</code> ใน game-web)</h4>
+        <div class="form-grid">
+          <label>ID (a-z, 0-9, _) <input placeholder="เช่น carrot" [ngModel]="newItemId()" (ngModelChange)="newItemId.set($event)" /></label>
+          <label>ชื่อไทย <input placeholder="แครอท" [ngModel]="newItemTh()" (ngModelChange)="newItemTh.set($event)" /></label>
+          <label>ชื่ออังกฤษ <input placeholder="Carrot" [ngModel]="newItemName()" (ngModelChange)="newItemName.set($event)" /></label>
+          <label>
+            ประเภท
+            <select [ngModel]="newItemType()" (ngModelChange)="newItemType.set($event)">
+              @for (t of types; track t[0]) { <option [value]="t[0]">{{ t[1] }}</option> }
+            </select>
+          </label>
+          <label>
+            Subtype
+            <select [ngModel]="newItemSubtype()" (ngModelChange)="newItemSubtype.set($event)">
+              <option value="seed">seed</option>
+              <option value="crop">crop</option>
+              <option value="processed">processed</option>
+              <option value="">(ไม่มี)</option>
+            </select>
+          </label>
+          <div class="end-col">
+            <button type="button" class="primary" [disabled]="!newItemId().trim()" (click)="createItem()">สร้าง</button>
+          </div>
+        </div>
+      </div>
+    }
+
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr><th>Sprite</th><th>ชื่อ</th><th>id</th><th>ประเภท</th><th>Tier</th><th>ขาย</th><th>ซื้อ</th><th>ฤดู</th><th>คำอธิบาย</th><th>จัดการ</th></tr>
+        </thead>
+        <tbody>
+          @for (c of filteredItems(); track c.id) {
+            <tr>
+              <td><img class="table-icon" [src]="itemSpriteSrc(c.id)" [alt]="c.id" loading="lazy" /></td>
+              <td><b>{{ c.th }}</b><br /><small>{{ c.name }}</small></td>
+              <td><code>{{ c.id }}</code></td>
+              <td>{{ typeLabel(c) }}</td>
+              <td>{{ c.tier }}</td>
+              <td class="num">{{ c.sellValue }}</td>
+              <td class="num">{{ c.buyValue }}</td>
+              <td>{{ seasonsText(c.seasons) }}</td>
+              <td class="desc">{{ c.desc }}</td>
+              <td class="act-cell">
+                <button type="button" (click)="editingCardId.set(editingCardId() === c.id ? null : c.id)">
+                  {{ editingCardId() === c.id ? 'เสร็จ' : '✏️ แก้' }}
+                </button>
+                <button type="button" class="danger" (click)="deleteCard(c.id)">ลบ</button>
+              </td>
+            </tr>
+            @if (editingCardId() === c.id) {
+              <tr class="edit-row">
+                <td colspan="10">
+                  <div class="form-grid">
+                    <label>ชื่อไทย <input [ngModel]="c.th" (ngModelChange)="updateCardField(c.id, 'th', $event)" /></label>
+                    <label>ชื่ออังกฤษ <input [ngModel]="c.name" (ngModelChange)="updateCardField(c.id, 'name', $event)" /></label>
+                    <label>Emoji / Icon key <input [ngModel]="c.icon" (ngModelChange)="updateCardField(c.id, 'icon', $event)" /></label>
+                    <label>
+                      ประเภท
+                      <select [ngModel]="c.type" (ngModelChange)="updateCardField(c.id, 'type', $event)">
+                        @for (t of types; track t[0]) { <option [value]="t[0]">{{ t[1] }}</option> }
+                      </select>
+                    </label>
+                    <label>
+                      Subtype
+                      <select [ngModel]="c.subtype ?? ''" (ngModelChange)="updateCardField(c.id, 'subtype', $event || undefined)">
+                        <option value="">(ไม่มี)</option>
+                        <option value="seed">seed</option>
+                        <option value="crop">crop</option>
+                        <option value="processed">processed</option>
+                      </select>
+                    </label>
+                    <label>Tier (0-3) <input type="number" min="0" max="3" [ngModel]="c.tier" (ngModelChange)="updateCardNumber(c.id, 'tier', $event)" /></label>
+                    <label>ราคาขาย <input type="number" min="0" [ngModel]="c.sellValue" (ngModelChange)="updateCardNumber(c.id, 'sellValue', $event)" /></label>
+                    <label>ราคาซื้อ <input type="number" min="0" [ngModel]="c.buyValue" (ngModelChange)="updateCardNumber(c.id, 'buyValue', $event)" /></label>
+                    <label>
+                      เครื่องมือที่ต้องใช้
+                      <select [ngModel]="c.reqTool ?? ''" (ngModelChange)="updateCardField(c.id, 'reqTool', $event || undefined)">
+                        <option value="">(ไม่ต้องใช้)</option>
+                        @for (tl of toolCards(); track tl.id) { <option [value]="tl.id">{{ tl.th }} ({{ tl.id }})</option> }
+                      </select>
+                    </label>
+                  </div>
+                  <div class="row-checks">
+                    <span class="muted">ฤดูที่เหมาะ:</span>
+                    @for (sid of seasonIds; track sid) {
+                      <label class="chk">
+                        <input type="checkbox" [checked]="(c.seasons ?? []).includes(sid)" (change)="toggleCardSeason(c.id, sid)" />
+                        <span>{{ seasonTh[sid] }}</span>
+                      </label>
+                    }
+                  </div>
+                  <label style="margin-top: 8px;">
+                    คำอธิบาย
+                    <textarea rows="2" [ngModel]="c.desc" (ngModelChange)="updateCardField(c.id, 'desc', $event)"></textarea>
+                  </label>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  <!-- 2. RECIPES EDITOR -->
+  @case ('recipes') {
+    <div class="bar">
+      <input placeholder="ค้นหาสูตร / ผลผลิต" [ngModel]="recipeSearch()" (ngModelChange)="recipeSearch.set($event)" />
+      <span class="count">{{ filteredRecipes().length }} สูตร</span>
+      <span class="spacer"></span>
+      <button type="button" class="primary" (click)="addRecipe()">+ เพิ่มสูตรใหม่</button>
+    </div>
+
+    <div class="cards-grid">
+      @for (r of filteredRecipes(); track r.id) {
+        <article class="card">
+          <div class="head">
+            <img class="mini-icon" [src]="itemSpriteSrc(r.outputCardId)" [alt]="r.outputCardId" />
+            <b>{{ cardName(r.outputCardId) }} ×{{ r.qty }}</b>
+            <span class="tag">{{ r.turns }}w</span>
+            <small><code>{{ r.id }}</code></small>
+            <span class="spacer"></span>
+            <button type="button" (click)="editingRecipeId.set(editingRecipeId() === r.id ? null : r.id)">
+              {{ editingRecipeId() === r.id ? 'เสร็จ' : '✏️ แก้' }}
+            </button>
+            <button type="button" class="danger" (click)="deleteRecipe(r.id)">ลบ</button>
+          </div>
+
+          @if (editingRecipeId() === r.id) {
+            <div class="form-grid" style="margin-top: 10px;">
+              <label>
+                ผลผลิต (outputCardId)
+                <select [ngModel]="r.outputCardId" (ngModelChange)="updateRecipeField(r.id, 'outputCardId', $event)">
+                  @for (c of allCards(); track c.id) { <option [value]="c.id">{{ c.th }} ({{ c.id }})</option> }
+                </select>
+              </label>
+              <label>จำนวนผลผลิต (qty) <input type="number" min="1" [ngModel]="r.qty" (ngModelChange)="updateRecipeField(r.id, 'qty', +$event || 1)" /></label>
+              <label>เวลา (turns/สัปดาห์) <input type="number" min="1" [ngModel]="r.turns" (ngModelChange)="updateRecipeField(r.id, 'turns', +$event || 1)" /></label>
+              <label>
+                เครื่องมือ (reqTool)
+                <select [ngModel]="r.reqTool" (ngModelChange)="updateRecipeField(r.id, 'reqTool', $event)">
+                  @for (tl of toolCards(); track tl.id) { <option [value]="tl.id">{{ tl.th }} ({{ tl.id }})</option> }
+                </select>
+              </label>
+            </div>
+            <div class="row-checks">
+              <span class="muted">สถานี:</span>
+              @for (st of stationCards(); track st.id) {
+                <label class="chk">
+                  <input type="checkbox" [checked]="r.stations.includes(st.id)" (change)="toggleRecipeStation(r.id, st.id)" />
+                  <span>{{ st.th }}</span>
+                </label>
+              }
+            </div>
+            <div class="row-checks">
+              <span class="muted">ฤดูที่เหมาะ:</span>
+              @for (sid of seasonIds; track sid) {
+                <label class="chk">
+                  <input type="checkbox" [checked]="(r.favSeasons ?? []).includes(sid)" (change)="toggleRecipeSeason(r.id, sid)" />
+                  <span>{{ seasonTh[sid] }}</span>
+                </label>
+              }
+              <label class="chk">
+                <input type="checkbox" [checked]="!!r.winterHardy" (change)="updateRecipeField(r.id, 'winterHardy', !r.winterHardy)" />
+                <span>❄️ ทนหนาว</span>
+              </label>
+            </div>
+            <div class="sub-list">
+              <div class="head">
+                <h4>วัตถุดิบ (inputs)</h4>
+                <button type="button" (click)="addRecipeInput(r.id)">+ เพิ่มวัตถุดิบ</button>
+              </div>
+              @for (inp of r.inputs; track $index) {
+                <div class="inline-edit">
+                  <select [ngModel]="inp.cardId" (ngModelChange)="updateRecipeInput(r.id, $index, $event, inp.qty)">
+                    @for (c of allCards(); track c.id) { <option [value]="c.id">{{ c.th }} ({{ c.id }})</option> }
+                  </select>
+                  <input class="w-qty" type="number" min="1" [ngModel]="inp.qty" (ngModelChange)="updateRecipeInput(r.id, $index, inp.cardId, $event)" />
+                  <button type="button" class="danger" (click)="removeRecipeInput(r.id, $index)">×</button>
+                </div>
+              }
+            </div>
+          } @else {
+            <p class="meta">
+              สถานี: {{ r.stations.join(', ') }} · ฤดู: {{ seasonsText(r.favSeasons) || 'ทุกฤดู' }}
+              @if (r.winterHardy) { · ❄️ ทนหนาว }
+            </p>
+          }
+        </article>
+      }
+    </div>
+  }
+
+  <!-- 3. QUESTS & MISSIONS EDITOR -->
+  @case ('quests') {
+    <h2>เนื้อเรื่องหลัก (เรียงตามลำดับ)</h2>
+    @for (m of storyMissions(); track m.id) {
+      <article class="card">
+        <div class="head">
+          <span class="step">{{ m.storyOrder }}</span>
+          <b>{{ m.title }}</b>
+          <span class="tag">{{ m.season ? 'ฤดู' + seasonTh[m.season] : '-' }}</span>
+          <span class="tag">{{ npcName(m.npcId) }}</span>
+          <span class="spacer"></span>
+          <button type="button" (click)="editingMissionId.set(editingMissionId() === m.id ? null : m.id)">
+            {{ editingMissionId() === m.id ? 'เสร็จ' : '✏️ แก้ไขภารกิจ' }}
+          </button>
+        </div>
+
+        @if (editingMissionId() === m.id) {
+          <div class="form-grid" style="margin-top: 10px;">
+            <label>ชื่อภารกิจ <input [ngModel]="m.title" (ngModelChange)="updateStoryMission(m.id, { title: $event })" /></label>
+            <label>ลำดับบท <input type="number" min="1" [ngModel]="m.storyOrder ?? 1" (ngModelChange)="updateStoryMission(m.id, { storyOrder: +$event || 1 })" /></label>
+            <label>
+              ฤดู
+              <select [ngModel]="m.season ?? 'summer'" (ngModelChange)="updateStoryMission(m.id, { season: $event })">
+                @for (sid of seasonIds; track sid) { <option [value]="sid">{{ seasonTh[sid] }}</option> }
+              </select>
+            </label>
+            <label>
+              NPC เจ้าของภารกิจ
+              <select [ngModel]="m.npcId" (ngModelChange)="updateStoryMission(m.id, { npcId: $event })">
+                @for (nid of villagerNpcs; track nid) { <option [value]="nid">{{ npcName(nid) }}</option> }
+              </select>
+            </label>
+            <label>
+              ประเภทเป้าหมาย
+              <select [ngModel]="m.objectiveType" (ngModelChange)="updateStoryMission(m.id, { objectiveType: asObjectiveType($event) })">
+                <option value="deliver_value">deliver_value (มูลค่ารวม)</option>
+                <option value="deliver_items">deliver_items (จำนวนรวม)</option>
+                <option value="assets">assets (ทรัพย์สินรวม)</option>
+              </select>
+            </label>
+            <label>เป้าคงที่ (0 = อัตโนมัติ) <input type="number" min="0" [ngModel]="m.deliveryRule?.fixedTarget ?? 0" (ngModelChange)="updateStoryMissionTarget(m.id, $event)" /></label>
+            <label>รางวัลฐาน (G) <input type="number" min="0" [ngModel]="m.baseGoldReward" (ngModelChange)="updateStoryMission(m.id, { baseGoldReward: +$event || 0 })" /></label>
+            <label>โบนัสทันเวลา (G) <input type="number" min="0" [ngModel]="m.onTimeBonusGold" (ngModelChange)="updateStoryMission(m.id, { onTimeBonusGold: +$event || 0 })" /></label>
+            <label>หัวใจ (+❤️) <input type="number" min="0" [ngModel]="m.heartGain" (ngModelChange)="updateStoryMission(m.id, { heartGain: +$event || 0 })" /></label>
+          </div>
+          <label style="margin-top: 8px;">คำอธิบาย <textarea rows="2" [ngModel]="m.desc" (ngModelChange)="updateStoryMission(m.id, { desc: $event })"></textarea></label>
+          <label style="margin-top: 8px;">บทพูดสิ้นฤดู <textarea rows="2" [ngModel]="m.seasonEndPrompt" (ngModelChange)="updateStoryMission(m.id, { seasonEndPrompt: $event })"></textarea></label>
+
+          <div class="cols">
+            @for (lk of [['introLines', 'เปิดภารกิจ'], ['doneLines', '✅ สำเร็จ'], ['failLines', '❌ ล้มเหลว']]; track lk[0]) {
+              <div class="sub-list">
+                <div class="head">
+                  <h4>{{ lk[1] }}</h4>
+                  <button type="button" (click)="addStoryDialogueLine(m.id, $any(lk[0]), m.npcId)">+ บรรทัด</button>
+                </div>
+                @for (line of $any(m)[lk[0]]; track $index) {
+                  <div class="line-edit">
+                    <select [ngModel]="line.npcId" (ngModelChange)="updateStoryDialogueLine(m.id, $any(lk[0]), $index, { npcId: $event })">
+                      @for (nid of allNpcs; track nid) { <option [value]="nid">{{ npcName(nid) }}</option> }
+                    </select>
+                    <textarea rows="2" [ngModel]="line.text" (ngModelChange)="updateStoryDialogueLine(m.id, $any(lk[0]), $index, { text: $event })"></textarea>
+                    <button type="button" class="danger" (click)="removeStoryDialogueLine(m.id, $any(lk[0]), $index)">×</button>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        } @else {
+          <p class="meta">{{ m.desc }}</p>
+          <p class="meta">รางวัล {{ m.baseGoldReward }}G (+{{ m.onTimeBonusGold }}G) · ❤️ +{{ m.heartGain }}</p>
+        }
+      </article>
+    }
+
+    <h2>ภารกิจประจำฤดู (วนซ้ำ)</h2>
+    <div class="cards-grid">
+      @for (entry of repeatMissions(); track entry[0]) {
+        @let rm = entry[1];
+        <article class="card">
+          <div class="head">
+            <b>{{ rm.title }}</b>
+            <span class="tag">ฤดู{{ seasonTh[entry[0]] }}</span>
+          </div>
+          <div class="form-grid" style="margin-top: 8px;">
+            <label>ชื่อภารกิจ <input [ngModel]="rm.title" (ngModelChange)="updateRepeatMission(entry[0], { title: $event })" /></label>
+            <label>รางวัลฐาน (G) <input type="number" min="0" [ngModel]="rm.baseGoldReward" (ngModelChange)="updateRepeatMission(entry[0], { baseGoldReward: +$event || 0 })" /></label>
+            <label>โบนัส (G) <input type="number" min="0" [ngModel]="rm.onTimeBonusGold" (ngModelChange)="updateRepeatMission(entry[0], { onTimeBonusGold: +$event || 0 })" /></label>
+          </div>
+          <label style="margin-top: 8px;">คำอธิบาย <textarea rows="2" [ngModel]="rm.desc" (ngModelChange)="updateRepeatMission(entry[0], { desc: $event })"></textarea></label>
+        </article>
+      }
+    </div>
+
+    <h2>เควสต์ต่อเนื่องของ NPC</h2>
+    @for (ch of questChains(); track ch.id) {
+      <article class="card">
+        <div class="head">
+          <b>{{ ch.title }}</b>
+          <span class="spacer"></span>
+          <button type="button" (click)="editingChainId.set(editingChainId() === ch.id ? null : ch.id)">
+            {{ editingChainId() === ch.id ? 'เสร็จ' : '✏️ แก้ไขเชน' }}
+          </button>
+        </div>
+        @if (editingChainId() === ch.id) {
+          <label style="margin-top: 8px;">ชื่อเชนเควสต์ <input [ngModel]="ch.title" (ngModelChange)="updateChainTitle(ch.id, $event)" /></label>
+          @for (s of ch.steps; track $index) {
+            <div class="chain-edit">
+              <span class="step">{{ $index + 1 }}</span>
+              <div class="flex-1">
+                <div class="form-grid">
+                  <label>ชื่อขั้น <input [ngModel]="s.title" (ngModelChange)="updateChainStep(ch.id, $index, { title: $event })" /></label>
+                  <label>
+                    NPC
+                    <select [ngModel]="s.npcId" (ngModelChange)="updateChainStep(ch.id, $index, { npcId: $event })">
+                      @for (nid of villagerNpcs; track nid) { <option [value]="nid">{{ npcName(nid) }}</option> }
+                    </select>
+                  </label>
+                  <label>ต้องการ ❤️ <input type="number" min="0" max="5" [ngModel]="s.reqHearts ?? 0" (ngModelChange)="updateChainStep(ch.id, $index, { reqHearts: +$event || 0 })" /></label>
+                  <label>ข้อความรางวัล <input [ngModel]="s.reward.label" (ngModelChange)="updateChainStepRewardLabel(ch.id, $index, $event)" /></label>
+                </div>
+                <label style="margin-top: 6px;">คำอธิบาย <textarea rows="2" [ngModel]="s.desc" (ngModelChange)="updateChainStep(ch.id, $index, { desc: $event })"></textarea></label>
+                <label style="margin-top: 6px;">บทพูดเมื่อสำเร็จ <textarea rows="2" [ngModel]="s.doneText" (ngModelChange)="updateChainStep(ch.id, $index, { doneText: $event })"></textarea></label>
+              </div>
+            </div>
+          }
+        } @else {
+          <p class="meta">{{ ch.steps.length }} ขั้นตอน: {{ chainSummary(ch.steps) }}</p>
+        }
+      </article>
+    }
+  }
+
+  <!-- 4. NPCS EDITOR -->
+  @case ('npcs') {
+    <div class="cards-grid">
+      @for (n of npcList(); track n.id) {
+        <article class="card">
+          <div class="head">
+            @if (iconSrc(n.id); as nSrc) { <img class="npc-head-icon" [src]="nSrc" [alt]="n.name" /> }
+            <b>{{ n.name }}</b>
+            <small><code>{{ n.id }}</code></small>
+          </div>
+          <div class="form-grid" style="margin-top: 10px;">
+            <label>ชื่อ <input [ngModel]="n.name" (ngModelChange)="updateNpcField(n.id, 'name', $event)" /></label>
+            <label>บทบาท (role) <input [ngModel]="n.role" (ngModelChange)="updateNpcField(n.id, 'role', $event)" /></label>
+            <label>Avatar Emoji <input [ngModel]="n.avatar" (ngModelChange)="updateNpcField(n.id, 'avatar', $event)" /></label>
+          </div>
+          <div class="sub-list" style="margin-top: 10px;">
+            <div class="head">
+              <h4>บทพูดทั่วไป ({{ n.dialogues.length }})</h4>
+              <button type="button" (click)="addNpcDialogue(n.id)">+ เพิ่มบทพูด</button>
+            </div>
+            @for (d of n.dialogues; track $index) {
+              <div class="inline-edit">
+                <textarea rows="2" [ngModel]="d" (ngModelChange)="updateNpcDialogue(n.id, $index, $event)"></textarea>
+                <button type="button" class="danger" (click)="removeNpcDialogue(n.id, $index)">×</button>
+              </div>
+            }
+          </div>
+        </article>
+      }
+    </div>
+  }
+
+  <!-- 5. RAW CONTENT JSON EDITOR -->
+  @case ('json') {
+    <div class="card">
+      <div class="head">
+        <b>📝 แก้ไข Raw GameContentBundle JSON</b>
+        <span class="spacer"></span>
+        <button type="button" (click)="loadRawJsonFromBundle()">🔄 โหลดจากฟอร์ม</button>
+        <button type="button" (click)="downloadBundleJson()">📤 ส่งออก .json</button>
+        <label class="upload-btn">
+          📥 นำเข้า .json
+          <input type="file" accept="application/json,.json" (change)="onUploadBundleJson($event)" />
+        </label>
+        <button type="button" class="primary" (click)="applyRawJson()">✅ ใช้งาน JSON นี้</button>
+      </div>
+      @if (jsonError(); as err) { <div class="notice err">{{ err }}</div> }
+      @if (jsonNotice(); as ok) { <div class="notice">{{ ok }}</div> }
+      <textarea
+        class="json-area"
+        rows="26"
+        placeholder="กดปุ่ม '🔄 โหลดจากฟอร์ม' เพื่อดึง JSON ปัจจุบันมาแก้ไข..."
+        [ngModel]="rawJsonBuffer()"
+        (ngModelChange)="rawJsonBuffer.set($event)"
+      ></textarea>
+    </div>
+  }
+}

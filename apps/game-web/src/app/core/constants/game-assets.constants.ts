@@ -339,12 +339,13 @@ export function getStationSprite(stationId: string): string {
 }
 
 export function getItemSprite(cardId: string): string | null {
-  return GAME_ASSETS.SPRITES.items[cardId] ?? null;
+  if (!cardId) return null;
+  return GAME_ASSETS.SPRITES.items[cardId] ?? `/assets/sprites/items/${cardId}.webp`;
 }
 
 export function getPlotPlantSprite(cropCardId: string, remainingWeeks: number): string {
   if (remainingWeeks >= 2) {
     return GAME_ASSETS.SPRITES.plotPlants['sprout'];
   }
-  return GAME_ASSETS.SPRITES.plotPlants[cropCardId] ?? GAME_ASSETS.SPRITES.plotPlants['sprout'];
+  return GAME_ASSETS.SPRITES.plotPlants[cropCardId] ?? `/assets/sprites/plots/${cropCardId}.webp`;
 }
