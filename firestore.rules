@@ -15,14 +15,15 @@ service cloud.firestore {
     //   - role: string (required, 'owner' or 'admin') - RBAC role.
     //       For bootstrap owner ('highmagician@gmail.com'), role must stay 'owner'.
     //   - displayName: string (optional, 0..100 chars) - Display name
-    //   - addedBy: string (optional, 0..120 chars) - Email of owner who added/updated
+    //   - addedBy: string (optional, 0..120 chars, must equal callerEmail() if
+    //       present) - Email of owner who added/updated
     //   - updatedAt: int (required, > 0 and <= 8640000000000000) - UTC ms timestamp
     //
     // Collection: users
     // Document ID: {uid} (Firebase Auth UID)
     // Fields:
     //   - uid: string (required, 1..128 chars, must equal document ID, immutable)
-    //   - email: string (required, 0..120 chars) - Player email (PII; owner & admins only)
+    //   - email: string (required, 0..120 chars, bound to auth token email or '') - Player email (PII; owner & admins only)
     //   - displayName: string (required, 0..100 chars) - Player display name
     //   - photoURL: string (required, 0..500 chars, empty or http(s) URL) - Avatar URL
     //   - lastSeenAt: int (required, > 0 and <= 8640000000000000) - UTC ms timestamp
@@ -43,6 +44,14 @@ service cloud.firestore {
     //   - deviceId: string (required, 1..64 chars) - Client device identifier
     //   - schemaVersion: int (required, must equal 1) - Save schema version
     //
+    // Collection: game_content
+    // Document ID: {env} ('stg' or 'prod')
+    // Fields:
+    //   - schemaVersion: int (required, must equal 1) - Content bundle schema version
+    //   - bundleJson: string (required, 2..500000 chars) - Serialized game content JSON
+    //   - updatedAt: int (required, > 0 and <= 8640000000000000) - UTC ms timestamp
+    //   - updatedBy: string (required, 1..128 chars, must equal request.auth.uid) - Publisher UID
+    //
     // Access Patterns:
     //   - Bootstrap owner: verified email 'highmagician@gmail.com'.
     //   - admins/{email}: any verified user can get their own doc; admins/owners
@@ -52,6 +61,8 @@ service cloud.firestore {
     //     can create/update their own profile; delete is disallowed.
     //   - users/{uid}/saves/cropycle: owner or admins can get/create/update/delete;
     //     list is disallowed.
+    //   - game_content/{env}: public get for valid env ('stg', 'prod'); list and
+    //     delete disallowed; only admins/owners can create/update.
     //   - All other collections and document paths are denied by default.
     //
     // ===============================================================
@@ -152,6 +163,11 @@ service cloud.firestore {
       return value is map && value.keys().size() <= maxKeys;
     }
 
+    // Validate allowed environment document IDs for game_content
+    function isValidGameContentEnv(env) {
+      return env in ['stg', 'prod'];
+    }
+
     // ===============================================================
     // Domain Validators (Used in BOTH create and update)
     // ===============================================================
@@ -169,6 +185,7 @@ service cloud.firestore {
              (emailId != 'highmagician@gmail.com' || data.role == 'owner') &&
              isValidOptionalString(data, 'displayName', 0, 100) &&
              isValidOptionalString(data, 'addedBy', 0, 120) &&
+             (!('addedBy' in data) || data.addedBy == callerEmail()) &&
              isValidEpochMs(data.updatedAt);
     }
 
@@ -179,6 +196,9 @@ service cloud.firestore {
              validStringLength(data.uid, 1, 128) &&
              data.uid == uid &&
              validStringLength(data.email, 0, 120) &&
+             (('email' in request.auth.token && request.auth.token.email is string)
+               ? data.email == request.auth.token.email
+               : data.email == '') &&
              validStringLength(data.displayName, 0, 100) &&
              validStringLength(data.photoURL, 0, 500) &&
              (data.photoURL == '' || isValidUrl(data.photoURL)) &&
@@ -195,6 +215,18 @@ service cloud.firestore {
              validStringLength(data.deviceId, 1, 64) &&
              data.schemaVersion is int &&
              data.schemaVersion == 1;
+    }
+
+    function isValidGameContentDocument(data) {
+      let allowedFields = ['schemaVersion', 'bundleJson', 'updatedAt', 'updatedBy'];
+      return hasOnlyAllowedFields(allowedFields) &&
+             hasRequiredFields(allowedFields) &&
+             data.schemaVersion is int &&
+             data.schemaVersion == 1 &&
+             validStringLength(data.bundleJson, 2, 500000) &&
+             isValidEpochMs(data.updatedAt) &&
+             data.updatedBy == request.auth.uid &&
+             validStringLength(data.updatedBy, 1, 128);
     }
 
     // ===============================================================
@@ -230,6 +262,15 @@ service cloud.firestore {
         allow update: if (isOwner(uid) || isAdminRole()) && isValidSaveDocument(request.resource.data);
         allow delete: if isOwner(uid) || isAdminRole();
       }
+    }
+
+    // Game content bundles: game_content/{env} ('stg' | 'prod')
+    match /game_content/{env} {
+      allow get: if isValidGameContentEnv(env);
+      allow list: if false;
+      allow create: if isValidGameContentEnv(env) && isAdminRole() && isValidGameContentDocument(request.resource.data);
+      allow update: if isValidGameContentEnv(env) && isAdminRole() && isValidGameContentDocument(request.resource.data);
+      allow delete: if false;
     }
 
     // Default deny all other paths
