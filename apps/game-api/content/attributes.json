@@ -1,0 +1,40 @@
+{
+  "attributes": {
+    "milling": {
+      "id": "milling",
+      "category": "skill",
+      "name": "Milling Skill",
+      "th": "ทักษะโรงสี",
+      "icon": "🥣",
+      "assetValue": 5,
+      "desc": "ได้รับจากเควสต์ของป้าสมศรี — ปลดล็อกการใช้งาน โรงสี-ปั่น เครื่องคั้นน้ำ และเตาอบ"
+    },
+    "weaving": {
+      "id": "weaving",
+      "category": "skill",
+      "name": "Weaving Skill",
+      "th": "ทักษะเย็บทอ",
+      "icon": "🪡",
+      "assetValue": 7,
+      "desc": "ได้รับจากเควสต์ของช่างต้อม — ปลดล็อกการใช้งาน กี่ทอผ้า (Weaving Loom)"
+    },
+    "soil_lore": {
+      "id": "soil_lore",
+      "category": "skill",
+      "name": "Soil Mastery",
+      "th": "ทักษะบำรุงดิน",
+      "icon": "📘",
+      "assetValue": 9,
+      "desc": "ได้รับจากเควสต์ของป้าสมศรี — เก็บเกี่ยวพืชจากแปลงปลูกได้ผลผลิตเพิ่ม +1 ใบเสมอ"
+    },
+    "frost_craft": {
+      "id": "frost_craft",
+      "category": "skill",
+      "name": "Frost Craft",
+      "th": "ทักษะงานหนาว",
+      "icon": "🧊",
+      "assetValue": 9,
+      "desc": "ได้รับจากเควสต์ของมิ้นท์ — ปลดล็อกสูตร Winter Scarf (24G), Frost Jam และชุดสปาสมุนไพร"
+    }
+  }
+}

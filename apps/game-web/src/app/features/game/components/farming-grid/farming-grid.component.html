@@ -131,7 +131,7 @@
           @if (ready) {
             <div class="ground-plaque ground-plaque--row gap-1.5">
               <span class="text-xs font-extrabold truncate">
-                {{ getOutputName(job.outputId) }} ×{{ job.qty }}
+                {{ getJobOutputsLabel(job) }}
               </span>
               <button
                 type="button"
@@ -150,7 +150,7 @@
               </div>
               @if (plot.kind !== 'crop') {
                 <div class="text-[11px] font-semibold text-ink-muted leading-tight truncate">
-                  {{ getOutputName(job.outputId) }} ×{{ job.qty }} · {{ job.remainingWeeks }}w
+                  {{ getJobOutputsLabel(job) }} · {{ job.remainingWeeks }}w
                 </div>
               }
             </div>

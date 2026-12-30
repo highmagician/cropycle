@@ -1,0 +1,310 @@
+<div class="bar">
+  <div class="mode-switch" role="tablist">
+    <button
+      type="button"
+      [class.active]="focusKind() === 'item'"
+      (click)="setFocusKind('item')"
+    >
+      📦 โฟกัสที่ไอเทม
+    </button>
+    <button
+      type="button"
+      [class.active]="focusKind() === 'recipe'"
+      (click)="setFocusKind('recipe')"
+    >
+      ⚙️ โฟกัสที่สูตรผลิต
+    </button>
+  </div>
+
+  <input
+    class="search-in"
+    [placeholder]="focusKind() === 'item' ? 'ค้นหาไอเทม...' : 'ค้นหาสูตรผลิต...'"
+    [ngModel]="search()"
+    (ngModelChange)="search.set($event)"
+  />
+
+  @if (focusKind() === 'item') {
+    <select
+      class="item-select"
+      [ngModel]="focusId()"
+      (ngModelChange)="focusItem($event)"
+    >
+      @for (c of selectableItems(); track c.id) {
+        <option [value]="c.id">{{ c.th }} ({{ c.id }}) · T{{ c.tier }}</option>
+      }
+    </select>
+  } @else {
+    <select
+      class="item-select"
+      [ngModel]="focusId()"
+      (ngModelChange)="focusRecipe($event)"
+    >
+      @for (r of selectableRecipes(); track r.id) {
+        <option [value]="r.id">{{ recipeLabel(r) }}</option>
+      }
+    </select>
+  }
+
+  <span class="spacer"></span>
+
+  <div class="zoom-bar">
+    <button type="button" (click)="adjustZoom(-0.15)">−</button>
+    <button type="button" (click)="resetZoom()">{{ zoomPercent() }}%</button>
+    <button type="button" (click)="adjustZoom(0.15)">+</button>
+  </div>
+</div>
+
+<div class="quick-bar">
+  <span class="muted">เลือกด่วน:</span>
+  @for (c of quickItems(); track c.id) {
+    <button
+      type="button"
+      class="chip"
+      [class.active]="focusKind() === 'item' && focusId() === c.id"
+      (click)="focusItem(c.id)"
+    >
+      <img [src]="itemSpriteSrc(c.id)" [alt]="c.id" />
+      <span>{{ c.th }}</span>
+    </button>
+  }
+</div>
+
+<div class="legend">
+  <span class="leg"><i class="sw sw-root"></i> จุดโฟกัส (กลาง)</span>
+  <span class="leg"><i class="sw sw-main"></i> วัตถุดิบ (ล่าง) → ผลผลิต (บน)</span>
+  <span class="leg"><i class="sw sw-side"></i> วัตถุดิบร่วม / ผลผลิตร่วม (1 ชั้น)</span>
+  <span class="leg"><i class="sw sw-loop"></i> วนซ้ำ (Loop)</span>
+</div>
+
+<div class="canvas">
+  @if (graphLayout(); as layout) {
+    <div
+      class="graph-box"
+      [style.width.px]="layout.width * zoom()"
+      [style.height.px]="layout.height * zoom()"
+    >
+      <div
+        class="graph-inner"
+        [style.width.px]="layout.width"
+        [style.height.px]="layout.height"
+        [style.transform]="'scale(' + zoom() + ')'"
+      >
+        <!-- SVG Edges Layer -->
+        <svg
+          class="edges-svg"
+          [attr.width]="layout.width"
+          [attr.height]="layout.height"
+          [attr.viewBox]="'0 0 ' + layout.width + ' ' + layout.height"
+        >
+          <defs>
+            <marker id="arr-main" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#8b734b" />
+            </marker>
+            <marker id="arr-side" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706" />
+            </marker>
+            <marker id="arr-loop" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626" />
+            </marker>
+          </defs>
+
+          @for (e of layout.edges; track e.id) {
+            <path
+              [attr.d]="e.path"
+              [class]="'edge-path edge-' + e.edgeKind"
+              [attr.marker-end]="'url(#arr-' + e.edgeKind + ')'"
+            />
+          }
+        </svg>
+
+        <!-- Edge Quantity Labels -->
+        @for (e of layout.edges; track e.id) {
+          <span
+            class="edge-lbl"
+            [class]="'edge-lbl lbl-' + e.edgeKind"
+            [style.left.px]="e.labelX"
+            [style.top.px]="e.labelY"
+          >
+            {{ e.label }}
+          </span>
+        }
+
+        <!-- Item Nodes -->
+        @for (n of layout.items; track n.id) {
+          <div
+            role="button"
+            tabindex="0"
+            class="node-card item-card"
+            [class.root]="n.isFocus"
+            [class.side]="n.isSide && !n.isFocus"
+            [class.terminal]="(n.isBase || n.isFinal) && !n.isFocus"
+            [style.left.px]="n.x"
+            [style.top.px]="n.y"
+            [style.width.px]="n.width"
+            [style.height.px]="n.height"
+            (click)="openItemPopup(n.cardId)"
+          >
+            <button
+              type="button"
+              class="edit-btn"
+              title="แก้ไขไอเทมนี้"
+              (click)="onEditItemClick($event, n.cardId)"
+            >
+              ✏️
+            </button>
+            <img class="item-img" [src]="itemSpriteSrc(n.cardId)" [alt]="n.cardId" />
+            <div class="item-body">
+              <div class="item-title">{{ cardName(n.cardId) }}</div>
+              <div class="item-sub">
+                <code>{{ n.cardId }}</code>
+                @if (card(n.cardId)?.sellValue; as sv) { · {{ sv }}G }
+              </div>
+              @if (n.isFocus) {
+                <div class="badge-side">🎯 โฟกัส</div>
+              } @else if (n.isSide) {
+                <div class="badge-side">วัตถุดิบ/ผลผลิตร่วม</div>
+              } @else if (n.isBase && shopHint(n.cardId)) {
+                <div class="badge-end">{{ shopHint(n.cardId) }}</div>
+              } @else if (n.isBase) {
+                <div class="badge-end">🌱 ตั้งต้น</div>
+              } @else if (n.isFinal) {
+                <div class="badge-end">🏁 ปลายทาง</div>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- Recipe Station Nodes -->
+        @for (r of layout.recipes; track r.id) {
+          <div
+            role="button"
+            tabindex="0"
+            class="node-card recipe-card"
+            [class.root]="r.isFocus"
+            [style.left.px]="r.x"
+            [style.top.px]="r.y"
+            [style.width.px]="r.width"
+            [style.height.px]="r.height"
+            (click)="openRecipePopup(r.recipe.id)"
+          >
+            <button
+              type="button"
+              class="edit-btn"
+              title="แก้ไขสูตรนี้"
+              (click)="onEditRecipeClick($event, r.recipe.id)"
+            >
+              ✏️
+            </button>
+            <div class="stations">
+              @for (stId of r.recipe.stations; track stId) {
+                <span class="st-badge">
+                  <img [src]="stationSpriteSrc(stId)" [alt]="stId" />
+                  <span>{{ cardName(stId) }}</span>
+                </span>
+              }
+            </div>
+            <div class="recipe-meta">
+              <span class="pill">⏳ {{ r.recipe.turns }}w</span>
+              @for (attrId of reqAttributes(r.recipe); track attrId) {
+                <span class="pill lock">🔒 {{ attrLabel(attrId) }}</span>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  } @else {
+    <div class="empty">เลือกไอเทมหรือสูตรผลิตด้านบนเพื่อดูแผนผังห่วงโซ่การผลิต</div>
+  }
+</div>
+
+<!-- Item Detail Popup -->
+@if (popupCard(); as c) {
+  <div class="modal-backdrop" (click)="closePopups()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-head">
+        <img class="modal-img" [src]="itemSpriteSrc(c.id)" [alt]="c.id" />
+        <div>
+          <h3>{{ c.th }}</h3>
+          <small>{{ c.name }} · <code>{{ c.id }}</code> · Tier {{ c.tier }}</small>
+        </div>
+        <span class="spacer"></span>
+        <button type="button" (click)="closePopups()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="kv">
+          <span>ราคาซื้อ: <b>{{ c.buyValue > 0 ? c.buyValue + 'G' : '-' }}</b></span>
+          <span>ราคาขาย: <b>{{ c.sellValue > 0 ? c.sellValue + 'G' : '-' }}</b></span>
+          @if (c.seasons?.length) { <span>ฤดูเหมาะ: <b>{{ seasonsText(c.seasons) }}</b></span> }
+          @if (shopHint(c.id)) { <span>ร้านค้า: <b>{{ shopHint(c.id) }}</b></span> }
+        </div>
+        @if (c.desc) { <p class="desc-p">{{ c.desc }}</p> }
+      </div>
+      <div class="modal-foot">
+        <button type="button" (click)="onEditItemClick($event, c.id)">✏️ แก้ไขไอเทม</button>
+        <button type="button" class="primary" (click)="focusItem(c.id)">🎯 โฟกัสที่ไอเทมนี้</button>
+        <button type="button" (click)="closePopups()">ปิด</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Recipe Detail Popup -->
+@if (popupRecipe(); as rec) {
+  <div class="modal-backdrop" (click)="closePopups()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-head">
+        <img class="modal-img" [src]="stationSpriteSrc(rec.stations[0])" [alt]="rec.stations[0]" />
+        <div>
+          <h3>สูตรผลิต <code>{{ rec.id }}</code></h3>
+          <small>⏳ {{ rec.turns }} สัปดาห์ · ฤดูเหมาะ: {{ seasonsText(rec.favSeasons) || 'ทุกฤดู' }}</small>
+        </div>
+        <span class="spacer"></span>
+        <button type="button" (click)="closePopups()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="pop-sec">
+          <b>สถานีที่ใช้:</b>
+          <div class="pop-chips">
+            @for (stId of rec.stations; track stId) {
+              <span class="pop-chip"><img [src]="stationSpriteSrc(stId)" [alt]="stId" /> {{ cardName(stId) }}</span>
+            }
+          </div>
+        </div>
+        @if (reqAttributes(rec).length) {
+          <div class="pop-sec">
+            <b>เงื่อนไข Attribute:</b>
+            <div class="pop-chips">
+              @for (a of reqAttributes(rec); track a) { <span class="pill lock">🔒 {{ attrLabel(a) }}</span> }
+            </div>
+          </div>
+        }
+        <div class="pop-sec">
+          <b>วัตถุดิบ (คลิกเพื่อโฟกัส):</b>
+          <div class="pop-chips">
+            @for (inp of rec.inputs; track inp.cardId) {
+              <button type="button" class="pop-chip clickable" (click)="focusItem(inp.cardId)">
+                <img [src]="itemSpriteSrc(inp.cardId)" [alt]="inp.cardId" /> {{ cardName(inp.cardId) }} ×{{ inp.qty }}
+              </button>
+            }
+          </div>
+        </div>
+        <div class="pop-sec">
+          <b>ผลผลิตที่ได้ (คลิกเพื่อโฟกัส):</b>
+          <div class="pop-chips">
+            @for (out of recipeOutputs(rec); track out.cardId) {
+              <button type="button" class="pop-chip clickable" (click)="focusItem(out.cardId)">
+                <img [src]="itemSpriteSrc(out.cardId)" [alt]="out.cardId" /> {{ cardName(out.cardId) }} ×{{ out.qty }}
+              </button>
+            }
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" (click)="onEditRecipeClick($event, rec.id)">✏️ แก้ไขสูตร</button>
+        <button type="button" class="primary" (click)="focusRecipe(rec.id)">🎯 โฟกัสที่สูตรนี้</button>
+        <button type="button" (click)="closePopups()">ปิด</button>
+      </div>
+    </div>
+  </div>
+}

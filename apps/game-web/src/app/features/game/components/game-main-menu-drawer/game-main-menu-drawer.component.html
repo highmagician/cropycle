@@ -7,7 +7,6 @@
         @switch (store.cloudSync.status()) {
           @case ('synced') { ✅ ซิงก์แล้ว }
           @case ('syncing') { ⏳ กำลังซิงก์... }
-          @case ('conflict') { ⚠️ รอเลือกเซฟ }
           @case ('offline') { 📡 ออฟไลน์ }
           @case ('error') { ⚠️ ขัดข้อง }
           @default { ยังไม่เชื่อมต่อ }
@@ -61,6 +60,18 @@
       <div class="text-[11px] text-emerald-800 font-semibold">{{ msg }}</div>
     }
   </div>
+
+  <button
+    type="button"
+    class="w-full py-2 rounded-xl bg-sky-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+    [disabled]="store.content.isLoading()"
+    (click)="refreshContent.emit()"
+  >
+    {{ store.content.isLoading() ? '⏳ กำลังอัปเดตข้อมูลเกม...' : '📦 อัปเดตข้อมูลเกมล่าสุด' }}
+    @if (store.content.meta(); as meta) {
+      <span class="opacity-80 font-normal">({{ meta.source === 'firestore' ? 'Cloud ' + meta.env : 'Static' }})</span>
+    }
+  </button>
 
   <button
     type="button"

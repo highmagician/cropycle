@@ -24,9 +24,12 @@ import {
   InventoryStack,
   NpcId,
   PlotSlot,
+  RecipeDefinition,
   SceneId,
   TradeOfferItem,
   TradePurchaseItem,
+  getRecipeOutputs,
+  getRecipeReqAttributes,
 } from '../../../../core/models/game-save.models';
 import { GameStateService } from '../../../../core/services/game-state.service';
 import { BottomActionBarComponent } from '../bottom-action-bar/bottom-action-bar.component';
@@ -45,7 +48,6 @@ import {
   NpcDialogConfig,
   NpcDialogModalComponent,
 } from '../npc-dialog-modal/npc-dialog-modal.component';
-import { SyncConflictModalComponent } from '../sync-conflict-modal/sync-conflict-modal.component';
 import { TutorialSpotlightComponent } from '../tutorial-spotlight/tutorial-spotlight.component';
 import { GameIconComponent } from '../../../../shared/components/game-icon/game-icon.component';
 
@@ -107,7 +109,6 @@ type ActiveNpcDialog =
     ItemStackGridComponent,
     MissionInfoModalComponent,
     NpcDialogModalComponent,
-    SyncConflictModalComponent,
     TutorialSpotlightComponent,
     GameIconComponent,
   ],
@@ -922,7 +923,9 @@ export class GameShellComponent implements OnInit {
   onReturnHome(): void {
     this.allowExitNavigation = true;
     this.closeDrawer();
-    void this.router.navigate(['/']);
+    if (typeof window !== 'undefined') {
+      window.location.assign('/');
+    }
   }
 
   onPlotSelect(plot: PlotSlot): void {
@@ -1262,23 +1265,26 @@ export class GameShellComponent implements OnInit {
 
   async onSyncNow(): Promise<void> {
     this.settingsNotice.set('กำลังซิงก์ข้อมูลกับ Firestore...');
-    await this.store.cloudSync.pullOrPush(true);
+    await this.store.cloudSync.syncNow();
     const status = this.store.cloudSync.status();
-    if (status === 'conflict') {
-      this.settingsNotice.set('⚠️ พบข้อมูลเซฟไม่ตรงกัน กรุณาเลือกเซฟที่ต้องการเก็บไว้');
-      return;
-    }
     this.settingsNotice.set(
       status === 'synced' ? '☁️ ซิงก์ข้อมูลล่าสุดกับ Firestore สำเร็จ!' : 'ไม่สามารถซิงก์ได้ในขณะนี้',
     );
   }
 
+  async onRefreshContent(): Promise<void> {
+    this.settingsNotice.set('กำลังโหลดข้อมูลเกมล่าสุดจาก Firestore...');
+    const ok = await this.store.content.refreshContent();
+    const meta = this.store.content.meta();
+    this.settingsNotice.set(
+      ok
+        ? `📦 อัปเดตข้อมูลเกมเรียบร้อย (${meta?.source === 'firestore' ? `Firestore ${meta.env}` : 'Static'})`
+        : 'ไม่สามารถอัปเดตข้อมูลเกมได้ในขณะนี้',
+    );
+  }
+
   async onSignOutGoogle(): Promise<void> {
-    const signedOut = await this.store.cloudSync.signOutUser();
-    if (!signedOut && this.store.cloudSync.status() === 'conflict') {
-      this.settingsNotice.set('⚠️ พบข้อมูลเซฟไม่ตรงกัน กรุณาเลือกเซฟก่อนออกจากระบบ');
-      return;
-    }
+    await this.store.cloudSync.signOutUser();
     this.settingsNotice.set('ออกจากระบบ Google แล้ว (เซฟในเครื่องยังคงอยู่)');
   }
 
@@ -1411,5 +1417,17 @@ export class GameShellComponent implements OnInit {
 
   getSeedRecipeId(seedCardId: string): string {
     return `grow_${seedCardId.replace('_seed', '')}`;
+  }
+
+  getRecipeOutputs(recipe: RecipeDefinition) {
+    return getRecipeOutputs(recipe);
+  }
+
+  getRecipeReqAttributes(recipe: RecipeDefinition): string[] {
+    return getRecipeReqAttributes(recipe);
+  }
+
+  getAttributeDisplay(attrId: string) {
+    return this.store.content.getAttributeDisplay(attrId);
   }
 }

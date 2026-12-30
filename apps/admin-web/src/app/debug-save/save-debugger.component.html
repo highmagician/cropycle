@@ -1,0 +1,683 @@
+<section class="dbg-root">
+  <!-- Top Storage & Action Bar -->
+  <div class="card dbg-toolbar">
+    <div class="dbg-row">
+      <div class="dbg-subtabs">
+        <button type="button" [class.active]="storageMode() === 'local'" (click)="setStorageMode('local')">
+          💾 LocalStorage (เครื่องนี้)
+        </button>
+        <button type="button" [class.active]="storageMode() === 'firestore'" (click)="setStorageMode('firestore')">
+          ☁️ Firestore (เลือกบัญชีผู้เล่น)
+        </button>
+      </div>
+      <a class="dbg-link-btn" href="/play/farm" target="_blank" rel="noopener">🎮 เปิดหน้าเกม ↗</a>
+    </div>
+
+    @if (storageMode() === 'local') {
+      <div class="dbg-row">
+        <label class="dbg-inline-field">
+          <span>Save Key (LocalStorage)</span>
+          <select [ngModel]="selectedKey()" (ngModelChange)="onSelectKey($event)">
+            @for (k of availableKeys(); track k) {
+              <option [value]="k">{{ k }}</option>
+            }
+          </select>
+        </label>
+
+        <div class="dbg-actions">
+          <button type="button" (click)="refreshKeyList(); loadSelectedSave()">🔄 โหลดใหม่</button>
+          <button type="button" class="primary" [disabled]="!save()" (click)="saveCurrent()">
+            💾 บันทึกลง LocalStorage{{ dirty() ? ' *' : '' }}
+          </button>
+          <button type="button" [disabled]="!save()" (click)="copyJson()">📋 คัดลอก JSON</button>
+          <button type="button" [disabled]="!save()" (click)="downloadJson()">📤 ส่งออก</button>
+          <label class="dbg-upload-btn">
+            📥 นำเข้า JSON
+            <input type="file" accept="application/json,.json" (change)="onUploadJsonFile($event)" />
+          </label>
+          <button type="button" class="danger" [disabled]="!save()" (click)="deleteCurrentSave()">🗑️ ลบ Save</button>
+        </div>
+      </div>
+    } @else {
+      <!-- Firestore Auth & Player Selector -->
+      @if (!fb.isSignedIn()) {
+        <div class="dbg-row">
+          <span class="muted">ล็อกอินด้วย Google Account ที่มีสิทธิ์ Admin / Owner เพื่อดูและแก้ไขเซฟของผู้เล่นบน Firestore</span>
+          <button type="button" class="primary" (click)="onCloudSignIn()">🔐 เข้าสู่ระบบด้วย Google</button>
+        </div>
+      } @else if (!fb.isAdmin()) {
+        <div class="dbg-row">
+          <span class="muted">⛔ บัญชี <b>{{ fb.user()?.email }}</b> ยังไม่มีสิทธิ์ Admin (ติดต่อ Owner: <code>{{ bootstrapOwnerEmail }}</code>)</span>
+          <button type="button" (click)="onCloudSignOut()">ออกจากระบบ</button>
+        </div>
+      } @else {
+        <div class="dbg-row">
+          <span class="muted">
+            เข้าสู่ระบบ: <b>{{ fb.user()?.email }}</b>
+            ({{ fb.isOwner() ? '👑 Owner' : '🛡️ Admin' }})
+          </span>
+          <div class="dbg-actions">
+            <button type="button" (click)="refreshPlayers()" [disabled]="cloudLoading()">🔄 รีเฟรชรายชื่อผู้เล่น</button>
+            <button type="button" (click)="onCloudSignOut()">ออกจากระบบ</button>
+          </div>
+        </div>
+
+        <div class="dbg-add-bar">
+          <select [ngModel]="selectedPlayerUid()" (ngModelChange)="onSelectPlayer($event)">
+            <option value="">-- เลือกผู้เล่นจาก Firestore ({{ players().length }} บัญชี) --</option>
+            @for (pl of players(); track pl.uid) {
+              <option [value]="pl.uid">
+                {{ pl.displayName || 'ไม่มีชื่อ' }} ({{ pl.email || pl.uid }})
+              </option>
+            }
+          </select>
+          <input
+            placeholder="หรือกรอก UID โดยตรง..."
+            [ngModel]="manualUid()"
+            (ngModelChange)="manualUid.set($event)"
+          />
+          <button type="button" [disabled]="cloudLoading()" (click)="loadCloudSave()">
+            {{ cloudLoading() ? 'กำลังโหลด...' : '☁️ โหลดเซฟ' }}
+          </button>
+        </div>
+
+        <div class="dbg-actions">
+          <button
+            type="button"
+            class="primary"
+            [disabled]="!save() || cloudSaving() || !loadedCloudUid()"
+            (click)="saveCurrent()"
+          >
+            {{ cloudSaving() ? 'กำลังบันทึก...' : '☁️ บันทึกขึ้น Firestore' }}{{ dirty() ? ' *' : '' }}
+          </button>
+          <button type="button" [disabled]="!save()" (click)="copyJson()">📋 คัดลอก JSON</button>
+          <button type="button" [disabled]="!save()" (click)="downloadJson()">📤 ส่งออก</button>
+          <label class="dbg-upload-btn">
+            📥 นำเข้า JSON
+            <input type="file" accept="application/json,.json" (change)="onUploadJsonFile($event)" />
+          </label>
+          <button
+            type="button"
+            class="danger"
+            [disabled]="!loadedCloudUid() || cloudSaving()"
+            (click)="deleteCurrentSave()"
+          >
+            🗑️ ลบ Save บน Cloud
+          </button>
+        </div>
+      }
+    }
+
+    <div class="dbg-meta-row">
+      <label class="dbg-check">
+        <input
+          type="checkbox"
+          [ngModel]="bumpUpdatedAtOnSave()"
+          (ngModelChange)="bumpUpdatedAtOnSave.set($event)"
+        />
+        <span>อัปเดต <code>updatedAt</code> เป็นเวลาปัจจุบันทุกครั้งที่บันทึก (ปิดได้ถ้าต้องการทดสอบ Sync Conflict)</span>
+      </label>
+      @if (dirty()) {
+        <span class="badge warn">● มีการแก้ไขที่ยังไม่บันทึก</span>
+      }
+    </div>
+
+    @if (fb.authError(); as aErr) {
+      <div class="dbg-notice err">{{ aErr }}</div>
+    }
+    @if (notice(); as n) {
+      <div class="dbg-notice" [class.err]="n.kind === 'err'">{{ n.text }}</div>
+    }
+  </div>
+
+  @if (!save(); as noSave) {
+    <div class="card dbg-empty">
+      @if (storageMode() === 'local') {
+        <h3>ไม่พบข้อมูลเซฟใน <code>{{ selectedKey() }}</code></h3>
+        <p>
+          เปิดหน้าเกม <a href="/play/farm" target="_blank" rel="noopener">/play/farm</a> อย่างน้อย 1 ครั้งเพื่อให้เกมสร้างเซฟเริ่มต้น
+          หรือนำเข้าไฟล์ Save JSON ด้วยปุ่ม <b>📥 นำเข้า JSON</b> ด้านบน
+        </p>
+      } @else {
+        <h3>เลือกบัญชีผู้เล่นเพื่อโหลดเซฟจาก Firestore</h3>
+        <p>
+          เลือกจากรายชื่อด้านบน หรือกรอก UID ของผู้เล่นแล้วกด <b>☁️ โหลดเซฟ</b>
+          (ผู้เล่นที่เคยซิงก์หลังจากอัปเดตนี้จะปรากฏในรายชื่ออัตโนมัติ)
+        </p>
+      }
+    </div>
+  } @else {
+    @let s = save()!;
+
+    <!-- Quick Summary Strip -->
+    <div class="dbg-summary">
+      <span>📅 ปี {{ s.year }} · สัปดาห์ {{ s.week }}/48 ({{ s.season }})</span>
+      <span>🪙 เหรียญ: <b>{{ totalGold() }}G</b></span>
+      <span>🎒 กระเป๋า: <b>{{ s.inventory.length }}</b> ชิ้น</span>
+      <span>🌱 แปลง/สถานี: <b>{{ s.plots.length }}</b></span>
+      <span>🛠️ เครื่องมือ: <b>{{ s.tools.length }}</b></span>
+      <span>🕒 updatedAt: <code>{{ s.updatedAt }}</code></span>
+    </div>
+
+    <!-- Section Sub-Tabs -->
+    <div class="dbg-subtabs">
+      @for (sec of sections; track sec.id) {
+        <button
+          type="button"
+          [class.active]="activeSection() === sec.id"
+          (click)="activeSection.set(sec.id)"
+        >
+          {{ sec.label }}
+        </button>
+      }
+    </div>
+
+    @switch (activeSection()) {
+      <!-- 1. WORLD & TIME -->
+      @case ('world') {
+        <div class="dbg-grid-2">
+          <div class="card">
+            <h3>🗓️ เวลา ฤดู และฉาก</h3>
+            <div class="dbg-form-grid">
+              <label>
+                ปี (Year)
+                <input type="number" min="1" [ngModel]="s.year" (ngModelChange)="setYear($event)" />
+              </label>
+              <label>
+                สัปดาห์ (Week 1–48)
+                <input type="number" min="1" max="48" [ngModel]="s.week" (ngModelChange)="setWeek($event, true)" />
+              </label>
+              <label>
+                ฤดู (Season)
+                <select [ngModel]="s.season" (ngModelChange)="setSeason($event)">
+                  @for (se of seasonList; track se.id) {
+                    <option [value]="se.id">{{ se.label }}</option>
+                  }
+                </select>
+              </label>
+              <label>
+                ฉากปัจจุบัน (Scene)
+                <select [ngModel]="s.activeScene" (ngModelChange)="setScene($event)">
+                  <option value="farm">🌾 ที่นา (farm)</option>
+                  <option value="village">🏘️ หมู่บ้าน (village)</option>
+                </select>
+              </label>
+              <label>
+                สถานะเกม (Phase)
+                <select [ngModel]="s.phase" (ngModelChange)="setPhase($event)">
+                  <option value="playing">playing</option>
+                  <option value="victory">victory</option>
+                  <option value="bankruptcy">bankruptcy</option>
+                </select>
+              </label>
+              <label>
+                Tutorial Step (เว้นว่าง = ปิด)
+                <input
+                  type="text"
+                  placeholder="null"
+                  [ngModel]="s.flags.world.tutorialStep === null ? '' : s.flags.world.tutorialStep"
+                  (ngModelChange)="setTutorialStep($event)"
+                />
+              </label>
+            </div>
+
+            <div class="dbg-presets">
+              <span class="muted">วาร์ปสัปดาห์ด่วน:</span>
+              <button type="button" (click)="setWeek(1)">W1 ต้นร้อน</button>
+              <button type="button" (click)="setWeek(12)">W12 ปลายร้อน</button>
+              <button type="button" (click)="setWeek(13)">W13 ต้นร่วง</button>
+              <button type="button" (click)="setWeek(24)">W24 ปลายร่วง</button>
+              <button type="button" (click)="setWeek(25)">W25 ต้นหนาว</button>
+              <button type="button" (click)="setWeek(36)">W36 ปลายหนาว</button>
+              <button type="button" (click)="setWeek(37)">W37 ต้นใบไม้ผลิ</button>
+              <button type="button" (click)="setWeek(48)">W48 ปลายปี</button>
+            </div>
+
+            <div class="dbg-timestamp-box">
+              <label>
+                updatedAt (ISO Timestamp — ใช้ทดสอบ Sync Conflict ได้)
+                <input type="text" [ngModel]="s.updatedAt" (ngModelChange)="setUpdatedAt($event)" />
+              </label>
+              <div class="dbg-presets">
+                <button type="button" (click)="setUpdatedAtNow()">ตอนนี้</button>
+                <button type="button" (click)="shiftUpdatedAtMinutes(-60)">-1 ชม.</button>
+                <button type="button" (click)="shiftUpdatedAtMinutes(-1440)">-1 วัน</button>
+                <button type="button" (click)="shiftUpdatedAtMinutes(60)">+1 ชม.</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>🚩 World Flags</h3>
+            <div class="dbg-checklist">
+              <label class="dbg-check">
+                <input type="checkbox" [ngModel]="s.flags.world.foragedThisWeek" (ngModelChange)="setWorldFlag('foragedThisWeek', $event)" />
+                <span><code>foragedThisWeek</code> (เก็บสมุนไพรป่าสัปดาห์นี้แล้ว)</span>
+              </label>
+              <label class="dbg-check">
+                <input type="checkbox" [ngModel]="!!s.flags.world.dugPlotThisWeek" (ngModelChange)="setWorldFlag('dugPlotThisWeek', $event)" />
+                <span><code>dugPlotThisWeek</code> (ขุดแปลงสัปดาห์นี้แล้ว)</span>
+              </label>
+              <label class="dbg-check">
+                <input type="checkbox" [ngModel]="s.flags.world.tutorialDone" (ngModelChange)="setWorldFlag('tutorialDone', $event)" />
+                <span><code>tutorialDone</code> (จบ Tutorial แล้ว)</span>
+              </label>
+              <label class="dbg-check">
+                <input type="checkbox" [ngModel]="s.flags.world.tutorialRewardClaimed" (ngModelChange)="setWorldFlag('tutorialRewardClaimed', $event)" />
+                <span><code>tutorialRewardClaimed</code> (รับรางวัล Tutorial แล้ว)</span>
+              </label>
+              <label class="dbg-check">
+                <input type="checkbox" [ngModel]="s.flags.world.seenIntro" (ngModelChange)="setWorldFlag('seenIntro', $event)" />
+                <span><code>seenIntro</code> (ดูฉากเปิดเรื่องแล้ว)</span>
+              </label>
+              <label class="dbg-check">
+                <input type="checkbox" [ngModel]="!!s.flags.world.pendingSeasonIntro" (ngModelChange)="setWorldFlag('pendingSeasonIntro', $event)" />
+                <span><code>pendingSeasonIntro</code> (รอแสดงบทนำฤดู)</span>
+              </label>
+              <label class="dbg-check">
+                <input type="checkbox" [ngModel]="!!s.flags.world.pendingSeasonEnd" (ngModelChange)="setWorldFlag('pendingSeasonEnd', $event)" />
+                <span><code>pendingSeasonEnd</code> (รอแสดงบทสรุปสิ้นฤดู)</span>
+              </label>
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- 2. INVENTORY -->
+      @case ('inventory') {
+        <div class="card">
+          <h3>➕ เพิ่มไอเทม / เหรียญเข้ากระเป๋า</h3>
+          <div class="dbg-add-bar">
+            <select [ngModel]="addCardId()" (ngModelChange)="addCardId.set($event)">
+              @for (c of allCards(); track c.id) {
+                <option [value]="c.id">{{ c.th }} ({{ c.id }} · {{ c.sellValue }}G)</option>
+              }
+            </select>
+            <select class="w-auto" [ngModel]="addCardQuality()" (ngModelChange)="addCardQuality.set($event)">
+              <option value="normal">normal</option>
+              <option value="silver">silver</option>
+              <option value="gold">gold</option>
+            </select>
+            <input class="w-num" type="number" min="1" max="200" [ngModel]="addCardQty()" (ngModelChange)="addCardQty.set($event)" />
+            <button type="button" class="primary" (click)="addInventoryItems()">+ เพิ่ม</button>
+          </div>
+          <div class="dbg-presets">
+            <span class="muted">เพิ่มเหรียญด่วน:</span>
+            <button type="button" (click)="addInventoryItems('gold_coin', 10, 'normal')">+10G</button>
+            <button type="button" (click)="addInventoryItems('gold_coin', 50, 'normal')">+50G</button>
+            <button type="button" (click)="addInventoryItems('gold_coin', 100, 'normal')">+100G</button>
+            <span class="spacer"></span>
+            <button type="button" class="danger" (click)="clearInventory()">🧹 ล้างกระเป๋าทั้งหมด</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="dbg-row">
+            <h3>🎒 รายการในกระเป๋า ({{ s.inventory.length }} ชิ้น)</h3>
+            <input
+              class="dbg-search"
+              placeholder="กรองไอเทมในกระเป๋า..."
+              [ngModel]="invSearch()"
+              (ngModelChange)="invSearch.set($event)"
+            />
+          </div>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>ไอเทม</th>
+                  <th>ID</th>
+                  <th>คุณภาพ</th>
+                  <th class="num">จำนวน</th>
+                  <th>จัดการ</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (g of inventoryGroups(); track g.key) {
+                  <tr>
+                    <td>
+                      <span class="inline-item">
+                        @if (iconSrc(g.cardId); as src) {
+                          <img class="mini-icon" [src]="src" alt="" />
+                        }
+                        <b>{{ g.card?.th ?? g.cardId }}</b>
+                      </span>
+                    </td>
+                    <td><code>{{ g.cardId }}</code></td>
+                    <td><span class="tag">{{ g.quality }}</span></td>
+                    <td class="num"><b>{{ g.count }}</b></td>
+                    <td class="dbg-cell-actions">
+                      <button type="button" (click)="adjustInventoryGroup(g.cardId, g.quality, -5)">-5</button>
+                      <button type="button" (click)="adjustInventoryGroup(g.cardId, g.quality, -1)">-1</button>
+                      <button type="button" (click)="adjustInventoryGroup(g.cardId, g.quality, 1)">+1</button>
+                      <button type="button" (click)="adjustInventoryGroup(g.cardId, g.quality, 5)">+5</button>
+                      <button type="button" class="danger" (click)="removeInventoryGroup(g.cardId, g.quality)">✕</button>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="5" class="muted center">ไม่มีไอเทมในกระเป๋า</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      }
+
+      <!-- 3. PLOTS & STATIONS -->
+      @case ('plots') {
+        <div class="card">
+          <div class="dbg-add-bar">
+            <select [ngModel]="addStationId()" (ngModelChange)="addStationId.set($event)">
+              @for (st of stationCards(); track st.id) {
+                <option [value]="st.id">{{ st.th }} ({{ st.id }})</option>
+              }
+            </select>
+            <button type="button" class="primary" (click)="addPlot()">+ เพิ่มแปลง / สถานี</button>
+            <button type="button" (click)="finishAllPlotsNow()">⚡ เร่งทุกแปลงให้พร้อมเก็บ (0w)</button>
+          </div>
+        </div>
+
+        <div class="dbg-plots-grid">
+          @for (p of s.plots; track p.id; let idx = $index) {
+            <div class="card dbg-plot-card">
+              <div class="dbg-row">
+                <span class="inline-item">
+                  @if (iconSrc(p.stationId); as src) {
+                    <img class="mini-icon" [src]="src" alt="" />
+                  }
+                  <b>#{{ idx + 1 }} {{ cardName(p.stationId) }}</b>
+                  <span class="tag">{{ p.kind }}</span>
+                </span>
+                <button type="button" class="danger" (click)="removePlot(p.id)">ลบ</button>
+              </div>
+
+              @if ((p.diggingWeeks ?? 0) > 0) {
+                <div class="dbg-dig-bar">
+                  <span>⛏️ กำลังขุดแปลง (เหลือ {{ p.diggingWeeks }}w)</span>
+                  <button type="button" (click)="clearPlotDigging(p.id)">ขุดเสร็จทันที</button>
+                </div>
+              }
+
+              <label>
+                สูตรที่กำลังปลูก/ผลิต
+                <select [ngModel]="p.job?.recipeId ?? ''" (ngModelChange)="assignPlotRecipe(p.id, $event)">
+                  <option value="">-- ว่าง (ไม่มีงาน) --</option>
+                  @for (r of recipesForPlot(p); track r.id) {
+                    <option [value]="r.id">{{ cardName(r.outputCardId) }} ×{{ r.qty }} ({{ r.turns }}w · {{ r.id }})</option>
+                  }
+                </select>
+              </label>
+
+              @if (p.job; as job) {
+                <div class="dbg-form-grid">
+                  <label>
+                    เหลือ (remainingWeeks)
+                    <input
+                      type="number"
+                      min="0"
+                      [ngModel]="job.remainingWeeks"
+                      (ngModelChange)="setPlotJobField(p.id, 'remainingWeeks', $event)"
+                    />
+                  </label>
+                  <label>
+                    ทั้งหมด (totalWeeks)
+                    <input
+                      type="number"
+                      min="1"
+                      [ngModel]="job.totalWeeks"
+                      (ngModelChange)="setPlotJobField(p.id, 'totalWeeks', $event)"
+                    />
+                  </label>
+                  <label>
+                    จำนวนผลผลิต (qty)
+                    <input
+                      type="number"
+                      min="1"
+                      [ngModel]="job.qty"
+                      (ngModelChange)="setPlotJobField(p.id, 'qty', $event)"
+                    />
+                  </label>
+                  <label>
+                    คุณภาพ
+                    <select [ngModel]="job.quality" (ngModelChange)="setPlotJobQuality(p.id, $event)">
+                      <option value="normal">normal</option>
+                      <option value="silver">silver</option>
+                      <option value="gold">gold</option>
+                    </select>
+                  </label>
+                </div>
+                <div class="dbg-presets">
+                  <button type="button" (click)="setPlotJobField(p.id, 'remainingWeeks', 0)">⚡ พร้อมเก็บเกี่ยว (0w)</button>
+                  <button type="button" (click)="adjustPlotRemainingWeeks(p.id, -1)">-1w</button>
+                  <button type="button" (click)="adjustPlotRemainingWeeks(p.id, 1)">+1w</button>
+                </div>
+              }
+            </div>
+          } @empty {
+            <div class="card muted center">ยังไม่มีแปลงหรือสถานีในฟาร์ม</div>
+          }
+        </div>
+      }
+
+      <!-- 4. TOOLS & UPGRADES -->
+      @case ('tools') {
+        <div class="dbg-grid-2">
+          <div class="card">
+            <div class="dbg-row">
+              <h3>🛠️ เครื่องมือและทักษะที่ปลดล็อก</h3>
+              <button type="button" (click)="unlockAllTools()">ปลดล็อกทั้งหมด</button>
+            </div>
+            <div class="dbg-checklist">
+              @for (t of toolCards(); track t.id) {
+                <label class="dbg-check">
+                  <input
+                    type="checkbox"
+                    [checked]="s.tools.includes(t.id)"
+                    (change)="toggleTool(t.id)"
+                  />
+                  <span class="inline-item">
+                    @if (iconSrc(t.id); as src) {
+                      <img class="mini-icon" [src]="src" alt="" />
+                    }
+                    <b>{{ t.th }}</b> <code>({{ t.id }})</code>
+                  </span>
+                </label>
+              }
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>✨ อัปเกรด / เปิร์กถาวร (unlockedUpgrades)</h3>
+            <div class="dbg-checklist">
+              @for (u of knownUpgrades; track u.id) {
+                <label class="dbg-check">
+                  <input
+                    type="checkbox"
+                    [checked]="s.flags.oneTimeQuests.unlockedUpgrades.includes(u.id)"
+                    (change)="toggleUpgrade(u.id)"
+                  />
+                  <span><b>{{ u.label }}</b> <code>({{ u.id }})</code></span>
+                </label>
+              }
+            </div>
+            <div class="dbg-add-bar" style="margin-top: 12px;">
+              <input
+                placeholder="เพิ่ม upgrade id อื่นๆ..."
+                [ngModel]="customUpgradeId()"
+                (ngModelChange)="customUpgradeId.set($event)"
+              />
+              <button type="button" (click)="addCustomUpgrade()">+ เพิ่ม</button>
+            </div>
+            @if (s.flags.oneTimeQuests.unlockedUpgrades.length > 0) {
+              <div class="dbg-tags">
+                @for (u of s.flags.oneTimeQuests.unlockedUpgrades; track u) {
+                  <span class="tag">
+                    {{ u }}
+                    <button type="button" class="tag-x" (click)="toggleUpgrade(u)">×</button>
+                  </span>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      <!-- 5. NPCS & QUESTS -->
+      @case ('quests') {
+        <div class="dbg-grid-2">
+          <div class="card">
+            <div class="dbg-row">
+              <h3>❤️ ความสัมพันธ์ NPC (0–5 หัวใจ)</h3>
+              <button type="button" (click)="maxAllNpcHearts()">❤️ เต็มทุกคน (5)</button>
+            </div>
+            <div class="dbg-form-grid">
+              @for (npcId of villagers; track npcId) {
+                <label>
+                  <span class="inline-item">
+                    @if (iconSrc(npcId); as src) {
+                      <img class="npc-chip-icon" [src]="src" alt="" />
+                    }
+                    {{ npcName(npcId) }} ({{ npcId }})
+                  </span>
+                  <input
+                    type="number"
+                    min="0"
+                    max="5"
+                    [ngModel]="s.flags.npcFavor[npcId]"
+                    (ngModelChange)="setNpcHearts(npcId, $event)"
+                  />
+                </label>
+              }
+            </div>
+
+            <h3 style="margin-top: 16px;">🏘️ ชาวบ้านที่อยู่หมู่บ้านสัปดาห์นี้</h3>
+            <div class="dbg-presets">
+              @for (npcId of villagers; track npcId) {
+                <label class="dbg-check-pill">
+                  <input
+                    type="checkbox"
+                    [checked]="s.villageVisitors.includes(npcId)"
+                    (change)="toggleVisitor(npcId)"
+                  />
+                  <span>{{ npcName(npcId) }}</span>
+                </label>
+              }
+            </div>
+
+            <h3 style="margin-top: 16px;">🔗 ความคืบหน้าเควสต์ต่อเนื่อง (questChainProgress)</h3>
+            <div class="dbg-form-grid">
+              @for (ch of bundle()?.questChains ?? []; track ch.id) {
+                <label>
+                  {{ ch.title }} (0–{{ ch.steps.length }})
+                  <input
+                    type="number"
+                    min="0"
+                    [max]="ch.steps.length"
+                    [ngModel]="getChainProgress(ch.id)"
+                    (ngModelChange)="setChainProgress(ch.id, $event)"
+                  />
+                </label>
+              }
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>🎯 ภารกิจประจำฤดูปัจจุบัน (seasonalMission)</h3>
+            @if (s.seasonalMission; as m) {
+              <p class="meta"><b>{{ m.title }}</b> (<code>{{ m.id }}</code> · {{ m.objectiveType }})</p>
+              <div class="dbg-form-grid" style="margin-top: 8px;">
+                <label>
+                  สถานะ
+                  <select [ngModel]="m.status" (ngModelChange)="setSeasonalMissionStatus($event)">
+                    <option value="active">active</option>
+                    <option value="completed">completed</option>
+                    <option value="failed">failed</option>
+                  </select>
+                </label>
+                <label>
+                  เป้าหมาย (targetAssets)
+                  <input
+                    type="number"
+                    min="0"
+                    [ngModel]="m.targetAssets"
+                    (ngModelChange)="setSeasonalMissionNumber('targetAssets', $event)"
+                  />
+                </label>
+                <label>
+                  รางวัลฐาน (baseGoldReward)
+                  <input
+                    type="number"
+                    min="0"
+                    [ngModel]="m.baseGoldReward"
+                    (ngModelChange)="setSeasonalMissionNumber('baseGoldReward', $event)"
+                  />
+                </label>
+                <label>
+                  โบนัสทันเวลา (onTimeBonusGold)
+                  <input
+                    type="number"
+                    min="0"
+                    [ngModel]="m.onTimeBonusGold"
+                    (ngModelChange)="setSeasonalMissionNumber('onTimeBonusGold', $event)"
+                  />
+                </label>
+              </div>
+            } @else {
+              <p class="muted">ไม่มีภารกิจประจำฤดูที่กำลังทำงานอยู่</p>
+            }
+
+            <div class="dbg-add-bar" style="margin-top: 12px;">
+              <select [ngModel]="selectedMissionPresetId()" (ngModelChange)="selectedMissionPresetId.set($event)">
+                <option value="">-- เปลี่ยนภารกิจเป็น... --</option>
+                @for (pm of allMissionPresets(); track pm.id) {
+                  <option [value]="pm.id">{{ pm.storyOrder ? '#' + pm.storyOrder + ' ' : '' }}{{ pm.title }} ({{ pm.id }})</option>
+                }
+              </select>
+              <button type="button" [disabled]="!selectedMissionPresetId()" (click)="applyMissionPreset()">ตั้งเป็นภารกิจนี้</button>
+            </div>
+
+            <h4 style="margin-top: 14px;">ภารกิจฤดูที่ทำสำเร็จแล้ว ({{ s.flags.oneTimeQuests.completedSeasonalMissionIds?.length ?? 0 }})</h4>
+            <div class="dbg-tags">
+              @for (id of s.flags.oneTimeQuests.completedSeasonalMissionIds ?? []; track id) {
+                <span class="tag">{{ id }} <button type="button" class="tag-x" (click)="removeIdFromFlagList('completedSeasonalMissionIds', id)">×</button></span>
+              } @empty {
+                <span class="muted">-</span>
+              }
+            </div>
+
+            <h4 style="margin-top: 10px;">ภารกิจฤดูที่ล้มเหลว ({{ s.flags.oneTimeQuests.failedSeasonalMissionIds?.length ?? 0 }})</h4>
+            <div class="dbg-tags">
+              @for (id of s.flags.oneTimeQuests.failedSeasonalMissionIds ?? []; track id) {
+                <span class="tag">{{ id }} <button type="button" class="tag-x" (click)="removeIdFromFlagList('failedSeasonalMissionIds', id)">×</button></span>
+              } @empty {
+                <span class="muted">-</span>
+              }
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- 6. RAW JSON -->
+      @case ('json') {
+        <div class="card">
+          <div class="dbg-row">
+            <h3>📝 แก้ไข Raw GameSaveState JSON โดยตรง</h3>
+            <div class="dbg-actions">
+              <button type="button" (click)="syncRawJsonFromState()">🔄 รีเฟรชจากฟอร์ม</button>
+              <button type="button" class="primary" (click)="applyRawJson()">✅ ใช้งาน JSON นี้</button>
+            </div>
+          </div>
+          @if (jsonError(); as jErr) {
+            <div class="dbg-notice err">JSON Error: {{ jErr }}</div>
+          }
+          <textarea
+            class="dbg-json-area"
+            rows="26"
+            [ngModel]="rawJson()"
+            (ngModelChange)="rawJson.set($event)"
+          ></textarea>
+        </div>
+      }
+    }
+  }
+</section>

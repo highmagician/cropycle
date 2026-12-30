@@ -6,7 +6,7 @@ import { NpcId, PlotSlot, ShortQuestPool, ShortQuestState } from '../models/game
  * are fetched from apps/game-api via RemoteGameContentService (/api/v1/content/bundle.json).
  */
 export const GAME_CONSTANTS = {
-  SAVE_VERSION: 2,
+  SAVE_VERSION: 3,
   STORAGE_PREFIX: 'cropycle_ng_save_',
   WEEKS_PER_SEASON: 12,
   MAX_WEEKS: 48,

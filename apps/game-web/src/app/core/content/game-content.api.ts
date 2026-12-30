@@ -1,7 +1,6 @@
 import { InjectionToken } from '@angular/core';
 import {
   CardDefinition,
-  CardQuality,
   FestivalDefinition,
   MetaUpgradeDefinition,
   NpcDefinition,
@@ -11,42 +10,25 @@ import {
   RecipeDefinition,
   SeasonDefinition,
   SeasonId,
-  SeasonalMissionDefinition,
   ShortQuestPool,
   StartingDeckDefinition,
 } from '../models/game-save.models';
+import {
+  GameContentBundle,
+  GameContentLoadOptions,
+  GameContentMetadata,
+} from './game-content.types';
 
-export interface GameContentBundle {
-  schemaVersion: number;
-  items: Record<string, CardDefinition>;
-  stations: Record<string, CardDefinition>;
-  tools: Record<string, CardDefinition>;
-  cards: Record<string, CardDefinition>;
-  qualityMultipliers: Record<CardQuality, { label: string; badge: string; mult: number }>;
-  recipes: readonly RecipeDefinition[];
-  seasons: readonly SeasonDefinition[];
-  seasonMap: Record<SeasonId, SeasonDefinition>;
-  festivals: Record<number, FestivalDefinition>;
-  seasonalSeedsBySeason: Record<SeasonId, string[]>;
-  npcs: Record<NpcId, NpcDefinition>;
-  roamingNpcIds: Array<Exclude<NpcId, 'grandpa' | 'somsri'>>;
-  questPerks: readonly QuestPerkDefinition[];
-  questChains: readonly QuestChainDefinition[];
-  shortQuestPool: ShortQuestPool;
-  metaUpgrades: readonly MetaUpgradeDefinition[];
-  startingDecks: readonly StartingDeckDefinition[];
-  seasonalStoryMissions: readonly SeasonalMissionDefinition[];
-  repeatableSeasonalMissions: Record<SeasonId, SeasonalMissionDefinition>;
-}
+export * from './game-content.types';
 
 /**
  * Backend-ready async contract for loading game content catalogs.
- * Implementations fetch versioned JSON from apps/game-api (/api/v1/content/*)
- * without touching UI or GameStateService.
+ * Primary source: Firestore `game_content/{env}` with localStorage SWR cache,
+ * with automatic fallback to static `/api/v1/content/bundle.json`.
  */
 export interface GameContentApi {
-  /** GET /api/v1/content/bundle.json */
-  loadContentBundle(): Promise<GameContentBundle>;
+  loadContentBundle(options?: GameContentLoadOptions): Promise<GameContentBundle>;
+  getLastLoadedMeta?(): GameContentMetadata | null;
   /** GET /api/v1/content/items.json */
   getItems(): Promise<Record<string, CardDefinition>>;
   /** GET /api/v1/content/stations-tools.json */

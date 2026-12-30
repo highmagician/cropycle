@@ -1,176 +1,139 @@
 <header>
   <h1><img class="mini-icon" [src]="iconSrc('wheat')" alt="" /> Cropycle Admin</h1>
   <nav>
-    <button [class.active]="tab() === 'items'" (click)="tab.set('items')">
+    <button [class.active]="tab() === 'items'" (click)="selectTab('items')">
       <img class="mini-icon" [src]="iconSrc('bag')" alt="" /> ไอเทม
     </button>
-    <button [class.active]="tab() === 'quests'" (click)="tab.set('quests')">
-      <img class="mini-icon" [src]="iconSrc('quest_scroll')" alt="" /> ลำดับเควสต์
+    <button [class.active]="tab() === 'attributes'" (click)="selectTab('attributes')">
+      ✨ Attributes
     </button>
-    <button [class.active]="tab() === 'npcs'" (click)="tab.set('npcs')">
-      <img class="mini-icon" [src]="iconSrc('somsri')" alt="" /> บทพูด NPC
+    <button [class.active]="tab() === 'recipes'" (click)="selectTab('recipes')">
+      <img class="mini-icon" [src]="iconSrc('hoe')" alt="" /> สูตรปลูก/ผลิต
+    </button>
+    <button [class.active]="tab() === 'tree'" (click)="selectTab('tree')">
+      🌳 Item Tree
+    </button>
+    <button [class.active]="tab() === 'quests'" (click)="selectTab('quests')">
+      <img class="mini-icon" [src]="iconSrc('quest_scroll')" alt="" /> เควสต์
+    </button>
+    <button [class.active]="tab() === 'npcs'" (click)="selectTab('npcs')">
+      <img class="mini-icon" [src]="iconSrc('somsri')" alt="" /> NPC
+    </button>
+    <button [class.active]="tab() === 'json'" (click)="selectTab('json')">
+      📝 Raw JSON
+    </button>
+    <button [class.active]="tab() === 'debug'" (click)="selectTab('debug')">
+      <img class="mini-icon" [src]="iconSrc('settings')" alt="" /> Debug Save
+    </button>
+    <button [class.active]="tab() === 'admins'" (click)="selectTab('admins')">
+      <img class="mini-icon" [src]="iconSrc('npc_kamphon')" alt="" /> จัดการ Admin
     </button>
   </nav>
   <span class="spacer"></span>
-  <button class="reload" (click)="loadContent()" [disabled]="loading()">🔄 รีโหลด</button>
-  <span class="ro">อ่านอย่างเดียว</span>
+  <select
+    class="env-select"
+    [ngModel]="contentEnv()"
+    (ngModelChange)="onChangeEnv($event)"
+    title="เลือก Environment ของ game_content บน Firestore"
+  >
+    <option value="stg">STG</option>
+    <option value="prod">PROD</option>
+  </select>
+  <button class="reload" (click)="loadFromFirestore()" [disabled]="loading()">
+    ☁️ โหลด {{ contentEnv().toUpperCase() }}
+  </button>
+  <button
+    class="reload primary"
+    (click)="publishCurrentToFirestore()"
+    [disabled]="loading() || publishing() || !bundle()"
+  >
+    {{ publishing() ? '⏳ กำลังบันทึก...' : '💾 บันทึก ' + contentEnv().toUpperCase() }}{{ contentDirty() ? ' *' : '' }}
+  </button>
+  <button class="reload" (click)="loadStaticBundle()" [disabled]="loading()" title="โหลดค่าเริ่มต้นจาก Static JSON (ไม่ใช้โควต้า Firestore)">
+    📦 Static
+  </button>
+  <span class="ro">
+    {{
+      contentSource() === 'firestore'
+        ? '☁️ Firestore (' + contentEnv() + ')'
+        : contentSource() === 'static'
+          ? '📦 Static (0 reads)'
+          : 'กำลังโหลด...'
+    }}
+  </span>
 </header>
 
 <main>
+@if (contentNotice(); as msg) {
+  <div class="status" style="margin-bottom: 12px; padding: 10px 14px; text-align: left;">{{ msg }}</div>
+}
 @if (loading() && !bundle()) {
-  <div class="status">กำลังโหลดข้อมูลเกมจาก /api/v1/content/bundle.json ...</div>
+  <div class="status">กำลังโหลดข้อมูลเกมจาก Static bundle ...</div>
 } @else if (error() && !bundle()) {
   <div class="status error">
     <p>โหลดข้อมูลเกมไม่สำเร็จ: {{ error() }}</p>
-    <button (click)="loadContent()">ลองใหม่</button>
+    <button (click)="loadStaticBundle()">ลองใหม่</button>
   </div>
 } @else {
-@switch (tab()) {
-  @case ('items') {
-    <div class="bar">
-      <input placeholder="ค้นหา id / ชื่อ / คำอธิบาย" [ngModel]="search()" (ngModelChange)="search.set($event)" />
-      <select [ngModel]="type()" (ngModelChange)="type.set($event)">
-        <option value="">ทุกประเภท</option>
-        @for (t of types; track t[0]) { <option [value]="t[0]">{{ t[1] }}</option> }
-      </select>
-      <select [ngModel]="sortKey()" (ngModelChange)="sortKey.set($event)">
-        <option value="tier">เรียงตาม tier</option>
-        <option value="sellValue">เรียงตามราคาขาย</option>
-        <option value="buyValue">เรียงตามราคาซื้อ</option>
-        <option value="th">เรียงตามชื่อ</option>
-      </select>
-      <span class="count">{{ items().length }} รายการ</span>
-    </div>
-    <div class="scroll">
-    <table>
-      <thead><tr><th></th><th>ชื่อ</th><th>id</th><th>ประเภท</th><th>Tier</th><th>ขาย</th><th>ซื้อ</th><th>ฤดู</th><th>ต้องใช้</th><th>คำอธิบาย</th></tr></thead>
-      <tbody>
-        @for (c of items(); track c.id) {
-          <tr>
-            <td class="icon">
-              @if (cardIconSrc(c); as src) {
-                <img class="table-icon" [src]="src" [alt]="c.th" loading="lazy" />
-              } @else {
-                {{ c.icon }}
-              }
-            </td>
-            <td><b>{{ c.th }}</b><br /><small>{{ c.name }}</small></td>
-            <td><code>{{ c.id }}</code></td>
-            <td>{{ typeTh(c) }}</td>
-            <td>{{ c.tier }}</td>
-            <td class="num">{{ c.sellValue }}</td>
-            <td class="num">{{ c.buyValue }}</td>
-            <td>{{ seasons(c) }}</td>
-            <td>
-              @if (c.reqTool) {
-                <span class="inline-item">
-                  @if (iconSrc(c.reqTool); as tSrc) {
-                    <img class="mini-icon" [src]="tSrc" alt="" />
-                  }
-                  {{ cardName(c.reqTool) }}
-                </span>
-              }
-            </td>
-            <td class="desc">{{ c.desc }}</td>
-          </tr>
-        }
-      </tbody>
-    </table>
-    </div>
-  }
-
-  @case ('quests') {
-    <h2>เนื้อเรื่องหลัก (เรียงตามลำดับ)</h2>
-    @for (m of story(); track m.id) {
-      <article class="card">
-        <div class="head">
-          <span class="step">{{ m.storyOrder }}</span>
-          @if (iconSrc(m.icon); as mSrc) { <img class="mini-icon" [src]="mSrc" alt="" /> } @else { {{ m.icon }} }
-          <b>{{ m.title }}</b>
-          <span class="tag">ฤดู{{ season(m.season) }}</span>
-          <span class="tag inline-item">
-            @if (npcIconSrc(m.npcId); as nSrc) { <img class="npc-chip-icon" [src]="nSrc" alt="" /> } @else { {{ npcAvatar(m.npcId) }} }
-            {{ npcName(m.npcId) }}
-          </span>
-        </div>
-        <p class="meta">{{ m.desc }}</p>
-        <p class="meta">🎯 {{ objective(m) }} · รางวัล {{ m.baseGoldReward }}G (โบนัสทันเวลา +{{ m.onTimeBonusGold }}G) · ❤️ +{{ m.heartGain }}</p>
-        <div class="cols">
-          <div><h4>เปิดภารกิจ</h4>@for (l of m.introLines; track trackLine($index, l)) { <p class="say"><span class="inline-item">@if (npcIconSrc(l.npcId); as sSrc) { <img class="npc-chip-icon" [src]="sSrc" alt="" /> } @else { {{ npcAvatar(l.npcId) }} } {{ npcName(l.npcId) }}</span>{{ l.text }}</p> }</div>
-          <div><h4>สิ้นฤดู</h4><p class="say"><span class="inline-item">@if (npcIconSrc(m.npcId); as sSrc) { <img class="npc-chip-icon" [src]="sSrc" alt="" /> } @else { {{ npcAvatar(m.npcId) }} } {{ npcName(m.npcId) }}</span>{{ m.seasonEndPrompt }}</p></div>
-          <div><h4>✅ สำเร็จ</h4>@for (l of m.doneLines; track trackLine($index, l)) { <p class="say"><span class="inline-item">@if (npcIconSrc(l.npcId); as sSrc) { <img class="npc-chip-icon" [src]="sSrc" alt="" /> } @else { {{ npcAvatar(l.npcId) }} } {{ npcName(l.npcId) }}</span>{{ l.text }}</p> }</div>
-          <div><h4>❌ ล้มเหลว</h4>@for (l of m.failLines; track trackLine($index, l)) { <p class="say"><span class="inline-item">@if (npcIconSrc(l.npcId); as sSrc) { <img class="npc-chip-icon" [src]="sSrc" alt="" /> } @else { {{ npcAvatar(l.npcId) }} } {{ npcName(l.npcId) }}</span>{{ l.text }}</p> }</div>
-        </div>
-      </article>
+  @switch (tab()) {
+    @case ('items') {
+      @if (bundle(); as b) {
+        <app-content-editor
+          [bundle]="b"
+          section="items"
+          [initialEditCardId]="editCardTarget()"
+          (bundleChange)="onBundleChange($event)"
+          (openItemTree)="onOpenItemTree($event)"
+        />
+      }
     }
-
-    <h2>ภารกิจประจำฤดู (วนซ้ำหลังจบเนื้อเรื่อง)</h2>
-    @for (m of repeat(); track m.id) {
-      <article class="card">
-        <div class="head">
-          @if (iconSrc(m.icon); as mSrc) { <img class="mini-icon" [src]="mSrc" alt="" /> } @else { {{ m.icon }} }
-          <b>{{ m.title }}</b>
-          <span class="tag">ฤดู{{ season(m.season) }}</span>
-          <span class="tag inline-item">
-            @if (npcIconSrc(m.npcId); as nSrc) { <img class="npc-chip-icon" [src]="nSrc" alt="" /> } @else { {{ npcAvatar(m.npcId) }} }
-            {{ npcName(m.npcId) }}
-          </span>
-        </div>
-        <p class="meta">{{ m.desc }}</p>
-        <p class="meta">🎯 {{ objective(m) }} · รางวัล {{ m.baseGoldReward }}G (+{{ m.onTimeBonusGold }}G) · ❤️ +{{ m.heartGain }}</p>
-        <div class="cols">
-          <div><h4>เปิดภารกิจ</h4>@for (l of m.introLines; track trackLine($index, l)) { <p class="say"><span>{{ npcName(l.npcId) }}</span>{{ l.text }}</p> }</div>
-          <div><h4>✅ สำเร็จ</h4>@for (l of m.doneLines; track trackLine($index, l)) { <p class="say"><span>{{ npcName(l.npcId) }}</span>{{ l.text }}</p> }</div>
-          <div><h4>❌ ล้มเหลว</h4>@for (l of m.failLines; track trackLine($index, l)) { <p class="say"><span>{{ npcName(l.npcId) }}</span>{{ l.text }}</p> }</div>
-        </div>
-      </article>
+    @case ('attributes') {
+      @if (bundle(); as b) {
+        <app-content-editor [bundle]="b" section="attributes" (bundleChange)="onBundleChange($event)" />
+      }
     }
-
-    <h2>เควสต์ต่อเนื่องของ NPC</h2>
-    @for (ch of chains(); track ch.id) {
-      <article class="card">
-        <div class="head">
-          @if (iconSrc(ch.icon); as cSrc) { <img class="mini-icon" [src]="cSrc" alt="" /> } @else { {{ ch.icon }} }
-          <b>{{ ch.title }}</b>
-        </div>
-        @for (s of ch.steps; track $index) {
-          <div class="chain">
-            <span class="step">{{ $index + 1 }}</span>
-            <div>
-              <b>{{ s.title }}</b>
-              <span class="tag inline-item">
-                @if (npcIconSrc(s.npcId); as nSrc) { <img class="npc-chip-icon" [src]="nSrc" alt="" /> } @else { {{ npcAvatar(s.npcId) }} }
-                {{ npcName(s.npcId) }}
-              </span>
-              @if (s.reqHearts) { <span class="tag">ต้องการ ❤️ {{ s.reqHearts }}</span> }
-              <p class="meta">{{ s.desc }}</p>
-              <p class="meta">ส่ง: {{ reqs(s.reqs) }} · รางวัล: {{ s.reward.label }}</p>
-              <p class="say"><span>เมื่อทำเสร็จ</span>{{ s.doneText }}</p>
-            </div>
-          </div>
-        }
-      </article>
+    @case ('recipes') {
+      @if (bundle(); as b) {
+        <app-content-editor
+          [bundle]="b"
+          section="recipes"
+          [initialEditRecipeId]="editRecipeTarget()"
+          (bundleChange)="onBundleChange($event)"
+          (openRecipeTree)="onOpenRecipeTree($event)"
+        />
+      }
+    }
+    @case ('tree') {
+      @if (bundle(); as b) {
+        <app-item-tree
+          [bundle]="b"
+          [initialFocus]="treeFocus()"
+          (editItem)="onEditItemFromTree($event)"
+          (editRecipe)="onEditRecipeFromTree($event)"
+        />
+      }
+    }
+    @case ('quests') {
+      @if (bundle(); as b) {
+        <app-content-editor [bundle]="b" section="quests" (bundleChange)="onBundleChange($event)" />
+      }
+    }
+    @case ('npcs') {
+      @if (bundle(); as b) {
+        <app-content-editor [bundle]="b" section="npcs" (bundleChange)="onBundleChange($event)" />
+      }
+    }
+    @case ('json') {
+      @if (bundle(); as b) {
+        <app-content-editor [bundle]="b" section="json" (bundleChange)="onBundleChange($event)" />
+      }
+    }
+    @case ('debug') {
+      <app-save-debugger [bundle]="bundle()" />
+    }
+    @case ('admins') {
+      <app-admin-users />
     }
   }
-
-  @case ('npcs') {
-    <div class="npcs">
-    @for (n of npcs(); track n.id) {
-      <article class="card">
-        <div class="head">
-          @if (npcIconSrc(n.id); as nSrc) {
-            <img class="npc-head-icon" [src]="nSrc" [alt]="n.name" />
-          } @else {
-            <span class="big">{{ n.avatar }}</span>
-          }
-          <b>{{ n.name }}</b> <span class="tag">{{ n.role }}</span>
-          <span class="tag">ฉาก: {{ n.placement.scene }}</span><span class="tag">{{ n.placement.interaction }}</span>
-        </div>
-        @for (d of n.dialogues; track $index) { <p class="say"><span>#{{ $index + 1 }}</span>{{ d }}</p> }
-      </article>
-    }
-    </div>
-  }
-}
 }
 </main>

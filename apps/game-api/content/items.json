@@ -26,6 +26,12 @@
         "autumn",
         "spring"
       ],
+      "shopSeasons": [
+        "summer",
+        "autumn",
+        "winter",
+        "spring"
+      ],
       "desc": "เมล็ดพืชพื้นฐานปลูกง่าย โตไว ราคาถูก (1G) มีขายทุกฤดู! โต 1 สัปดาห์ในฤดูร้อน/ใบไม้ร่วง/ใบไม้ผลิ และ 2 สัปดาห์ในฤดูหนาว (1 เมล็ด → 2 ไชเท้า)"
     },
     "wheat_seed": {
@@ -44,6 +50,12 @@
         "autumn",
         "winter"
       ],
+      "shopSeasons": [
+        "summer",
+        "autumn",
+        "winter",
+        "spring"
+      ],
       "desc": "เมล็ดข้าวสาลี ปลูกได้ทุกฤดู ใช้เป็นวัตถุดิบแปรรูปแป้ง แยม และซุป (1 เมล็ด → 2 ข้าวสาลี)"
     },
     "strawberry_seed": {
@@ -60,6 +72,10 @@
         "spring",
         "summer"
       ],
+      "shopSeasons": [
+        "summer",
+        "spring"
+      ],
       "desc": "ผลไม้ราคาดี นำไปปั่นทำแยมได้ (1 เมล็ด → 2 สตรอว์เบอร์รี)"
     },
     "cotton_seed": {
@@ -73,6 +89,10 @@
       "sellValue": 0,
       "buyValue": 4,
       "seasons": [
+        "summer",
+        "autumn"
+      ],
+      "shopSeasons": [
         "summer",
         "autumn"
       ],
@@ -91,6 +111,9 @@
       "seasons": [
         "autumn"
       ],
+      "shopSeasons": [
+        "autumn"
+      ],
       "desc": "ราชาแห่งฤดูใบไม้ร่วง มูลค่าสูงมาก (1 เมล็ด → 2 ฟักทอง)"
     },
     "frostberry_seed": {
@@ -106,6 +129,10 @@
       "seasons": [
         "winter"
       ],
+      "shopSeasons": [
+        "winter"
+      ],
+      "shopUnlockAttribute": "frostberry_stock",
       "rare": true,
       "desc": "เติบโตได้ดีในหิมะฤดูหนาว! ใช้ทำแยมและย้อมผ้าพันคอ"
     },

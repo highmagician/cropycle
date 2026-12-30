@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <title>Cropycle — A Cozy Village Cycle</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="Cropycle — เกมปลูกผักและใช้ชีวิตในหมู่บ้าน 4 ฤดู 48 สัปดาห์ แนว Miniature Diorama" />
+  <meta name="theme-color" content="#153b28" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Cropycle" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Mali:wght@500;600;700&family=Noto+Sans+Thai:wght@400;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <script>
+    // Installed PWA (including iOS Home Screen) jumps straight into the farm scene
+    (function () {
+      var standalone =
+        (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+        window.navigator.standalone === true;
+      if (standalone) {
+        window.location.replace('/play/farm');
+      }
+    })();
+  </script>
+
+  <style>
+    :root {
+      --ink: #3b2412;
+      --ink-muted: #6c4d32;
+      --wood-rim: #a97648;
+      --wood-gold: #f5d59c;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      font-family: 'Noto Sans Thai', system-ui, -apple-system, sans-serif;
+      background: #153b28;
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+    }
+    .viewport {
+      width: 100%;
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .shell {
+      width: 100%;
+      max-width: 480px;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background: #a67c4e;
+      border-left: 1px solid rgba(157, 108, 64, 0.45);
+      border-right: 1px solid rgba(157, 108, 64, 0.45);
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+    }
+    .hero {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
+      background: #3a2212;
+      border-bottom: 3px solid #9d6c40;
+    }
+    .hero img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      display: block;
+      user-select: none;
+    }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+    }
+    .body {
+      flex: 1;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+      background:
+        repeating-linear-gradient(
+          135deg,
+          rgba(255, 232, 195, 0.05) 0px,
+          rgba(255, 232, 195, 0.05) 18px,
+          rgba(40, 22, 8, 0.06) 18px,
+          rgba(40, 22, 8, 0.06) 36px
+        ),
+        linear-gradient(180deg, #c89d6c 0%, #986c40 100%);
+    }
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .parchment-card {
+      background: linear-gradient(180deg, rgba(253, 247, 234, 0.96) 0%, rgba(242, 229, 202, 0.96) 100%);
+      border: 2px solid #c5a479;
+      border-radius: 16px;
+      padding: 12px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.85),
+        0 4px 10px rgba(28, 15, 5, 0.35);
+    }
+    .avatar {
+      width: 42px;
+      height: 42px;
+      border-radius: 999px;
+      object-fit: cover;
+      object-position: top;
+      border: 2px solid var(--wood-rim);
+      flex: none;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    }
+    .speaker {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      margin-bottom: 2px;
+    }
+    .dialogue {
+      font-family: 'Mali', 'Noto Sans Thai', cursive, sans-serif;
+      font-size: 13.5px;
+      font-weight: 600;
+      line-height: 1.45;
+      color: var(--ink);
+      margin: 0;
+    }
+    .wood-card {
+      background: linear-gradient(180deg, #754a2b 0%, #52321b 100%);
+      border: 2.5px solid var(--wood-rim);
+      border-radius: 24px;
+      padding: 18px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow:
+        inset 0 1.5px 0 rgba(255, 235, 200, 0.35),
+        inset 0 -3px 0 rgba(28, 14, 4, 0.6),
+        0 6px 16px rgba(18, 9, 2, 0.55);
+    }
+    .wood-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .wood-head h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 800;
+      color: #fff6e5;
+    }
+    .pill {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--wood-gold);
+    }
+    .wood-desc {
+      margin: 0;
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: #f5d59c;
+    }
+    .highlights {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .hl {
+      background: rgba(255, 246, 229, 0.1);
+      border: 1px solid rgba(245, 213, 156, 0.25);
+      border-radius: 12px;
+      padding: 8px 6px;
+      text-align: center;
+      color: #fff6e5;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .hl b {
+      display: block;
+      font-size: 16px;
+      margin-bottom: 2px;
+    }
+    .btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 800;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+    .btn:hover { filter: brightness(1.05); }
+    .btn:active { transform: translateY(1px) scale(0.98); }
+    .btn-green {
+      background: linear-gradient(180deg, #4f9e5a 0%, #2f6e3b 100%);
+      border: 2px solid #8fd496;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.35),
+        inset 0 -2px 0 rgba(16, 46, 22, 0.65),
+        0 3px 8px rgba(15, 10, 5, 0.45);
+      color: #ffffff;
+      text-shadow: 0 1px 2px rgba(10, 30, 14, 0.75);
+    }
+    .note {
+      margin: 0;
+      font-size: 11.5px;
+      text-align: center;
+      color: #e5caa5;
+      line-height: 1.5;
+    }
+    footer {
+      text-align: center;
+      font-size: 11px;
+      font-weight: 600;
+      color: rgba(63, 37, 18, 0.8);
+      padding-bottom: 6px;
+    }
+
+    @media (min-width: 768px) {
+      .shell {
+        max-width: none;
+        display: grid;
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+      }
+      .hero {
+        grid-column: span 6 / span 6;
+        aspect-ratio: auto;
+        height: auto;
+        border-bottom: 0;
+        border-right: 3px solid #9d6c40;
+      }
+      .body {
+        grid-column: span 6 / span 6;
+        padding: 32px 40px;
+      }
+    }
+    @media (min-width: 1024px) {
+      .hero { grid-column: span 7 / span 7; }
+      .body { grid-column: span 5 / span 5; }
+    }
+  </style>
+</head>
+<body>
+  <div class="viewport">
+    <div class="shell">
+      <header class="hero">
+        <h1 class="sr-only">Cropycle — A Cozy Village Cycle</h1>
+        <img
+          src="/landing-assets/banner-landing-hero.webp"
+          alt="Cropycle — A Cozy Village Cycle"
+          width="1344"
+          height="756"
+          fetchpriority="high"
+          decoding="async"
+          draggable="false"
+        />
+      </header>
+
+      <main class="body">
+        <div class="stack">
+          <div class="parchment-card">
+            <img
+              class="avatar"
+              src="/landing-assets/npc-grandpa.webp"
+              alt="คุณปู่"
+              width="42"
+              height="42"
+              decoding="async"
+            />
+            <div>
+              <div class="speaker">คุณปู่</div>
+              <p class="dialogue">
+                “ยินดีต้อนรับกลับบ้านนะหลาน! เข้ามาดูแลแปลงผักกับหมู่บ้านของเราด้วยกันเถอะ”
+              </p>
+            </div>
+          </div>
+
+          <section class="wood-card">
+            <div class="wood-head">
+              <h2>🌾 Cropycle — ฟาร์มน้อยกลางหมู่บ้าน</h2>
+              <span class="pill">Free · PWA</span>
+            </div>
+
+            <p class="wood-desc">
+              ปลูกพืชตามฤดูกาล แปรรูปผลผลิต แลกเปลี่ยนสินค้า และทำภารกิจร่วมกับชาวบ้านตลอด 4 ฤดู 48 สัปดาห์
+            </p>
+
+            <div class="highlights">
+              <div class="hl"><b>4 ฤดู</b>ร้อน · ร่วง · หนาว · ผลิ</div>
+              <div class="hl"><b>แปรรูป</b>โรงสี · กี่ทอ · เตาอบ</div>
+              <div class="hl"><b>☁️ ซิงก์</b>Google Cloud Save</div>
+            </div>
+
+            <a class="btn btn-green" href="/play/farm">
+              <span>🌱</span>
+              <span>เข้าสู่ฟาร์ม (เริ่มเล่นเกม)</span>
+            </a>
+
+            <p class="note">
+              บันทึกความคืบหน้าลงเครื่องอัตโนมัติ และสามารถเข้าสู่ระบบ Google เพื่อซิงก์ข้ามอุปกรณ์ได้ในเมนูหลักของเกม
+            </p>
+          </section>
+        </div>
+
+        <footer>
+          Cropycle · 4 Seasons · 48 Weeks · Miniature Diorama Farm
+        </footer>
+      </main>
+    </div>
+  </div>
+</body>
+</html>

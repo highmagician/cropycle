@@ -25,10 +25,19 @@ export interface InventoryStack {
   unitSellValue: number;
 }
 
+export interface RecipeOutput {
+  cardId: string;
+  qty: number;
+}
+
 export interface ActivePlotJob {
   recipeId: string;
+  /** Primary output card ID (used for plot sprite/icon & backward compatibility) */
   outputId: string;
+  /** Primary output quantity */
   qty: number;
+  /** Full list of outputs when a recipe yields multiple items */
+  outputs?: RecipeOutput[];
   remainingWeeks: number;
   totalWeeks: number;
   quality: CardQuality;
@@ -37,6 +46,15 @@ export interface ActivePlotJob {
   startedWeek?: number;
   /** Exact input cards consumed when starting this job */
   consumedInputs?: Array<{ cardId: string; qty: number }>;
+}
+
+export function getJobOutputs(
+  job: Pick<ActivePlotJob, 'outputId' | 'qty' | 'outputs'>,
+): RecipeOutput[] {
+  if (job.outputs && job.outputs.length > 0) {
+    return job.outputs;
+  }
+  return [{ cardId: job.outputId, qty: job.qty }];
 }
 
 export interface PlotSlot {
@@ -288,20 +306,65 @@ export interface CardDefinition {
   assetValue?: number;
   reqTool?: string;
   seasons?: SeasonId[];
+  /** Seasons in which this item is listed in the village shop (omit/empty = not sold in shop) */
+  shopSeasons?: SeasonId[];
+  /**
+   * Optional player attribute/condition required to unlock this item in the village shop.
+   * Supports tool/skill IDs, quest perks/story flags/key items, NPC favor (`favor:<npcId>>=<1-5>`),
+   * or completed quests/missions (`mission:<id>`).
+   */
+  shopUnlockAttribute?: string;
   rare?: boolean;
+  desc: string;
+}
+
+export type PlayerAttributeCategory = 'skill' | 'perk' | 'lore' | 'key_item';
+
+export interface PlayerAttributeDefinition {
+  id: string;
+  category: PlayerAttributeCategory;
+  name: string;
+  th: string;
+  icon: string;
+  assetValue?: number;
   desc: string;
 }
 
 export interface RecipeDefinition {
   id: string;
   stations: string[];
-  reqTool: string;
+  /** Legacy single required tool/skill ID (prefer `reqAttributes`) */
+  reqTool?: string;
+  /** Required player attributes to start this recipe (empty/omitted = no requirement) */
+  reqAttributes?: string[];
   inputs: Array<{ cardId: string; qty: number }>;
+  /** Primary output card ID (used for plot sprite/icon & backward compatibility) */
   outputCardId: string;
+  /** Primary output quantity */
   qty: number;
+  /** Optional multi-output list (when present & non-empty, supersedes single outputCardId/qty) */
+  outputs?: RecipeOutput[];
   turns: number;
   favSeasons?: SeasonId[];
   winterHardy?: boolean;
+}
+
+export function getRecipeReqAttributes(
+  recipe: Pick<RecipeDefinition, 'reqTool' | 'reqAttributes'>,
+): string[] {
+  if (Array.isArray(recipe.reqAttributes)) {
+    return recipe.reqAttributes.map((s) => s.trim()).filter(Boolean);
+  }
+  return recipe.reqTool?.trim() ? [recipe.reqTool.trim()] : [];
+}
+
+export function getRecipeOutputs(
+  recipe: Pick<RecipeDefinition, 'outputCardId' | 'qty' | 'outputs'>,
+): RecipeOutput[] {
+  if (recipe.outputs && recipe.outputs.length > 0) {
+    return recipe.outputs;
+  }
+  return [{ cardId: recipe.outputCardId, qty: recipe.qty }];
 }
 
 export interface SeasonDefinition {
