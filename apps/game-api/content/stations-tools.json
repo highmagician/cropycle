@@ -65,10 +65,10 @@
       "sellValue": 0,
       "buyValue": 100,
       "assetValue": 90,
-      "reqTool": "greenhouse_craft",
+      "reqTool": "farming",
       "shopSeasons": ["summer", "autumn", "winter", "spring"],
       "shopMaxPerSeason": 1,
-      "desc": "ปลูกพืชได้ทุกฤดูรวมถึงฤดูหนาว และลดเวลาโต -1 สัปดาห์ (ซื้อได้ฤดูละ 1 หลัง · ต้องมีทักษะเรือนกระจกจากเควสต์ความสนิท 5 ของคุณปู่)"
+      "desc": "ปลูกพืชได้ทุกฤดูรวมถึงฤดูหนาว และลดเวลาโต -1 สัปดาห์ (ซื้อได้ฤดูละ 1 หลัง · ต้องมีทักษะปลูกพืชจากคุณปู่)"
     },
     "juice_extractor": {
       "id": "juice_extractor",
