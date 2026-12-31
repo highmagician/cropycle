@@ -240,6 +240,7 @@ export class GameShellComponent implements OnInit {
   );
 
   readonly hasFarmingSkill = computed(() => this.store.ownedTools().includes('farming'));
+  readonly hasGreenhouseSkill = computed(() => this.store.ownedTools().includes('greenhouse_craft'));
 
   readonly activeNpcQuests = computed(() => {
     const id = this.selectedNpcId();
@@ -379,9 +380,14 @@ export class GameShellComponent implements OnInit {
   readonly tradeCartTiles = computed<ItemGridTile[]>(() => {
     const qtyMap = this.tradeCartQty();
     const cards = this.store.content.cards();
+    const seasonPurchases = this.store.state()?.flags.world.seasonPurchases ?? {};
     return this.store.marketStock().map((item) => {
       const card = cards[item.cardId];
-      const maxQty = card?.type === 'tool' ? 1 : 99;
+      let maxQty = card?.type === 'tool' ? 1 : 99;
+      if (card?.shopMaxPerSeason && card.shopMaxPerSeason > 0) {
+        const bought = seasonPurchases[item.cardId] ?? 0;
+        maxQty = Math.max(0, Math.min(maxQty, card.shopMaxPerSeason - bought));
+      }
       return {
         key: item.cardId,
         cardId: item.cardId,
@@ -389,7 +395,12 @@ export class GameShellComponent implements OnInit {
         name: card?.th ?? item.cardId,
         maxQty,
         selectedQty: Math.min(maxQty, qtyMap[item.cardId] ?? 0),
-        ownedCount: card?.type === 'tool' ? 1 : null,
+        ownedCount:
+          card?.type === 'tool'
+            ? 1
+            : card?.shopMaxPerSeason
+              ? maxQty
+              : null,
         priceText: `${this.store.getBuyValue(item.cardId)}G`,
         priceKind: 'buy',
         tone: 'emerald',

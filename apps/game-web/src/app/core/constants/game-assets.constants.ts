@@ -218,6 +218,7 @@ export const GAME_ASSETS = {
     shop: '/assets/icons/shop.webp',
     hoe: '/assets/icons/hoe.webp',
     farming: '/assets/icons/hoe.webp',
+    greenhouse_craft: '/assets/icons/greenhouse.webp',
     milling: '/assets/icons/milling.webp',
     juicing: '/assets/icons/juicing.webp',
     spinning: '/assets/icons/spinning_wheel.webp',

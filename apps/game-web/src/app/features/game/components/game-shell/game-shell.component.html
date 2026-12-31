@@ -142,6 +142,16 @@
                     พืชที่กำลังโต งานผลิต และการขุดแปลงใช้ 1 MD ต่อช่อง — กดจบสัปดาห์ หรือแตะยกเลิกงานที่กำลังทำเพื่อคืน Man Day
                   </div>
                 </div>
+              } @else if (plot.stationId === 'greenhouse' && !hasGreenhouseSkill()) {
+                <div class="rounded-2xl p-3 bg-amber-50 border-2 border-amber-400 text-amber-950 text-xs font-bold space-y-1">
+                  <div class="inline-flex items-center gap-1.5">
+                    <app-game-icon icon="greenhouse_craft" fallback="🏡" [size]="15" />
+                    <span>ต้องมี “ทักษะเรือนกระจก” ก่อนจึงจะปลูกพืชในเรือนกระจกได้</span>
+                  </div>
+                  <div class="text-[11px] font-medium text-amber-900">
+                    เพิ่มความสนิทกับคุณปู่ให้ครบ 5 ❤️ แล้วทำเควสต์ปลดล็อกเรือนกระจกจากคุณปู่เลย!
+                  </div>
+                </div>
               } @else if (plot.kind === 'crop' && !hasFarmingSkill()) {
                 <div class="rounded-2xl p-3 bg-amber-50 border-2 border-amber-400 text-amber-950 text-xs font-bold space-y-1">
                   <div class="inline-flex items-center gap-1.5">

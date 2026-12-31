@@ -208,6 +208,8 @@ export interface GameFlags {
     pendingSeasonEnd?: boolean;
     /** Basic seasonal NPC quests completed in the current year (resets on Year rollover) */
     completedShortQuestIdsThisYear?: string[];
+    /** Per-season purchase counts for limited shop items (e.g. Greenhouse max 1/season; resets each season) */
+    seasonPurchases?: Record<string, number>;
   };
   /** NPC & Creditor Favor (0-5 hearts, including Grandpa) */
   npcFavor: Partial<Record<NpcId, number>> & Record<Exclude<NpcId, 'grandpa'>, number>;
@@ -322,6 +324,8 @@ export interface CardDefinition {
    * or completed quests/missions (`mission:<id>`).
    */
   shopUnlockAttribute?: string;
+  /** Maximum quantity that can be purchased per season in the village shop (e.g. 1 for Greenhouse) */
+  shopMaxPerSeason?: number;
   rare?: boolean;
   desc: string;
 }

@@ -418,6 +418,18 @@ export class LocalGameEngineService implements GameEngineApi {
       buyCost += this.getBuyValue(next, item.cardId) * actualQty;
     }
 
+    // 2.5. Enforce per-season shop purchase limits (e.g., Greenhouse max 1/season)
+    const existingSeasonPurchases = next.flags.world.seasonPurchases ?? {};
+    for (const item of payload.buy) {
+      if (item.qty <= 0) continue;
+      const def = this.cards[item.cardId];
+      if (!def?.shopMaxPerSeason) continue;
+      const alreadyBought = existingSeasonPurchases[def.id] ?? 0;
+      if (alreadyBought + item.qty > def.shopMaxPerSeason) {
+        return Promise.resolve(state);
+      }
+    }
+
     // 3. Barter rule: Offer Sell Value must be >= Cart Buy Value
     if (offerValue < buyCost) {
       return Promise.resolve(state);
@@ -435,6 +447,14 @@ export class LocalGameEngineService implements GameEngineApi {
       const actualQty = def.type === 'tool' ? 1 : item.qty;
       if (def.id === 'turnip_seed') boughtRadishSeed = true;
       boughtLabels.push(`${def.icon} ${def.th}${actualQty > 1 ? ` ×${actualQty}` : ''}`);
+
+      if (def.shopMaxPerSeason) {
+        if (!next.flags.world.seasonPurchases) {
+          next.flags.world.seasonPurchases = {};
+        }
+        next.flags.world.seasonPurchases[def.id] =
+          (next.flags.world.seasonPurchases[def.id] ?? 0) + actualQty;
+      }
 
       for (let i = 0; i < actualQty; i++) {
         if (def.type === 'station') {
@@ -463,10 +483,8 @@ export class LocalGameEngineService implements GameEngineApi {
       next.flags.world.tutorialStep = 8;
     }
 
-    // Remove newly owned one-time skills from market stock
-    next.marketStock = next.marketStock.filter(
-      (m) => !(this.cards[m.cardId]?.type === 'tool' && next.tools.includes(m.cardId)),
-    );
+    // Refresh market stock to hide newly owned one-time tools and exhausted per-season items
+    this.refreshMarketStock(next);
 
     next.activeBroadcasts = this.buildBroadcasts(
       next,
@@ -583,6 +601,7 @@ export class LocalGameEngineService implements GameEngineApi {
       if (yearChanged) {
         next.flags.world.completedShortQuestIdsThisYear = [];
       }
+      next.flags.world.seasonPurchases = {};
       next.flags.world.lastSeasonNotified = nextSeason;
       next.flags.world.pendingSeasonEnd = false;
       this.refreshMarketStock(next);
@@ -1262,7 +1281,11 @@ export class LocalGameEngineService implements GameEngineApi {
 
   evaluateRecipe(state: GameSaveState, plot: PlotSlot, recipe: RecipeDefinition) {
     const season = state.season;
-    const reqAttributes = getRecipeReqAttributes(recipe);
+    const baseReqAttributes = getRecipeReqAttributes(recipe);
+    const reqAttributes =
+      plot.stationId === 'greenhouse' && !baseReqAttributes.includes('greenhouse_craft')
+        ? [...baseReqAttributes, 'greenhouse_craft']
+        : baseReqAttributes;
     const attrContext = {
       ownedTools: state.tools,
       unlockedUpgrades: state.flags.oneTimeQuests.unlockedUpgrades,
@@ -1661,6 +1684,7 @@ export class LocalGameEngineService implements GameEngineApi {
       unlockedUpgrades: state.flags.oneTimeQuests.unlockedUpgrades,
       npcFavor: state.flags.npcFavor,
       completedMissionIds,
+      seasonPurchases: state.flags.world.seasonPurchases,
     });
   }
 
@@ -1675,7 +1699,7 @@ export class LocalGameEngineService implements GameEngineApi {
     context: {
       ownedTools: string[];
       unlockedUpgrades: string[];
-      npcFavor?: Partial<Record<Exclude<NpcId, 'grandpa'>, number>>;
+      npcFavor?: Partial<Record<NpcId, number>>;
       completedMissionIds?: string[];
     },
   ): boolean {
@@ -1684,7 +1708,7 @@ export class LocalGameEngineService implements GameEngineApi {
 
     const favorMatch = /^favor:([a-z_]+)>=(\d+)$/.exec(key);
     if (favorMatch) {
-      const npcId = favorMatch[1] as Exclude<NpcId, 'grandpa'>;
+      const npcId = favorMatch[1] as NpcId;
       const required = Number(favorMatch[2]);
       return (context.npcFavor?.[npcId] ?? 0) >= required;
     }
@@ -1702,11 +1726,12 @@ export class LocalGameEngineService implements GameEngineApi {
     context: {
       ownedTools: string[];
       unlockedUpgrades: string[];
-      npcFavor?: Partial<Record<Exclude<NpcId, 'grandpa'>, number>>;
+      npcFavor?: Partial<Record<NpcId, number>>;
       completedMissionIds?: string[];
+      seasonPurchases?: Record<string, number>;
     },
   ): MarketStockItem[] {
-    const { ownedTools, unlockedUpgrades } = context;
+    const { ownedTools, unlockedUpgrades, seasonPurchases } = context;
     const allCards = Object.values(this.cards);
     const hasDataDrivenShop = allCards.some(
       (c) => Array.isArray(c.shopSeasons) || Boolean(c.shopUnlockAttribute),
@@ -1731,6 +1756,11 @@ export class LocalGameEngineService implements GameEngineApi {
 
         // Skip tools the player already owns so they don't buy duplicates.
         if (c.type === 'tool' && ownedTools.includes(c.id)) {
+          continue;
+        }
+
+        // Skip per-season limited items once quota is reached for the current season.
+        if (c.shopMaxPerSeason && (seasonPurchases?.[c.id] ?? 0) >= c.shopMaxPerSeason) {
           continue;
         }
 
