@@ -4,16 +4,25 @@
       "id": "farming",
       "category": "skill",
       "name": "Farming Skill",
-      "th": "ปลูกพืช",
+      "th": "ทักษะปลูกพืช",
       "icon": "🌱",
       "assetValue": 2,
-      "desc": "ได้รับจากเควสต์เตรียมดินของคุณปู่ — ปลดล็อกการปลูกพืชทุกชนิดบนแปลงปลูก (Plot)"
+      "desc": "ได้รับจากเควสต์เตรียมดินของคุณปู่ — ปลดล็อกการปลูกพืชทุกชนิดบนแปลงปลูก"
+    },
+    "greenhouse_craft": {
+      "id": "greenhouse_craft",
+      "category": "skill",
+      "name": "Greenhouse Mastery",
+      "th": "ทักษะเรือนกระจก",
+      "icon": "🏡",
+      "assetValue": 10,
+      "desc": "ได้รับจากเควสต์ความสนิท 5 ของคุณปู่ — ปลดล็อกการใช้งานเรือนกระจก (Greenhouse) ปลูกพืชได้ทุกฤดูรวมถึงฤดูหนาว"
     },
     "milling": {
       "id": "milling",
       "category": "skill",
       "name": "Milling Skill",
-      "th": "การโม่",
+      "th": "ทักษะโม่แป้ง",
       "icon": "🥣",
       "assetValue": 5,
       "desc": "ได้รับจากเควสต์ของช่างต้อม — ปลดล็อกการใช้งานโรงสี (Mill) เพื่อโม่ข้าวสาลีเป็นแป้งสาลี"
@@ -22,37 +31,82 @@
       "id": "juicing",
       "category": "skill",
       "name": "Juicing Skill",
-      "th": "การคั้นน้ำ",
+      "th": "ทักษะคั้นน้ำผลไม้",
       "icon": "🧃",
       "assetValue": 6,
-      "desc": "ได้รับจากเควสต์ของมิ้นท์ — ปลดล็อกการใช้งานเครื่องคั้นน้ำผลไม้ (Extractor) เพื่อคั้นน้ำแตงโม"
+      "desc": "ได้รับจากเควสต์ของมิ้นท์ — ปลดล็อกการใช้งานเครื่องคั้นน้ำผลไม้ (Extractor) เพื่อคั้นน้ำแตงโมเข้มข้น แยมเบอร์รี่ และชาดอกไม้"
+    },
+    "spinning": {
+      "id": "spinning",
+      "category": "skill",
+      "name": "Spinning Skill",
+      "th": "ทักษะปั่นด้าย",
+      "icon": "🪡",
+      "assetValue": 6,
+      "desc": "ได้รับจากเควสต์ของป้าสมศรี — ปลดล็อกการใช้งานเครื่องปั่นด้าย (Spinning Wheel) เพื่อปั่นต้นลินินเป็นลินิน"
+    },
+    "baking": {
+      "id": "baking",
+      "category": "skill",
+      "name": "Baking Skill",
+      "th": "ทักษะอบขนม",
+      "icon": "🔥",
+      "assetValue": 7,
+      "desc": "ได้รับจากเควสต์ของป้าสมศรี — ปลดล็อกการใช้งานเตาอบ (Baking Station) เพื่ออบพายฟักทองพรีเมียมและเค้กผลไม้"
     },
     "weaving": {
       "id": "weaving",
       "category": "skill",
       "name": "Weaving Skill",
-      "th": "ทักษะเย็บทอ",
-      "icon": "🪡",
-      "assetValue": 7,
-      "desc": "ได้รับจากเควสต์ของช่างต้อม — ปลดล็อกการใช้งาน กี่ทอผ้า (Weaving Loom)"
+      "th": "ทักษะทอผ้า",
+      "icon": "🧵",
+      "assetValue": 8,
+      "desc": "ได้รับจากเควสต์ของเสี่ยกำพล — ปลดล็อกการใช้งานกี่ทอผ้า (Weaving Loom) เพื่อทอผ้า Fabric"
     },
-    "soil_lore": {
-      "id": "soil_lore",
-      "category": "skill",
-      "name": "Soil Mastery",
-      "th": "ทักษะบำรุงดิน",
-      "icon": "📘",
-      "assetValue": 9,
-      "desc": "ได้รับจากเควสต์ของป้าสมศรี — เก็บเกี่ยวพืชจากแปลงปลูกได้ผลผลิตเพิ่ม +1 ใบเสมอ"
+    "grandpa_harvest_plus": {
+      "id": "grandpa_harvest_plus",
+      "category": "perk",
+      "name": "Grandpa's Harvest Blessing",
+      "th": "พรแห่งผืนดินคุณปู่",
+      "icon": "🌾",
+      "assetValue": 10,
+      "desc": "ได้รับจากเควสต์ความสนิทสูงสุดของคุณปู่ — ผลผลิตแต่ละชนิดจากแปลงปลูกและเรือนกระจกเพิ่มขึ้น +1"
     },
-    "frost_craft": {
-      "id": "frost_craft",
-      "category": "skill",
-      "name": "Frost Craft",
-      "th": "ทักษะงานหนาว",
-      "icon": "🧊",
-      "assetValue": 9,
-      "desc": "ได้รับจากเควสต์ของมิ้นท์ — ปลดล็อกสูตร Winter Scarf (24G), Frost Jam และชุดสปาสมุนไพร"
+    "somsri_sell_bonus_10": {
+      "id": "somsri_sell_bonus_10",
+      "category": "perk",
+      "name": "Somsri's Haggling Secret",
+      "th": "เคล็ดลับค้าขายป้าสมศรี",
+      "icon": "🏷️",
+      "assetValue": 10,
+      "desc": "ได้รับจากเควสต์ความสนิทสูงสุดของป้าสมศรี — มูลค่าไอเทมที่เลือกขายเพิ่มขึ้น +10% (ปัดเศษขึ้น)"
+    },
+    "kamphon_winter_angpao": {
+      "id": "kamphon_winter_angpao",
+      "category": "perk",
+      "name": "Kamphon's Winter Bonus",
+      "th": "อั่งเปาสิ้นฤดูหนาวเสี่ยกำพล",
+      "icon": "🪙",
+      "assetValue": 10,
+      "desc": "ได้รับจากเควสต์ความสนิทสูงสุดของเสี่ยกำพล — สุ่มแจกเหรียญทอง 0–100 G ทุกๆ สิ้นฤดูหนาว"
+    },
+    "tom_craft_plus": {
+      "id": "tom_craft_plus",
+      "category": "perk",
+      "name": "Tom's Master Workshop",
+      "th": "มือทองเครื่องจักรช่างต้อม",
+      "icon": "⚙️",
+      "assetValue": 10,
+      "desc": "ได้รับจากเควสต์ความสนิทสูงสุดของช่างต้อม — ผลผลิตแต่ละชนิดจากเครื่องจักรเพิ่มขึ้น +1"
+    },
+    "mint_extra_manday": {
+      "id": "mint_extra_manday",
+      "category": "perk",
+      "name": "Mint's Helping Hand",
+      "th": "แรงช่วยฟาร์มจากมิ้นท์",
+      "icon": "👒",
+      "assetValue": 10,
+      "desc": "ได้รับจากเควสต์ความสนิทสูงสุดของมิ้นท์ — มิ้นท์มาช่วยงานในฟาร์ม เพิ่ม Max Man Day +1 ในแต่ละสัปดาห์"
     }
   }
 }

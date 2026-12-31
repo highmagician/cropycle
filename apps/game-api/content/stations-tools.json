@@ -27,6 +27,20 @@
       "shopSeasons": ["summer", "autumn", "winter", "spring"],
       "desc": "โรงสีสำหรับโม่ข้าวสาลี ×2 เป็นแป้งสาลี 10G ภายใน 1 สัปดาห์ ซื้อแล้วพร้อมใช้งานทันทีในสัปดาห์นั้น (ต้องมีทักษะการโม่จากช่างต้อม)"
     },
+    "spinning_wheel": {
+      "id": "spinning_wheel",
+      "type": "station",
+      "tier": 2,
+      "name": "Spinning Wheel",
+      "th": "เครื่องปั่นด้าย",
+      "icon": "🪡",
+      "sellValue": 0,
+      "buyValue": 14,
+      "assetValue": 12,
+      "reqTool": "spinning",
+      "shopSeasons": ["summer", "autumn", "winter", "spring"],
+      "desc": "เครื่องปั่นด้ายสำหรับปั่นต้นลินิน (Flax) เป็นเส้นใยลินิน (ต้องมีทักษะปั่นด้ายจากป้าสมศรี)"
+    },
     "loom": {
       "id": "loom",
       "type": "station",
@@ -39,7 +53,7 @@
       "assetValue": 11,
       "reqTool": "weaving",
       "shopSeasons": ["summer", "autumn", "winter", "spring"],
-      "desc": "เครื่องทอฝ้ายเป็นผ้าทอและผ้าพันคอราคาแพง (ต้องเรียนทักษะเย็บทอจากช่างต้อม)"
+      "desc": "กี่ทอผ้าสำหรับทอลินินผสมดอกฮิบิสคัสเป็นผ้า Fabric ราคาแพง (ต้องมีทักษะทอผ้าจากเสี่ยกำพล)"
     },
     "greenhouse": {
       "id": "greenhouse",
@@ -49,11 +63,12 @@
       "th": "เรือนกระจก",
       "icon": "🏡",
       "sellValue": 0,
-      "buyValue": 16,
-      "assetValue": 15,
-      "reqTool": "hoe",
+      "buyValue": 100,
+      "assetValue": 90,
+      "reqTool": "greenhouse_craft",
       "shopSeasons": ["summer", "autumn", "winter", "spring"],
-      "desc": "ปลูกพืชได้ทุกฤดูรวมถึงฤดูหนาว และลดเวลาโต -1 สัปดาห์"
+      "shopMaxPerSeason": 1,
+      "desc": "ปลูกพืชได้ทุกฤดูรวมถึงฤดูหนาว และลดเวลาโต -1 สัปดาห์ (ซื้อได้ฤดูละ 1 หลัง · ต้องมีทักษะเรือนกระจกจากเควสต์ความสนิท 5 ของคุณปู่)"
     },
     "juice_extractor": {
       "id": "juice_extractor",
@@ -67,35 +82,21 @@
       "assetValue": 45,
       "reqTool": "juicing",
       "shopSeasons": ["summer", "autumn", "winter", "spring"],
-      "desc": "เครื่องคั้นน้ำผลไม้สำหรับคั้นแตงโม ×1 เป็นน้ำแตงโม 24G ภายใน 1 สัปดาห์ (ต้องมีทักษะการคั้นน้ำจากมิ้นท์)"
+      "desc": "เครื่องคั้นน้ำผลไม้สำหรับคั้นน้ำแตงโมเข้มข้น แยมเบอร์รี่ และชาดอกไม้ (ต้องมีทักษะคั้นน้ำผลไม้จากมิ้นท์)"
     },
     "baking_station": {
       "id": "baking_station",
       "type": "station",
       "tier": 2,
       "name": "Baking Station",
-      "th": "เตาอบขนมปัง",
+      "th": "เตาอบ",
       "icon": "🔥",
       "sellValue": 0,
       "buyValue": 11,
       "assetValue": 10,
-      "reqTool": "milling",
+      "reqTool": "baking",
       "shopSeasons": ["summer", "autumn", "winter", "spring"],
-      "desc": "อบแป้งสาลีและฟักทองเป็นขนมปังและพายหอมกรุ่น (ต้องมีทักษะการโม่จากช่างต้อม)"
-    },
-    "spa_kit": {
-      "id": "spa_kit",
-      "type": "station",
-      "tier": 3,
-      "name": "Herbal Spa Kit",
-      "th": "ชุดสปาสมุนไพร",
-      "icon": "🛁",
-      "sellValue": 0,
-      "buyValue": 14,
-      "assetValue": 13,
-      "reqTool": "frost_craft",
-      "shopSeasons": ["summer", "autumn", "winter", "spring"],
-      "desc": "กลั่นสมุนไพรป่าและฟรอสต์เบอร์รีเป็นชุดสปาพรีเมียม (ต้องเรียนทักษะงานหนาวจากมิ้นท์)"
+      "desc": "เตาอบสำหรับอบพายฟักทองพรีเมียม และเค้กผลไม้จากแป้งสาลี โทงเทง และดอกฮิบิสคัส (ต้องมีทักษะอบขนมจากป้าสมศรี)"
     }
   },
   "tools": {

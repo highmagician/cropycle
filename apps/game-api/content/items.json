@@ -17,7 +17,7 @@
       "subtype": "seed",
       "tier": 0,
       "name": "Radish Seed",
-      "th": "เมล็ดไชเท้า",
+      "th": "เมล็ดหัวไชเท้า",
       "icon": "🌱",
       "sellValue": 0,
       "buyValue": 1,
@@ -32,7 +32,7 @@
         "winter",
         "spring"
       ],
-      "desc": "เมล็ดพืชพื้นฐานปลูกง่าย โตไว ราคาถูก (1G) มีขายทุกฤดู! โต 1 สัปดาห์ในฤดูร้อน/ใบไม้ร่วง/ใบไม้ผลิ และ 2 สัปดาห์ในฤดูหนาว (1 เมล็ด → 2 ไชเท้า)"
+      "desc": "พืชเริ่มต้นตั้งตัว โตเร็ว ปลูกง่าย และทนหนาว มีขายทุกฤดู (ซื้อเมล็ด 1G / ขายคืน 0G / โต 1 สัปดาห์ในฤดูร้อน·ใบไม้ร่วง·ใบไม้ผลิ และ 2 สัปดาห์ในฤดูหนาว)"
     },
     "wheat_seed": {
       "id": "wheat_seed",
@@ -50,7 +50,7 @@
       "shopSeasons": [
         "summer"
       ],
-      "desc": "เมล็ดข้าวสาลีประจำฤดูร้อน ราคาซื้อ 2G โต 2 สัปดาห์ (1 เมล็ด → 1 ข้าวสาลี)"
+      "desc": "เมล็ดข้าวสาลีประจำฤดูร้อน ราคาซื้อ 2G ใช้เวลาปลูก 3 สัปดาห์ (1 เมล็ด → 1 ข้าวสาลี)"
     },
     "watermelon_seed": {
       "id": "watermelon_seed",
@@ -68,43 +68,7 @@
       "shopSeasons": [
         "summer"
       ],
-      "desc": "เมล็ดแตงโมประจำฤดูร้อน ราคาซื้อ 15G ผลผลิตมูลค่าสูง นำไปคั้นน้ำแตงโมได้ (1 เมล็ด → 1 แตงโม)"
-    },
-    "strawberry_seed": {
-      "id": "strawberry_seed",
-      "type": "good",
-      "subtype": "seed",
-      "tier": 0,
-      "name": "Berry Seed",
-      "th": "เมล็ดเบอร์รี",
-      "icon": "🍓",
-      "sellValue": 0,
-      "buyValue": 4,
-      "seasons": [
-        "spring"
-      ],
-      "shopSeasons": [
-        "spring"
-      ],
-      "desc": "ผลไม้ราคาดี นำไปปั่นทำแยมได้ (1 เมล็ด → 2 สตรอว์เบอร์รี)"
-    },
-    "cotton_seed": {
-      "id": "cotton_seed",
-      "type": "good",
-      "subtype": "seed",
-      "tier": 0,
-      "name": "Cotton Seed",
-      "th": "เมล็ดฝ้าย",
-      "icon": "☁️",
-      "sellValue": 0,
-      "buyValue": 4,
-      "seasons": [
-        "autumn"
-      ],
-      "shopSeasons": [
-        "autumn"
-      ],
-      "desc": "วัตถุดิบสำหรับกี่ทอผ้า (1 เมล็ด → 2 ฝ้าย)"
+      "desc": "เมล็ดแตงโมประจำฤดูร้อน พืชล้มลุกเน้นขายสดหรือทำรอบไว ราคาซื้อ 15G นำไปคั้นเป็นน้ำแตงโมเข้มข้นได้"
     },
     "pumpkin_seed": {
       "id": "pumpkin_seed",
@@ -122,27 +86,61 @@
       "shopSeasons": [
         "autumn"
       ],
-      "desc": "ราชาแห่งฤดูใบไม้ร่วง มูลค่าสูงมาก (1 เมล็ด → 2 ฟักทอง)"
+      "desc": "เมล็ดฟักทองประจำฤดูใบไม้ร่วง ทนทานต่ออากาศแปรปรวน นำไปแปรรูปเป็นพายฟักทองพรีเมียมได้"
     },
-    "frostberry_seed": {
-      "id": "frostberry_seed",
+    "gooseberry_seed": {
+      "id": "gooseberry_seed",
       "type": "good",
       "subtype": "seed",
       "tier": 0,
-      "name": "Frost Seed",
-      "th": "เมล็ดหิมะ",
-      "icon": "🫐",
+      "name": "Cape Gooseberry Seed",
+      "th": "เมล็ดโทงเทง",
+      "icon": "🟠",
       "sellValue": 0,
-      "buyValue": 5,
+      "buyValue": 4,
       "seasons": [
-        "winter"
+        "autumn"
       ],
       "shopSeasons": [
-        "winter"
+        "autumn"
       ],
-      "shopUnlockAttribute": "frostberry_stock",
-      "rare": true,
-      "desc": "เติบโตได้ดีในหิมะฤดูหนาว! ใช้ทำแยมและย้อมผ้าพันคอ"
+      "desc": "เมล็ดโทงเทงประจำฤดูใบไม้ร่วง โตดีช่วงความชื้นสูง นำไปแปรรูปเป็นแยมเบอร์รี่ได้"
+    },
+    "flax_seed": {
+      "id": "flax_seed",
+      "type": "good",
+      "subtype": "seed",
+      "tier": 0,
+      "name": "Flax Seed",
+      "th": "เมล็ดลินิน",
+      "icon": "🌾",
+      "sellValue": 0,
+      "buyValue": 6,
+      "seasons": [
+        "spring"
+      ],
+      "shopSeasons": [
+        "spring"
+      ],
+      "desc": "เมล็ดลินินประจำฤดูใบไม้ผลิ พืชเส้นใยสำหรับปั่นด้ายลินินและทอผ้า Fabric"
+    },
+    "hibiscus_seed": {
+      "id": "hibiscus_seed",
+      "type": "good",
+      "subtype": "seed",
+      "tier": 0,
+      "name": "Hibiscus Seed",
+      "th": "เมล็ดฮิบิสคัส",
+      "icon": "🌺",
+      "sellValue": 0,
+      "buyValue": 8,
+      "seasons": [
+        "spring"
+      ],
+      "shopSeasons": [
+        "spring"
+      ],
+      "desc": "เมล็ดดอกฮิบิสคัสประจำฤดูใบไม้ผลิ ใช้คั้นชาดอกไม้ ย้อมผ้า Fabric หรืออบเค้กผลไม้"
     },
     "wild_herb": {
       "id": "wild_herb",
@@ -154,7 +152,7 @@
       "icon": "🌿",
       "sellValue": 1,
       "buyValue": 2,
-      "desc": "เก็บได้ฟรีจากชายป่าสัปดาห์ละครั้ง ใช้แลกเมล็ดไชเท้าเริ่มต้น (1G)"
+      "desc": "เก็บได้ฟรีจากชายป่าสัปดาห์ละครั้ง ใช้แลกเมล็ดหัวไชเท้าเริ่มต้น (1G)"
     },
     "turnip": {
       "id": "turnip",
@@ -162,11 +160,11 @@
       "subtype": "crop",
       "tier": 1,
       "name": "Radish",
-      "th": "ไชเท้า",
+      "th": "หัวไชเท้า",
       "icon": "🥬",
       "sellValue": 2,
       "buyValue": 4,
-      "desc": "ไชเท้าสดกรอบ พืชพื้นฐานปลูกง่ายโตไว ราคาขาย 2G ขายแลกของหรือส่งภารกิจได้ดี"
+      "desc": "หัวไชเท้าสดกรอบ พืชเริ่มต้นตั้งตัว โตเร็ว ปลูกง่าย และทนหนาว ขายได้ 2G"
     },
     "wheat": {
       "id": "wheat",
@@ -176,9 +174,9 @@
       "name": "Wheat",
       "th": "ข้าวสาลี",
       "icon": "🌾",
-      "sellValue": 4,
-      "buyValue": 7,
-      "desc": "ข้าวสาลีสีทองประจำฤดูร้อน ราคาขาย 4G นำไปโม่ในโรงสี (Mill) เพื่อทำแป้งสาลี"
+      "sellValue": 6,
+      "buyValue": 9,
+      "desc": "ข้าวสาลีสีทองประจำฤดูร้อน ใช้เวลาปลูก 3 สัปดาห์ ขายสด 6G หรือนำไปโม่เป็นแป้งสาลีในโรงสี (Mill)"
     },
     "watermelon": {
       "id": "watermelon",
@@ -190,31 +188,7 @@
       "icon": "🍉",
       "sellValue": 23,
       "buyValue": 30,
-      "desc": "แตงโมลูกโตหวานฉ่ำประจำฤดูร้อน ราคาขาย 23G นำไปคั้นเป็นน้ำแตงโมในเครื่องคั้นน้ำได้"
-    },
-    "strawberry": {
-      "id": "strawberry",
-      "type": "good",
-      "subtype": "crop",
-      "tier": 1,
-      "name": "Strawberry",
-      "th": "สตรอว์เบอร์รี",
-      "icon": "🍓",
-      "sellValue": 4,
-      "buyValue": 7,
-      "desc": "หวานฉ่ำ มูลค่าขายสูง หรือใช้ทำ Berry Jam"
-    },
-    "cotton": {
-      "id": "cotton",
-      "type": "good",
-      "subtype": "crop",
-      "tier": 1,
-      "name": "Cotton",
-      "th": "ปุยฝ้าย",
-      "icon": "☁️",
-      "sellValue": 4,
-      "buyValue": 7,
-      "desc": "เส้นใยนุ่ม ใช้ทอเป็นผ้าทอในกี่ทอผ้า"
+      "desc": "แตงโมลูกโตหวานฉ่ำประจำฤดูร้อน เน้นขายสด 23G หรือคั้นเป็นน้ำแตงโมเข้มข้นในเครื่องคั้นน้ำ"
     },
     "pumpkin": {
       "id": "pumpkin",
@@ -226,19 +200,43 @@
       "icon": "🎃",
       "sellValue": 6,
       "buyValue": 10,
-      "desc": "ฟักทองลูกโตสีทอง ใช้ต้มซุปฟักทองมูลค่าสูง"
+      "desc": "ฟักทองลูกโตสีทองประจำฤดูใบไม้ร่วง ทนทานต่ออากาศแปรปรวน ใช้แปรรูปเป็นพายฟักทองพรีเมียม"
     },
-    "frostberry": {
-      "id": "frostberry",
+    "gooseberry": {
+      "id": "gooseberry",
       "type": "good",
       "subtype": "crop",
       "tier": 1,
-      "name": "Frostberry",
-      "th": "ฟรอสต์เบอร์รี",
-      "icon": "🫐",
-      "sellValue": 6,
-      "buyValue": 10,
-      "desc": "ผลเบอร์รีหิมะหายาก กลิ่นหอมเย็นสดชื่น"
+      "name": "Cape Gooseberry",
+      "th": "โทงเทง",
+      "icon": "🟠",
+      "sellValue": 5,
+      "buyValue": 8,
+      "desc": "ผลโทงเทงสีทองอมส้มประจำฤดูใบไม้ร่วง โตดีช่วงความชื้นสูง ใช้แปรรูปเป็นแยมเบอร์รี่หรือเค้กผลไม้"
+    },
+    "flax": {
+      "id": "flax",
+      "type": "good",
+      "subtype": "crop",
+      "tier": 1,
+      "name": "Flax",
+      "th": "ต้นลินิน",
+      "icon": "🌿",
+      "sellValue": 8,
+      "buyValue": 12,
+      "desc": "พืชเส้นใยประจำฤดูใบไม้ผลิ ใช้เครื่องปั่นด้ายแปรรูปเป็นลินิน"
+    },
+    "hibiscus": {
+      "id": "hibiscus",
+      "type": "good",
+      "subtype": "crop",
+      "tier": 1,
+      "name": "Hibiscus",
+      "th": "ดอกฮิบิสคัส",
+      "icon": "🌺",
+      "sellValue": 10,
+      "buyValue": 14,
+      "desc": "ดอกฮิบิสคัสสีแดงสดประจำฤดูใบไม้ผลิ ใช้เครื่องคั้นน้ำทำชาดอกไม้ ผสมลินินทอผ้า Fabric หรืออบเค้กผลไม้"
     },
     "flour": {
       "id": "flour",
@@ -248,21 +246,33 @@
       "name": "Flour",
       "th": "แป้งสาลี",
       "icon": "🥖",
-      "sellValue": 10,
-      "buyValue": 15,
-      "desc": "แป้งสาลีเนื้อละเอียดจากโรงสี (ใช้ข้าวสาลี ×2) ราคาขาย 10G"
+      "sellValue": 15,
+      "buyValue": 20,
+      "desc": "แป้งสาลีเนื้อละเอียดจากโรงสี (ใช้ข้าวสาลี ×2) ขายได้ 15G หรือใช้อบพายฟักทองพรีเมียมและเค้กผลไม้"
     },
     "watermelon_juice": {
       "id": "watermelon_juice",
       "type": "good",
       "subtype": "processed",
       "tier": 2,
-      "name": "Watermelon Juice",
-      "th": "น้ำแตงโม",
+      "name": "Concentrated Watermelon Juice",
+      "th": "น้ำแตงโมเข้มข้น",
       "icon": "🧃",
       "sellValue": 24,
       "buyValue": 32,
-      "desc": "น้ำแตงโมคั้นสดเย็นชื่นใจจากเครื่องคั้นน้ำผลไม้ (ใช้แตงโม ×1) ราคาขาย 24G"
+      "desc": "น้ำแตงโมเข้มข้นเย็นชื่นใจจากเครื่องคั้นน้ำผลไม้ (ใช้แตงโม ×1) ขายได้ 24G"
+    },
+    "pumpkin_pie": {
+      "id": "pumpkin_pie",
+      "type": "good",
+      "subtype": "processed",
+      "tier": 2,
+      "name": "Premium Pumpkin Pie",
+      "th": "พายฟักทองพรีเมียม",
+      "icon": "🥧",
+      "sellValue": 24,
+      "buyValue": 32,
+      "desc": "พายฟักทองพรีเมียมอบหอมกรุ่นจากฟักทองและแป้งสาลี ของดีประจำฤดูใบไม้ร่วง"
     },
     "berry_jam": {
       "id": "berry_jam",
@@ -270,59 +280,59 @@
       "subtype": "processed",
       "tier": 2,
       "name": "Berry Jam",
-      "th": "แยมเบอร์รี",
+      "th": "แยมเบอร์รี่",
       "icon": "🫙",
-      "sellValue": 11,
-      "buyValue": 16,
-      "desc": "แยมโฮมเมดสูตรคุณปู่ หอมหวาน ขายได้ราคาดีมาก"
-    },
-    "pumpkin_soup": {
-      "id": "pumpkin_soup",
-      "type": "good",
-      "subtype": "processed",
-      "tier": 2,
-      "name": "Golden Soup",
-      "th": "ซุปฟักทอง",
-      "icon": "🍲",
-      "sellValue": 15,
+      "sellValue": 14,
       "buyValue": 20,
-      "desc": "ซุปอุ่นๆ หอมมัน ชาวบ้านและเสี่ยกำพลชื่นชอบเป็นพิเศษ"
+      "desc": "แยมเบอร์รี่โฮมเมดสีทองจากผลโทงเทง หอมหวานอมเปรี้ยว ขายได้ราคาดี"
     },
-    "cloth": {
-      "id": "cloth",
+    "linen": {
+      "id": "linen",
       "type": "good",
       "subtype": "processed",
       "tier": 2,
-      "name": "Woven Cloth",
-      "th": "ผ้าทอมือ",
-      "icon": "🧶",
-      "sellValue": 12,
-      "buyValue": 18,
-      "desc": "ผ้าฝ้ายทอมือเนื้อแน่น สามารถขายหรือนำไปเย็บเป็นผ้าพันคอต่อได้"
+      "name": "Linen",
+      "th": "ลินิน",
+      "icon": "🧵",
+      "sellValue": 18,
+      "buyValue": 24,
+      "desc": "เส้นใยลินินปั่นละเอียดจากเครื่องปั่นด้าย นำไปผสมกับดอกฮิบิสคัสทอเป็นผ้า Fabric ในกี่ทอผ้าได้"
     },
-    "frost_jam": {
-      "id": "frost_jam",
+    "hibiscus_tea": {
+      "id": "hibiscus_tea",
       "type": "good",
       "subtype": "processed",
-      "tier": 3,
-      "name": "Frost Jam",
-      "th": "แยมหิมะ",
-      "icon": "❄️",
+      "tier": 2,
+      "name": "Floral Tea",
+      "th": "ชาดอกไม้",
+      "icon": "🍵",
       "sellValue": 16,
       "buyValue": 22,
-      "desc": "แยมสีฟ้าใสจากฟรอสต์เบอร์รี ของดีหายากประจำฤดูหนาว"
+      "desc": "ชาดอกฮิบิสคัสสีทับทิมหอมสดชื่นจากเครื่องคั้นน้ำผลไม้"
     },
-    "winter_scarf": {
-      "id": "winter_scarf",
+    "fabric": {
+      "id": "fabric",
       "type": "good",
       "subtype": "processed",
       "tier": 3,
-      "name": "Winter Scarf",
-      "th": "ผ้าพันคอ",
-      "icon": "🧣",
-      "sellValue": 24,
-      "buyValue": 32,
-      "desc": "สุดยอดงานฝีมือ! ทอจากผ้าทอมือย้อมสีฟรอสต์เบอร์รี"
+      "name": "Fabric",
+      "th": "ผ้า Fabric",
+      "icon": "🧶",
+      "sellValue": 34,
+      "buyValue": 44,
+      "desc": "ผ้าทอเนื้อละเอียดสีแดงกุหลาบ ทอจากลินินและดอกฮิบิสคัสในกี่ทอผ้า"
+    },
+    "fruit_cake": {
+      "id": "fruit_cake",
+      "type": "good",
+      "subtype": "processed",
+      "tier": 3,
+      "name": "Fruit Cake",
+      "th": "เค้กผลไม้",
+      "icon": "🍰",
+      "sellValue": 40,
+      "buyValue": 52,
+      "desc": "เค้กผลไม้ชั้นเลิศอบจากแป้งสาลี โทงเทง และดอกฮิบิสคัสในเตาอบ"
     }
   },
   "qualityMultipliers": {
