@@ -39,7 +39,7 @@
       ],
       "outputCardId": "wheat",
       "qty": 1,
-      "turns": 2,
+      "turns": 3,
       "favSeasons": [
         "summer"
       ],
@@ -70,50 +70,6 @@
       ]
     },
     {
-      "id": "grow_strawberry",
-      "stations": [
-        "farm_plot",
-        "greenhouse"
-      ],
-      "inputs": [
-        {
-          "cardId": "strawberry_seed",
-          "qty": 1
-        }
-      ],
-      "outputCardId": "strawberry",
-      "qty": 2,
-      "turns": 3,
-      "favSeasons": [
-        "spring"
-      ],
-      "reqAttributes": [
-        "farming"
-      ]
-    },
-    {
-      "id": "grow_cotton",
-      "stations": [
-        "farm_plot",
-        "greenhouse"
-      ],
-      "inputs": [
-        {
-          "cardId": "cotton_seed",
-          "qty": 1
-        }
-      ],
-      "outputCardId": "cotton",
-      "qty": 2,
-      "turns": 3,
-      "favSeasons": [
-        "autumn"
-      ],
-      "reqAttributes": [
-        "farming"
-      ]
-    },
-    {
       "id": "grow_pumpkin",
       "stations": [
         "farm_plot",
@@ -136,24 +92,23 @@
       ]
     },
     {
-      "id": "grow_frostberry",
+      "id": "grow_gooseberry",
       "stations": [
         "farm_plot",
         "greenhouse"
       ],
       "inputs": [
         {
-          "cardId": "frostberry_seed",
+          "cardId": "gooseberry_seed",
           "qty": 1
         }
       ],
-      "outputCardId": "frostberry",
+      "outputCardId": "gooseberry",
       "qty": 2,
       "turns": 2,
       "favSeasons": [
-        "winter"
+        "autumn"
       ],
-      "winterHardy": true,
       "reqAttributes": [
         "farming"
       ]
@@ -195,33 +150,10 @@
       ]
     },
     {
-      "id": "make_jam",
+      "id": "make_pumpkin_pie",
       "stations": [
-        "mill",
-        "juice_extractor"
-      ],
-      "inputs": [
-        {
-          "cardId": "strawberry",
-          "qty": 1
-        },
-        {
-          "cardId": "wheat",
-          "qty": 1
-        }
-      ],
-      "outputCardId": "berry_jam",
-      "qty": 1,
-      "turns": 2,
-      "reqAttributes": [
-        "milling"
-      ]
-    },
-    {
-      "id": "make_soup",
-      "stations": [
-        "mill",
-        "baking_station"
+        "baking_station",
+        "mill"
       ],
       "inputs": [
         {
@@ -229,11 +161,11 @@
           "qty": 1
         },
         {
-          "cardId": "wheat",
+          "cardId": "flour",
           "qty": 1
         }
       ],
-      "outputCardId": "pumpkin_soup",
+      "outputCardId": "pumpkin_pie",
       "qty": 1,
       "turns": 2,
       "reqAttributes": [
@@ -241,67 +173,22 @@
       ]
     },
     {
-      "id": "make_frost_jam",
+      "id": "make_jam",
       "stations": [
-        "mill",
         "juice_extractor",
-        "spa_kit"
+        "mill"
       ],
       "inputs": [
         {
-          "cardId": "frostberry",
-          "qty": 1
-        },
-        {
-          "cardId": "wheat",
-          "qty": 1
-        }
-      ],
-      "outputCardId": "frost_jam",
-      "qty": 1,
-      "turns": 2,
-      "reqAttributes": [
-        "frost_craft"
-      ]
-    },
-    {
-      "id": "make_cloth",
-      "stations": [
-        "loom"
-      ],
-      "inputs": [
-        {
-          "cardId": "cotton",
+          "cardId": "gooseberry",
           "qty": 2
         }
       ],
-      "outputCardId": "cloth",
+      "outputCardId": "berry_jam",
       "qty": 1,
       "turns": 2,
       "reqAttributes": [
-        "weaving"
-      ]
-    },
-    {
-      "id": "make_scarf",
-      "stations": [
-        "loom"
-      ],
-      "inputs": [
-        {
-          "cardId": "cloth",
-          "qty": 1
-        },
-        {
-          "cardId": "frostberry",
-          "qty": 1
-        }
-      ],
-      "outputCardId": "winter_scarf",
-      "qty": 1,
-      "turns": 3,
-      "reqAttributes": [
-        "frost_craft"
+        "juicing"
       ]
     }
   ]

@@ -585,9 +585,9 @@ export class LocalGameEngineService implements GameEngineApi {
       // Quest-earned perk: free seasonal seed at the start of every new season
       if (next.flags.oneTimeQuests.unlockedUpgrades.includes('mint_seasonal_seed')) {
         const freeSeedBySeason: Record<SeasonId, string> = {
-          summer: 'cotton_seed',
-          autumn: 'pumpkin_seed',
-          winter: 'frostberry_seed',
+          summer: 'wheat_seed',
+          autumn: 'gooseberry_seed',
+          winter: 'turnip_seed',
           spring: 'turnip_seed',
         };
         const bonusSeedId = freeSeedBySeason[nextSeason];
