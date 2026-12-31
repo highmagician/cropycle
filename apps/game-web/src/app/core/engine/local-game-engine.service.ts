@@ -1754,7 +1754,7 @@ export class LocalGameEngineService implements GameEngineApi {
     }
 
     seeds.forEach((cardId) => stock.push({ cardId, stockTag: 'เมล็ด' }));
-    ['mill', 'loom', 'greenhouse', 'juice_extractor', 'baking_station', 'spa_kit'].forEach(
+    ['mill', 'spinning_wheel', 'loom', 'greenhouse', 'juice_extractor', 'baking_station'].forEach(
       (cardId) => stock.push({ cardId, stockTag: 'เครื่องแปรรูป' }),
     );
 

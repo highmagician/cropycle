@@ -96,20 +96,6 @@
       "reqTool": "baking",
       "shopSeasons": ["summer", "autumn", "winter", "spring"],
       "desc": "เตาอบสำหรับอบพายฟักทองพรีเมียม และเค้กผลไม้จากแป้งสาลี โทงเทง และดอกฮิบิสคัส (ต้องมีทักษะอบขนมจากป้าสมศรี)"
-    },
-    "spa_kit": {
-      "id": "spa_kit",
-      "type": "station",
-      "tier": 3,
-      "name": "Herbal Spa Kit",
-      "th": "ชุดสปาสมุนไพร",
-      "icon": "🛁",
-      "sellValue": 0,
-      "buyValue": 14,
-      "assetValue": 13,
-      "reqTool": "frost_craft",
-      "shopSeasons": ["summer", "autumn", "winter", "spring"],
-      "desc": "กลั่นสมุนไพรป่าและฟรอสต์เบอร์รีเป็นชุดสปาพรีเมียม (ต้องเรียนทักษะงานหนาวจากมิ้นท์)"
     }
   },
   "tools": {
