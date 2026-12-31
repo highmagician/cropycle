@@ -30,7 +30,7 @@
       "th": "ฤดูใบไม้ผลิ",
       "icon": "🌸",
       "themeClass": "theme-spring",
-      "desc": "ฤดูใบไม้ผลิสดชื่น — หัวไชเท้าโตไว (1w) เตรียมพร้อมสู่รอบปีใหม่"
+      "desc": "Sprint & Liberation Phase — หัวไชเท้า (1w), ลินิน (เครื่องปั่นด้าย/ผ้า Fabric) และดอกฮิบิสคัส (ชาดอกไม้/เค้กผลไม้)"
     }
   ],
   "festivals": {
@@ -97,7 +97,9 @@
   },
   "seasonalSeedsBySeason": {
     "spring": [
-      "turnip_seed"
+      "turnip_seed",
+      "flax_seed",
+      "hibiscus_seed"
     ],
     "summer": [
       "turnip_seed",

@@ -190,6 +190,134 @@
       "reqAttributes": [
         "juicing"
       ]
+    },
+    {
+      "id": "grow_flax",
+      "stations": [
+        "farm_plot",
+        "greenhouse"
+      ],
+      "inputs": [
+        {
+          "cardId": "flax_seed",
+          "qty": 1
+        }
+      ],
+      "outputCardId": "flax",
+      "qty": 2,
+      "turns": 2,
+      "favSeasons": [
+        "spring"
+      ],
+      "reqAttributes": [
+        "farming"
+      ]
+    },
+    {
+      "id": "grow_hibiscus",
+      "stations": [
+        "farm_plot",
+        "greenhouse"
+      ],
+      "inputs": [
+        {
+          "cardId": "hibiscus_seed",
+          "qty": 1
+        }
+      ],
+      "outputCardId": "hibiscus",
+      "qty": 2,
+      "turns": 2,
+      "favSeasons": [
+        "spring"
+      ],
+      "reqAttributes": [
+        "farming"
+      ]
+    },
+    {
+      "id": "make_linen",
+      "stations": [
+        "spinning_wheel"
+      ],
+      "inputs": [
+        {
+          "cardId": "flax",
+          "qty": 2
+        }
+      ],
+      "outputCardId": "linen",
+      "qty": 1,
+      "turns": 1,
+      "reqAttributes": [
+        "weaving"
+      ]
+    },
+    {
+      "id": "make_hibiscus_tea",
+      "stations": [
+        "juice_extractor"
+      ],
+      "inputs": [
+        {
+          "cardId": "hibiscus",
+          "qty": 1
+        }
+      ],
+      "outputCardId": "hibiscus_tea",
+      "qty": 1,
+      "turns": 1,
+      "reqAttributes": [
+        "juicing"
+      ]
+    },
+    {
+      "id": "make_fabric",
+      "stations": [
+        "loom"
+      ],
+      "inputs": [
+        {
+          "cardId": "linen",
+          "qty": 1
+        },
+        {
+          "cardId": "hibiscus",
+          "qty": 1
+        }
+      ],
+      "outputCardId": "fabric",
+      "qty": 1,
+      "turns": 2,
+      "reqAttributes": [
+        "weaving"
+      ]
+    },
+    {
+      "id": "make_fruit_cake",
+      "stations": [
+        "baking_station"
+      ],
+      "inputs": [
+        {
+          "cardId": "flour",
+          "qty": 1
+        },
+        {
+          "cardId": "gooseberry",
+          "qty": 1
+        },
+        {
+          "cardId": "hibiscus",
+          "qty": 1
+        }
+      ],
+      "outputCardId": "fruit_cake",
+      "qty": 1,
+      "turns": 2,
+      "reqAttributes": [
+        "milling"
+      ]
     }
   ]
 }

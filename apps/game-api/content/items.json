@@ -106,6 +106,42 @@
       ],
       "desc": "เมล็ดโทงเทงประจำฤดูใบไม้ร่วง โตดีช่วงความชื้นสูง นำไปแปรรูปเป็นแยมเบอร์รี่ได้"
     },
+    "flax_seed": {
+      "id": "flax_seed",
+      "type": "good",
+      "subtype": "seed",
+      "tier": 0,
+      "name": "Flax Seed",
+      "th": "เมล็ดลินิน",
+      "icon": "🌾",
+      "sellValue": 0,
+      "buyValue": 6,
+      "seasons": [
+        "spring"
+      ],
+      "shopSeasons": [
+        "spring"
+      ],
+      "desc": "เมล็ดลินินประจำฤดูใบไม้ผลิ พืชเส้นใยสำหรับปั่นด้ายลินินและทอผ้า Fabric"
+    },
+    "hibiscus_seed": {
+      "id": "hibiscus_seed",
+      "type": "good",
+      "subtype": "seed",
+      "tier": 0,
+      "name": "Hibiscus Seed",
+      "th": "เมล็ดฮิบิสคัส",
+      "icon": "🌺",
+      "sellValue": 0,
+      "buyValue": 8,
+      "seasons": [
+        "spring"
+      ],
+      "shopSeasons": [
+        "spring"
+      ],
+      "desc": "เมล็ดดอกฮิบิสคัสประจำฤดูใบไม้ผลิ ใช้คั้นชาดอกไม้ ย้อมผ้า Fabric หรืออบเค้กผลไม้"
+    },
     "wild_herb": {
       "id": "wild_herb",
       "type": "good",
@@ -176,7 +212,31 @@
       "icon": "🟠",
       "sellValue": 5,
       "buyValue": 8,
-      "desc": "ผลโทงเทงสีทองอมส้มประจำฤดูใบไม้ร่วง โตดีช่วงความชื้นสูง ใช้แปรรูปเป็นแยมเบอร์รี่"
+      "desc": "ผลโทงเทงสีทองอมส้มประจำฤดูใบไม้ร่วง โตดีช่วงความชื้นสูง ใช้แปรรูปเป็นแยมเบอร์รี่หรือเค้กผลไม้"
+    },
+    "flax": {
+      "id": "flax",
+      "type": "good",
+      "subtype": "crop",
+      "tier": 1,
+      "name": "Flax",
+      "th": "ต้นลินิน",
+      "icon": "🌿",
+      "sellValue": 8,
+      "buyValue": 12,
+      "desc": "พืชเส้นใยประจำฤดูใบไม้ผลิ ใช้เครื่องปั่นด้ายแปรรูปเป็นลินิน"
+    },
+    "hibiscus": {
+      "id": "hibiscus",
+      "type": "good",
+      "subtype": "crop",
+      "tier": 1,
+      "name": "Hibiscus",
+      "th": "ดอกฮิบิสคัส",
+      "icon": "🌺",
+      "sellValue": 10,
+      "buyValue": 14,
+      "desc": "ดอกฮิบิสคัสสีแดงสดประจำฤดูใบไม้ผลิ ใช้เครื่องคั้นน้ำทำชาดอกไม้ ผสมลินินทอผ้า Fabric หรืออบเค้กผลไม้"
     },
     "flour": {
       "id": "flour",
@@ -188,7 +248,7 @@
       "icon": "🥖",
       "sellValue": 15,
       "buyValue": 20,
-      "desc": "แป้งสาลีเนื้อละเอียดจากโรงสี (ใช้ข้าวสาลี ×2) ขายได้ 15G หรือใช้เป็นวัตถุดิบอบพายฟักทองพรีเมียม"
+      "desc": "แป้งสาลีเนื้อละเอียดจากโรงสี (ใช้ข้าวสาลี ×2) ขายได้ 15G หรือใช้อบพายฟักทองพรีเมียมและเค้กผลไม้"
     },
     "watermelon_juice": {
       "id": "watermelon_juice",
@@ -225,6 +285,54 @@
       "sellValue": 14,
       "buyValue": 20,
       "desc": "แยมเบอร์รี่โฮมเมดสีทองจากผลโทงเทง หอมหวานอมเปรี้ยว ขายได้ราคาดี"
+    },
+    "linen": {
+      "id": "linen",
+      "type": "good",
+      "subtype": "processed",
+      "tier": 2,
+      "name": "Linen",
+      "th": "ลินิน",
+      "icon": "🧵",
+      "sellValue": 18,
+      "buyValue": 24,
+      "desc": "เส้นใยลินินปั่นละเอียดจากเครื่องปั่นด้าย นำไปผสมกับดอกฮิบิสคัสทอเป็นผ้า Fabric ในกี่ทอผ้าได้"
+    },
+    "hibiscus_tea": {
+      "id": "hibiscus_tea",
+      "type": "good",
+      "subtype": "processed",
+      "tier": 2,
+      "name": "Floral Tea",
+      "th": "ชาดอกไม้",
+      "icon": "🍵",
+      "sellValue": 16,
+      "buyValue": 22,
+      "desc": "ชาดอกฮิบิสคัสสีทับทิมหอมสดชื่นจากเครื่องคั้นน้ำผลไม้"
+    },
+    "fabric": {
+      "id": "fabric",
+      "type": "good",
+      "subtype": "processed",
+      "tier": 3,
+      "name": "Fabric",
+      "th": "ผ้า Fabric",
+      "icon": "🧶",
+      "sellValue": 34,
+      "buyValue": 44,
+      "desc": "ผ้าทอเนื้อละเอียดสีแดงกุหลาบ ทอจากลินินและดอกฮิบิสคัสในกี่ทอผ้า"
+    },
+    "fruit_cake": {
+      "id": "fruit_cake",
+      "type": "good",
+      "subtype": "processed",
+      "tier": 3,
+      "name": "Fruit Cake",
+      "th": "เค้กผลไม้",
+      "icon": "🍰",
+      "sellValue": 40,
+      "buyValue": 52,
+      "desc": "เค้กผลไม้ชั้นเลิศอบจากแป้งสาลี โทงเทง และดอกฮิบิสคัสในเตาอบ"
     }
   },
   "qualityMultipliers": {

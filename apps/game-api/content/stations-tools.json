@@ -27,6 +27,20 @@
       "shopSeasons": ["summer", "autumn", "winter", "spring"],
       "desc": "โรงสีสำหรับโม่ข้าวสาลี ×2 เป็นแป้งสาลี 10G ภายใน 1 สัปดาห์ ซื้อแล้วพร้อมใช้งานทันทีในสัปดาห์นั้น (ต้องมีทักษะการโม่จากช่างต้อม)"
     },
+    "spinning_wheel": {
+      "id": "spinning_wheel",
+      "type": "station",
+      "tier": 2,
+      "name": "Spinning Wheel",
+      "th": "เครื่องปั่นด้าย",
+      "icon": "🪡",
+      "sellValue": 0,
+      "buyValue": 14,
+      "assetValue": 12,
+      "reqTool": "weaving",
+      "shopSeasons": ["summer", "autumn", "winter", "spring"],
+      "desc": "เครื่องปั่นด้ายสำหรับปั่นต้นลินิน (Flax) เป็นเส้นใยลินิน (ต้องเรียนทักษะเย็บทอจากช่างต้อม)"
+    },
     "loom": {
       "id": "loom",
       "type": "station",
@@ -39,7 +53,7 @@
       "assetValue": 11,
       "reqTool": "weaving",
       "shopSeasons": ["summer", "autumn", "winter", "spring"],
-      "desc": "เครื่องทอฝ้ายเป็นผ้าทอและผ้าพันคอราคาแพง (ต้องเรียนทักษะเย็บทอจากช่างต้อม)"
+      "desc": "กี่ทอผ้าสำหรับทอลินินผสมดอกฮิบิสคัสเป็นผ้า Fabric ราคาแพง (ต้องเรียนทักษะเย็บทอจากช่างต้อม)"
     },
     "greenhouse": {
       "id": "greenhouse",
@@ -51,7 +65,7 @@
       "sellValue": 0,
       "buyValue": 16,
       "assetValue": 15,
-      "reqTool": "hoe",
+      "reqTool": "farming",
       "shopSeasons": ["summer", "autumn", "winter", "spring"],
       "desc": "ปลูกพืชได้ทุกฤดูรวมถึงฤดูหนาว และลดเวลาโต -1 สัปดาห์"
     },
@@ -67,21 +81,21 @@
       "assetValue": 45,
       "reqTool": "juicing",
       "shopSeasons": ["summer", "autumn", "winter", "spring"],
-      "desc": "เครื่องคั้นน้ำผลไม้สำหรับคั้นแตงโม ×1 เป็นน้ำแตงโม 24G ภายใน 1 สัปดาห์ (ต้องมีทักษะการคั้นน้ำจากมิ้นท์)"
+      "desc": "เครื่องคั้นน้ำผลไม้สำหรับคั้นน้ำแตงโมเข้มข้น แยมเบอร์รี่ และชาดอกไม้ (ต้องมีทักษะการคั้นน้ำจากมิ้นท์)"
     },
     "baking_station": {
       "id": "baking_station",
       "type": "station",
       "tier": 2,
       "name": "Baking Station",
-      "th": "เตาอบขนมปัง",
+      "th": "เตาอบ",
       "icon": "🔥",
       "sellValue": 0,
       "buyValue": 11,
       "assetValue": 10,
       "reqTool": "milling",
       "shopSeasons": ["summer", "autumn", "winter", "spring"],
-      "desc": "อบแป้งสาลีและฟักทองเป็นขนมปังและพายหอมกรุ่น (ต้องมีทักษะการโม่จากช่างต้อม)"
+      "desc": "เตาอบสำหรับอบพายฟักทองพรีเมียม และเค้กผลไม้จากแป้งสาลี โทงเทง และดอกฮิบิสคัส (ต้องมีทักษะการโม่จากช่างต้อม)"
     },
     "spa_kit": {
       "id": "spa_kit",
