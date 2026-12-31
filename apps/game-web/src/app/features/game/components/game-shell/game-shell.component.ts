@@ -240,7 +240,6 @@ export class GameShellComponent implements OnInit {
   );
 
   readonly hasFarmingSkill = computed(() => this.store.ownedTools().includes('farming'));
-  readonly hasGreenhouseSkill = computed(() => this.store.ownedTools().includes('greenhouse_craft'));
 
   readonly activeNpcQuests = computed(() => {
     const id = this.selectedNpcId();
