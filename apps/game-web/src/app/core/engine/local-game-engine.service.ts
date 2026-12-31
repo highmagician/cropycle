@@ -1281,11 +1281,7 @@ export class LocalGameEngineService implements GameEngineApi {
 
   evaluateRecipe(state: GameSaveState, plot: PlotSlot, recipe: RecipeDefinition) {
     const season = state.season;
-    const baseReqAttributes = getRecipeReqAttributes(recipe);
-    const reqAttributes =
-      plot.stationId === 'greenhouse' && !baseReqAttributes.includes('greenhouse_craft')
-        ? [...baseReqAttributes, 'greenhouse_craft']
-        : baseReqAttributes;
+    const reqAttributes = getRecipeReqAttributes(recipe);
     const attrContext = {
       ownedTools: state.tools,
       unlockedUpgrades: state.flags.oneTimeQuests.unlockedUpgrades,
