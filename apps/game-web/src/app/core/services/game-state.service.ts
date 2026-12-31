@@ -92,9 +92,13 @@ export class GameStateService {
   readonly marketStock = computed(() => this._state()?.marketStock ?? []);
   readonly villageVisitors = computed(() => this._state()?.villageVisitors ?? []);
   readonly activeBroadcasts = computed(() => this._state()?.activeBroadcasts ?? []);
-  readonly maxManDays = GAME_CONSTANTS.MAX_MAN_DAYS_PER_WEEK;
+  readonly maxManDays = computed(
+    () =>
+      GAME_CONSTANTS.MAX_MAN_DAYS_PER_WEEK +
+      (this._state()?.flags.oneTimeQuests.unlockedUpgrades.includes('mint_extra_manday') ? 1 : 0),
+  );
   readonly usedManDays = computed(() => countUsedManDays(this.plots()));
-  readonly remainingManDays = computed(() => Math.max(0, this.maxManDays - this.usedManDays()));
+  readonly remainingManDays = computed(() => Math.max(0, this.maxManDays() - this.usedManDays()));
   readonly canForage = computed(() => {
     const s = this._state();
     if (!s) return false;
@@ -372,10 +376,10 @@ export class GameStateService {
     this.commitState(next);
   }
 
-  async completeShortQuest(npcId: Exclude<NpcId, 'grandpa'>): Promise<void> {
+  async completeShortQuest(npcId: NpcId, questId?: string): Promise<void> {
     const current = this._state();
     if (!current) return;
-    const next = await this.engine.completeShortQuest(current, npcId);
+    const next = await this.engine.completeShortQuest(current, npcId, questId);
     this.commitState(next);
   }
 
@@ -437,12 +441,14 @@ export class GameStateService {
 
   getNpcActiveQuests(npcId: NpcId): {
     chainSteps: ActiveNpcChainQuest[];
+    shortQuests: ActiveNpcShortQuest[];
     shortQuest: ActiveNpcShortQuest | null;
   } {
     const s = this._state();
-    if (!s) return { chainSteps: [], shortQuest: null };
+    if (!s) return { chainSteps: [], shortQuests: [], shortQuest: null };
 
     const readyPlots = this.countReadyFarmPlots();
+    const currentHearts = s.flags.npcFavor[npcId] ?? 0;
     const chainSteps: ActiveNpcChainQuest[] = [];
     for (const chain of this.content.questChains()) {
       const idx = s.flags.oneTimeQuests.questChainProgress[chain.id] ?? 0;
@@ -450,7 +456,6 @@ export class GameStateService {
         const step = chain.steps[idx];
         if (step.npcId === npcId) {
           const reqHearts = step.reqHearts ?? 0;
-          const currentHearts = npcId === 'grandpa' ? 5 : (s.flags.npcFavor[npcId] ?? 0);
           const unlockedByHearts = currentHearts >= reqHearts;
           const reqReadyPlots = step.reqReadyPlots ?? 0;
           const ready =
@@ -471,17 +476,28 @@ export class GameStateService {
       }
     }
 
-    const sq = npcId === 'grandpa' ? undefined : s.shortQuests?.[npcId];
-    const shortQuest: ActiveNpcShortQuest | null =
-      sq && !sq.completed
-        ? {
-            ...sq,
-            ready: sq.reqs.every((r) => this.countInInventory(r.cardId) >= r.qty),
-            isFirstTime: !s.flags.oneTimeQuests.completedShortQuestIds.includes(sq.id),
-          }
-        : null;
+    const completedThisYear = s.flags.world.completedShortQuestIdsThisYear ?? [];
+    const pool = this.content.shortQuestPool()[npcId] ?? [];
+    const shortQuests: ActiveNpcShortQuest[] = pool
+      .filter(
+        (q) =>
+          (!q.season || q.season === s.season) &&
+          currentHearts >= (q.reqHearts ?? 0) &&
+          !completedThisYear.includes(q.id),
+      )
+      .sort((a, b) => (a.reqHearts ?? 0) - (b.reqHearts ?? 0))
+      .map((q) => ({
+        ...q,
+        completed: false,
+        ready: q.reqs.every((r) => this.countInInventory(r.cardId) >= r.qty),
+        isFirstTime: !s.flags.oneTimeQuests.completedShortQuestIds.includes(q.id),
+      }));
 
-    return { chainSteps, shortQuest };
+    return {
+      chainSteps,
+      shortQuests,
+      shortQuest: shortQuests[0] ?? null,
+    };
   }
 
   getBuyValue(cardId: string): number {
@@ -536,6 +552,13 @@ export class GameStateService {
       if (state.flags.oneTimeQuests.unlockedUpgrades.includes('mint_processed_bonus')) val += 1;
     }
     const mult = this.content.bundle()?.qualityMultipliers[quality]?.mult ?? 1;
-    return Math.round(val * mult);
+    let finalVal = Math.round(val * mult);
+    if (
+      finalVal > 0 &&
+      state.flags.oneTimeQuests.unlockedUpgrades.includes('somsri_sell_bonus_10')
+    ) {
+      finalVal = Math.ceil(finalVal * 1.1);
+    }
+    return finalVal;
   }
 }

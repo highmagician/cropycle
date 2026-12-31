@@ -78,35 +78,34 @@
         "wheat_seed",
         "wheat_seed",
         "wheat_seed",
-        "strawberry_seed",
+        "turnip_seed",
         "wheat",
-        "wheat",
-        "strawberry"
+        "wheat"
       ]
     },
     {
       "id": "weaver",
-      "name": "Cozy Tailor",
-      "th": "เด็คช่างทอผ้า",
-      "icon": "🧵",
+      "name": "Autumn Artisan",
+      "th": "เด็คแปรรูปฤดูใบไม้ร่วง",
+      "icon": "🥧",
       "unlockedByDefault": false,
       "unlockCost": 14,
       "unlockHint": "ปลดล็อกด้วย 14 Legacy หรือ ช่างต้อม ♥4",
       "stations": [
         "farm_plot",
-        "loom"
+        "baking_station"
       ],
       "tools": [
-        "hoe",
-        "weaving"
+        "farming",
+        "milling"
       ],
       "deck": [
-        "cotton_seed",
-        "cotton_seed",
-        "cotton_seed",
+        "pumpkin_seed",
+        "pumpkin_seed",
+        "gooseberry_seed",
         "turnip_seed",
-        "cotton",
-        "cotton"
+        "pumpkin",
+        "flour"
       ]
     }
   ]
