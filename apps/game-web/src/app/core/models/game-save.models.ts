@@ -90,8 +90,12 @@ export interface QuestRequirement {
 
 export interface ShortQuestState {
   id: string;
-  npcId: Exclude<NpcId, 'grandpa'>;
+  npcId: NpcId;
+  season?: SeasonId;
+  /** Minimum hearts with npcId required to unlock this basic quest (0, 2, or 5) */
+  reqHearts?: number;
   title: string;
+  desc?: string;
   reqs: QuestRequirement[];
   reward: QuestReward;
   completed: boolean;
@@ -106,7 +110,7 @@ export interface QuestChainStep {
   title: string;
   desc: string;
   reqs: QuestRequirement[];
-  hearts: Partial<Record<Exclude<NpcId, 'grandpa'>, number>>;
+  hearts: Partial<Record<NpcId, number>>;
   reward: QuestReward;
   doneText: string;
 }
@@ -202,9 +206,11 @@ export interface GameFlags {
     seenIntro: boolean;
     pendingSeasonIntro?: boolean;
     pendingSeasonEnd?: boolean;
+    /** Basic seasonal NPC quests completed in the current year (resets on Year rollover) */
+    completedShortQuestIdsThisYear?: string[];
   };
-  /** NPC & Creditor Favor (0-5 hearts) */
-  npcFavor: Record<Exclude<NpcId, 'grandpa'>, number>;
+  /** NPC & Creditor Favor (0-5 hearts, including Grandpa) */
+  npcFavor: Partial<Record<NpcId, number>> & Record<Exclude<NpcId, 'grandpa'>, number>;
   /** One-Time Quests & Permanent Perks */
   oneTimeQuests: {
     questChainProgress: Record<string, number>;
@@ -416,9 +422,8 @@ export interface QuestPerkDefinition {
   label: string;
 }
 
-export type ShortQuestPool = Record<
-  Exclude<NpcId, 'grandpa'>,
-  Array<Omit<ShortQuestState, 'completed'>>
+export type ShortQuestPool = Partial<
+  Record<NpcId, Array<Omit<ShortQuestState, 'completed'>>>
 >;
 
 export interface MetaUpgradeDefinition {

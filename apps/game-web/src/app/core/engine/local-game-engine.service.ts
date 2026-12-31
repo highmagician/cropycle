@@ -143,11 +143,18 @@ export class LocalGameEngineService implements GameEngineApi {
     return this.craftItem(state, { plotId, recipeId: recipe.id });
   }
 
+  private getMaxManDays(state: GameSaveState): number {
+    return (
+      GAME_CONSTANTS.MAX_MAN_DAYS_PER_WEEK +
+      (state.flags.oneTimeQuests.unlockedUpgrades.includes('mint_extra_manday') ? 1 : 0)
+    );
+  }
+
   digFarmPlot(state: GameSaveState): Promise<GameSaveState> {
     if (
       state.flags.world.dugPlotThisWeek ||
       !state.tools.includes('hoe') ||
-      countUsedManDays(state.plots) >= GAME_CONSTANTS.MAX_MAN_DAYS_PER_WEEK
+      countUsedManDays(state.plots) >= this.getMaxManDays(state)
     ) {
       return Promise.resolve(state);
     }
@@ -313,7 +320,7 @@ export class LocalGameEngineService implements GameEngineApi {
   }
 
   craftItem(state: GameSaveState, payload: CraftPayload): Promise<GameSaveState> {
-    if (countUsedManDays(state.plots) >= GAME_CONSTANTS.MAX_MAN_DAYS_PER_WEEK) {
+    if (countUsedManDays(state.plots) >= this.getMaxManDays(state)) {
       return Promise.resolve(state);
     }
 
@@ -573,6 +580,9 @@ export class LocalGameEngineService implements GameEngineApi {
 
     // 4. Handle seasonal transition (every 12 weeks, no carry-over of failed missions)
     if (seasonChanged) {
+      if (yearChanged) {
+        next.flags.world.completedShortQuestIdsThisYear = [];
+      }
       next.flags.world.lastSeasonNotified = nextSeason;
       next.flags.world.pendingSeasonEnd = false;
       this.refreshMarketStock(next);
@@ -581,6 +591,22 @@ export class LocalGameEngineService implements GameEngineApi {
         Math.max(0, nextSeasonIdx),
         this.shortQuestPool,
       );
+
+      // Kamphon max-heart attribute: random 0-100 G gift at the end of every Winter
+      let kamphonAngpaoMsg = '';
+      if (
+        prevSeason === 'winter' &&
+        nextSeason !== 'winter' &&
+        next.flags.oneTimeQuests.unlockedUpgrades.includes('kamphon_winter_angpao')
+      ) {
+        const bonusGold = Math.floor(Math.random() * 101);
+        if (bonusGold > 0) {
+          addInventoryCards(next.inventory, GAME_CONSTANTS.GOLD_CARD_ID, 1, bonusGold, () =>
+            this.uid(),
+          );
+        }
+        kamphonAngpaoMsg = ` · 🪙 เสี่ยกำพลแจกอั่งเปาสิ้นฤดูหนาว ${bonusGold}G!`;
+      }
 
       // Quest-earned perk: free seasonal seed at the start of every new season
       if (next.flags.oneTimeQuests.unlockedUpgrades.includes('mint_seasonal_seed')) {
@@ -607,7 +633,7 @@ export class LocalGameEngineService implements GameEngineApi {
       const seasonDef = this.seasons.find((s) => s.id === nextSeason)!;
       extraNotice = this.createBroadcast(
         newMission.npcId,
-        `เข้าสู่${yearChanged ? `ปีที่ ${next.year} ` : ''}${seasonDef.th} แล้ว! ภารกิจประจำฤดู: ${newMission.icon} "${newMission.title}" (เป้า ${newMission.targetAssets}${missionUnit})`,
+        `เข้าสู่${yearChanged ? `ปีที่ ${next.year} ` : ''}${seasonDef.th} แล้ว! ภารกิจประจำฤดู: ${newMission.icon} "${newMission.title}" (เป้า ${newMission.targetAssets}${missionUnit})${kamphonAngpaoMsg}`,
         'festival',
         next.week,
       );
@@ -698,8 +724,7 @@ export class LocalGameEngineService implements GameEngineApi {
 
     // Friendship hearts & ready farm plots gate quest unlock
     const reqHearts = step.reqHearts ?? 0;
-    const currentHearts =
-      step.npcId === 'grandpa' ? 5 : (state.flags.npcFavor[step.npcId] ?? 0);
+    const currentHearts = state.flags.npcFavor[step.npcId] ?? 0;
     const reqReadyPlots = step.reqReadyPlots ?? 0;
     const readyPlots = state.plots.filter(
       (p) => p.stationId === 'farm_plot' && (p.diggingWeeks ?? 0) === 0,
@@ -733,27 +758,52 @@ export class LocalGameEngineService implements GameEngineApi {
 
   completeShortQuest(
     state: GameSaveState,
-    npcId: Exclude<NpcId, 'grandpa'>,
+    npcId: NpcId,
+    questId?: string,
   ): Promise<GameSaveState> {
-    const sq = state.shortQuests?.[npcId];
-    if (!sq || sq.completed || !this.canFulfillReqs(state.inventory, sq.reqs)) {
+    const completedThisYear = state.flags.world.completedShortQuestIdsThisYear ?? [];
+    const pool = this.shortQuestPool[npcId] ?? [];
+    const currentHearts = state.flags.npcFavor[npcId] ?? 0;
+
+    const target = questId
+      ? pool.find((q) => q.id === questId)
+      : pool.find(
+          (q) =>
+            (!q.season || q.season === state.season) &&
+            currentHearts >= (q.reqHearts ?? 0) &&
+            !completedThisYear.includes(q.id),
+        );
+
+    if (
+      !target ||
+      (target.season && target.season !== state.season) ||
+      currentHearts < (target.reqHearts ?? 0) ||
+      completedThisYear.includes(target.id) ||
+      !this.canFulfillReqs(state.inventory, target.reqs)
+    ) {
       return Promise.resolve(state);
     }
 
     const next = this.cloneState(state);
-    const nextSq = next.shortQuests[npcId];
-    if (!nextSq) return Promise.resolve(state);
+    this.consumeReqs(next, target.reqs);
 
-    this.consumeReqs(next, nextSq.reqs);
-    nextSq.completed = true;
-
-    const isFirstTime = !next.flags.oneTimeQuests.completedShortQuestIds.includes(nextSq.id);
-    if (isFirstTime) {
-      next.flags.oneTimeQuests.completedShortQuestIds.push(nextSq.id);
-      this.applyNpcHearts(next, { [npcId]: 1 });
-      this.refreshMarketStock(next);
+    if (!next.flags.world.completedShortQuestIdsThisYear) {
+      next.flags.world.completedShortQuestIdsThisYear = [];
     }
-    this.grantQuestReward(next, nextSq.reward);
+    next.flags.world.completedShortQuestIdsThisYear.push(target.id);
+
+    if (!next.flags.oneTimeQuests.completedShortQuestIds.includes(target.id)) {
+      next.flags.oneTimeQuests.completedShortQuestIds.push(target.id);
+    }
+
+    // Legacy single-slot mirror (kept in sync if matching)
+    if (npcId !== 'grandpa' && next.shortQuests?.[npcId]?.id === target.id) {
+      next.shortQuests[npcId]!.completed = true;
+    }
+
+    // Every basic NPC quest awards +1 heart + its related item (+ max-heart attribute if tier 5)
+    this.applyNpcHearts(next, { [npcId]: 1 });
+    this.grantQuestReward(next, target.reward);
 
     const npc = this.npcs[npcId];
     const hearts = next.flags.npcFavor[npcId] ?? 0;
@@ -781,12 +831,10 @@ export class LocalGameEngineService implements GameEngineApi {
 
   private applyNpcHearts(
     state: GameSaveState,
-    heartsMap: Partial<Record<Exclude<NpcId, 'grandpa'>, number>>,
+    heartsMap: Partial<Record<NpcId, number>>,
   ): void {
     let changed = false;
-    for (const [npcId, gain] of Object.entries(heartsMap) as Array<
-      [Exclude<NpcId, 'grandpa'>, number]
-    >) {
+    for (const [npcId, gain] of Object.entries(heartsMap) as Array<[NpcId, number]>) {
       if (!gain) continue;
       const oldH = state.flags.npcFavor[npcId] ?? 0;
       const nextH = Math.min(5, oldH + gain);
@@ -1130,7 +1178,14 @@ export class LocalGameEngineService implements GameEngineApi {
     }
 
     const mult = this.qualityMultipliers[quality]?.mult ?? 1;
-    return Math.round(val * mult);
+    let finalVal = Math.round(val * mult);
+    if (
+      finalVal > 0 &&
+      state.flags.oneTimeQuests.unlockedUpgrades.includes('somsri_sell_bonus_10')
+    ) {
+      finalVal = Math.ceil(finalVal * 1.1);
+    }
+    return finalVal;
   }
 
   /**
@@ -1248,17 +1303,26 @@ export class LocalGameEngineService implements GameEngineApi {
     }
 
     let bonusQty = 0;
+    let perOutputBonus = 0;
     if (plot.kind === 'crop') {
       if (state.tools.includes('soil_lore')) bonusQty += 1;
       if (season === 'autumn' && recipe.favSeasons?.includes('autumn')) bonusQty += 1;
+      if (state.flags.oneTimeQuests.unlockedUpgrades.includes('grandpa_harvest_plus')) {
+        perOutputBonus += 1;
+      }
+    } else if (
+      plot.kind === 'tool_station' &&
+      state.flags.oneTimeQuests.unlockedUpgrades.includes('tom_craft_plus')
+    ) {
+      perOutputBonus += 1;
     }
 
     const baseOutputs = getRecipeOutputs(recipe);
     const outputs = baseOutputs.map((out, idx) => ({
       cardId: out.cardId,
-      qty: idx === 0 ? out.qty + bonusQty : out.qty,
+      qty: out.qty + perOutputBonus + (idx === 0 ? bonusQty : 0),
     }));
-    const qty = outputs[0]?.qty ?? recipe.qty + bonusQty;
+    const qty = outputs[0]?.qty ?? recipe.qty + perOutputBonus + bonusQty;
 
     return {
       canStart: !plot.job && hasTool && hasAllInputs && !isWinterBlocked,
@@ -1346,8 +1410,10 @@ export class LocalGameEngineService implements GameEngineApi {
           seenIntro: false,
           pendingSeasonIntro: true,
           pendingSeasonEnd: false,
+          completedShortQuestIdsThisYear: [],
         },
         npcFavor: {
+          grandpa: 0,
           kamphon: 0,
           somsri: 0,
           tom: 0,

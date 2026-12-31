@@ -152,8 +152,7 @@
     {
       "id": "make_pumpkin_pie",
       "stations": [
-        "baking_station",
-        "mill"
+        "baking_station"
       ],
       "inputs": [
         {
@@ -169,14 +168,13 @@
       "qty": 1,
       "turns": 2,
       "reqAttributes": [
-        "milling"
+        "baking"
       ]
     },
     {
       "id": "make_jam",
       "stations": [
-        "juice_extractor",
-        "mill"
+        "juice_extractor"
       ],
       "inputs": [
         {
@@ -250,7 +248,7 @@
       "qty": 1,
       "turns": 1,
       "reqAttributes": [
-        "weaving"
+        "spinning"
       ]
     },
     {
@@ -316,7 +314,7 @@
       "qty": 1,
       "turns": 2,
       "reqAttributes": [
-        "milling"
+        "baking"
       ]
     }
   ]

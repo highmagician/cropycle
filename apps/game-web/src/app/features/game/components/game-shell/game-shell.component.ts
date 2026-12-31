@@ -59,7 +59,7 @@ type NpcDialogView =
   | { mode: 'choices' }
   | { mode: 'seasonal-mission' }
   | { mode: 'chain-quest'; chainId: string }
-  | { mode: 'short-quest' }
+  | { mode: 'short-quest'; questId: string }
   | { mode: 'shop' };
 
 interface StoryCompletionModal {
@@ -244,7 +244,7 @@ export class GameShellComponent implements OnInit {
   readonly activeNpcQuests = computed(() => {
     const id = this.selectedNpcId();
     if (!id) {
-      return { chainSteps: [], shortQuest: null };
+      return { chainSteps: [], shortQuests: [], shortQuest: null };
     }
     return this.store.getNpcActiveQuests(id);
   });
@@ -262,6 +262,15 @@ export class GameShellComponent implements OnInit {
     return this.activeNpcQuests().chainSteps.find((q) => q.chain.id === view.chainId) ?? null;
   });
 
+  readonly selectedShortQuest = computed(() => {
+    const view = this.npcDialogView();
+    if (view.mode !== 'short-quest') return null;
+    return (
+      this.activeNpcQuests().shortQuests.find((q) => q.id === view.questId) ??
+      this.activeNpcQuests().shortQuest
+    );
+  });
+
   readonly activeQuestReqs = computed(() => {
     const view = this.npcDialogView();
     if (view.mode === 'chain-quest') {
@@ -269,7 +278,7 @@ export class GameShellComponent implements OnInit {
       return q && q.unlockedByHearts ? q.step.reqs : [];
     }
     if (view.mode === 'short-quest') {
-      return this.activeNpcQuests().shortQuest?.reqs ?? [];
+      return this.selectedShortQuest()?.reqs ?? [];
     }
     return [];
   });
@@ -628,7 +637,7 @@ export class GameShellComponent implements OnInit {
     const npcId = this.selectedNpcId();
     if (this.activeDrawer() === 'npc' && npcId) {
       const npc = this.getNpc(npcId);
-      const hearts = npcId !== 'grandpa' ? this.getNpcHearts(npcId) : null;
+      const hearts = this.getNpcHearts(npcId);
       const view = this.npcDialogView();
       return {
         kind: 'npc',
@@ -680,8 +689,11 @@ export class GameShellComponent implements OnInit {
       }
     }
     if (view.mode === 'short-quest') {
-      const sq = this.activeNpcQuests().shortQuest;
+      const sq = this.selectedShortQuest();
       if (sq) {
+        if (sq.desc) {
+          return `“${sq.desc}”`;
+        }
         const reqText = this.formatQuestReqsText(sq.reqs);
         return `“ช่วงนี้กำลังอยากได้ ${reqText} อยู่พอดีเลย ถ้ามีในกระเป๋าช่วยวางส่งให้หน่อยนะ!”`;
       }
@@ -756,8 +768,8 @@ export class GameShellComponent implements OnInit {
     const view = this.npcDialogView();
     if (view.mode === 'chain-quest') {
       void this.onCompleteChainStep(view.chainId);
-    } else if (view.mode === 'short-quest' && npcId !== 'grandpa') {
-      void this.onCompleteShortQuest(npcId);
+    } else if (view.mode === 'short-quest') {
+      void this.onCompleteShortQuest(npcId, view.questId);
     }
   }
 
@@ -1086,19 +1098,15 @@ export class GameShellComponent implements OnInit {
     );
   }
 
-  async onCompleteShortQuest(npcId: Exclude<NpcId, 'grandpa'>): Promise<void> {
-    const s = this.store.state();
-    const sq = s?.shortQuests?.[npcId];
-    if (!s || !sq || sq.completed) return;
+  async onCompleteShortQuest(npcId: NpcId, questId: string): Promise<void> {
+    const sq = this.activeNpcQuests().shortQuests.find((q) => q.id === questId);
+    if (!sq) return;
 
-    const isFirstTime = !s.flags.oneTimeQuests.completedShortQuestIds.includes(sq.id);
-    await this.store.completeShortQuest(npcId);
+    await this.store.completeShortQuest(npcId, questId);
 
     const npc = this.store.content.npcs()[npcId];
     const hearts = this.getNpcHearts(npcId);
-    const heartLine = isFirstTime
-      ? `ความสนิท (ครั้งแรก!): ${npc?.avatar ?? ''} ${npc?.name ?? npcId} +1❤️`
-      : 'ความสนิท: (ภารกิจวนซ้ำนี้เคยทำแล้ว — ไม่เพิ่มหัวใจซ้ำ)';
+    const heartLine = `ความสนิท: ${npc?.avatar ?? ''} ${npc?.name ?? npcId} +1❤️ (ปัจจุบัน ${hearts}/5)`;
 
     this.closeDrawer();
     this.openStorySequence(
@@ -1465,7 +1473,6 @@ export class GameShellComponent implements OnInit {
   }
 
   getNpcHearts(npcId: NpcId): number {
-    if (npcId === 'grandpa') return 5;
     return this.store.state()?.flags.npcFavor[npcId] ?? 0;
   }
 
@@ -1480,9 +1487,9 @@ export class GameShellComponent implements OnInit {
     return npc.dialogues[Math.min(npc.dialogues.length - 1, hearts)];
   }
 
-  formatHeartsMap(hearts: Partial<Record<Exclude<NpcId, 'grandpa'>, number>>): string {
+  formatHeartsMap(hearts: Partial<Record<NpcId, number>>): string {
     const npcs = this.store.content.npcs();
-    return (Object.entries(hearts) as Array<[Exclude<NpcId, 'grandpa'>, number]>)
+    return (Object.entries(hearts) as Array<[NpcId, number]>)
       .map(([id, g]) => `${npcs[id]?.name ?? id} +${g}❤️`)
       .join(', ');
   }

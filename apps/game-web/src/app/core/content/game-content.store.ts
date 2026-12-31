@@ -62,6 +62,7 @@ export class GameContentStore {
   readonly questChains = computed<readonly QuestChainDefinition[]>(
     () => this._bundle()?.questChains ?? [],
   );
+  readonly shortQuestPool = computed(() => this._bundle()?.shortQuestPool ?? {});
   readonly metaUpgrades = computed<readonly MetaUpgradeDefinition[]>(
     () => this._bundle()?.metaUpgrades ?? [],
   );

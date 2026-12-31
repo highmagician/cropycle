@@ -1,40 +1,35 @@
 {
   "perks": [
     {
-      "id": "frostberry_stock",
-      "icon": "❄️",
-      "label": "ปลดล็อกเมล็ด Frostberry ในร้านทุกฤดู"
+      "id": "grandpa_harvest_plus",
+      "icon": "🌾",
+      "label": "พรแห่งผืนดินคุณปู่ (ผลผลิตจากแปลงปลูกและเรือนกระจก +1)"
     },
     {
-      "id": "somsri_seed_discount",
+      "id": "somsri_sell_bonus_10",
       "icon": "🏷️",
-      "label": "ส่วนลดเมล็ดพันธุ์ในร้าน -1G"
+      "label": "เคล็ดลับค้าขายป้าสมศรี (มูลค่าไอเทมที่เลือกขาย +10% ปัดเศษขึ้น)"
     },
     {
-      "id": "tom_station_discount",
-      "icon": "🔨",
-      "label": "ส่วนลดเครื่องจักรในตลาด -2G"
+      "id": "kamphon_winter_angpao",
+      "icon": "🪙",
+      "label": "อั่งเปาสิ้นฤดูหนาวเสี่ยกำพล (สุ่มแจก 0–100 G ทุกสิ้นฤดูหนาว)"
     },
     {
-      "id": "mint_seasonal_seed",
-      "icon": "🌱",
-      "label": "รับเมล็ดฟรี 1 ซองทุกต้นฤดูใหม่"
+      "id": "tom_craft_plus",
+      "icon": "⚙️",
+      "label": "มือทองเครื่องจักรช่างต้อม (ผลผลิตจากเครื่องจักร +1)"
     },
     {
-      "id": "mint_processed_bonus",
-      "icon": "✨",
-      "label": "สินค้าแปรรูปมูลค่าขาย +1G"
-    },
-    {
-      "id": "debt_discount_10",
-      "icon": "⚖️",
-      "label": "ลดเป้าภารกิจประจำฤดู -10G"
+      "id": "mint_extra_manday",
+      "icon": "👒",
+      "label": "แรงช่วยฟาร์มจากมิ้นท์ (เพิ่ม Max Man Day +1 ต่อสัปดาห์)"
     }
   ],
   "chains": [
     {
       "id": "grandpa_farming",
-      "title": "เตรียมดินกับคุณปู่",
+      "title": "เตรียมดิน (ทักษะปลูกพืช)",
       "icon": "🌱",
       "steps": [
         {
@@ -50,246 +45,154 @@
             "id": "farming",
             "label": "🌱 ทักษะปลูกพืช"
           },
-          "doneText": "“แปลงแรกขุดเสร็จพร้อมปลูกแล้วนะหลาน! ปู่มอบทักษะ ‘ปลูกพืช’ ให้เลย จากนี้หลานสามารถลงเมล็ดพันธุ์ในแปลงปลูกได้ทุกชนิดแล้ว ลองไปเก็บสมุนไพรป่าแล้วเอาไปแลกเมล็ดไชเท้าที่หมู่บ้านกันเลย!”"
+          "doneText": "“แปลงแรกขุดเสร็จพร้อมปลูกแล้วนะหลาน! ปู่มอบทักษะ ‘ปลูกพืช’ ให้เลย จากนี้หลานลงเมล็ดพันธุ์ในแปลงปลูกได้ทุกชนิดแล้ว!”"
         }
       ]
     },
     {
-      "id": "grandpa_jam",
-      "title": "ฟื้นฟูโรงสีและเครื่องคั้นน้ำฤดูร้อน",
-      "icon": "🧃",
+      "id": "skill_milling",
+      "title": "ฝึกใช้โรงสี (ทักษะโม่แป้ง)",
+      "icon": "🥣",
       "steps": [
         {
           "npcId": "tom",
           "reqHearts": 0,
-          "title": "ช่วยช่างต้อมทดสอบเฟืองโรงสี",
-          "desc": "ช่างต้อมกำลังตั้งฟันเฟืองโรงสีให้พร้อมใช้งานในฤดูร้อน ขอข้าวสาลี 2 รวงมาลองบดทดสอบหน่อย",
+          "title": "ทดสอบเฟืองโรงสีกับช่างต้อม",
+          "desc": "ช่างต้อมกำลังตั้งฟันเฟืองโรงสีให้พร้อมใช้งาน ขอข้าวสาลี 2 รวงมาลองโม่ทดสอบ",
           "reqs": [
             {
               "cardId": "wheat",
               "qty": 2
             }
           ],
-          "hearts": {
-            "tom": 1
-          },
+          "hearts": {},
           "reward": {
             "type": "tool",
             "id": "milling",
-            "perk": "tom_station_discount",
-            "label": "🥣 ทักษะการโม่ + 🔨 ส่วนลดเครื่องจักรในตลาด -2G"
+            "label": "🥣 ทักษะโม่แป้ง"
           },
-          "doneText": "“ฟันเฟืองเดินลื่นปรื๊ด! พี่สอนทักษะ ‘การโม่’ ให้เลย จะได้ใช้โรงสีโม่ข้าวสาลีเป็นแป้ง 10G ได้ แถมลดราคาเครื่องจักรให้ 2G ด้วยนะ ลองเอาแป้งไปให้มิ้นท์ดูสิ!”"
-        },
-        {
-          "npcId": "mint",
-          "reqHearts": 0,
-          "title": "ทดลองสูตรเครื่องดื่มคลายร้อนกับมิ้นท์",
-          "desc": "มิ้นท์กำลังทำคู่มือคั้นน้ำผลไม้ฤดูร้อน ขอแป้งสาลี 1 ถุงไปทำขนมคู่เครื่องดื่มทดลองหน่อยค่ะ",
-          "reqs": [
-            {
-              "cardId": "flour",
-              "qty": 1
-            }
-          ],
-          "hearts": {
-            "mint": 1
-          },
-          "reward": {
-            "type": "tool",
-            "id": "juicing",
-            "perk": "mint_seasonal_seed",
-            "label": "🧃 ทักษะการคั้นน้ำ + 🌱 รับเมล็ดฟรี 1 ซองทุกต้นฤดู"
-          },
-          "doneText": "“หอมน่าทานมากเลยค่ะ! มิ้นท์สอนทักษะ ‘การคั้นน้ำ’ ให้แล้วนะ ใช้คู่กับเครื่องคั้นน้ำผลไม้คั้นแตงโมเป็นน้ำแตงโม 24G ได้เลย แถมทุกต้นฤดูมิ้นท์จะแวะเอาเมล็ดฟรีมาฝากด้วยค่ะ!”"
-        },
-        {
-          "npcId": "kamphon",
-          "reqHearts": 1,
-          "title": "น้ำแตงโมเย็นชื่นใจให้เสี่ยกำพล",
-          "desc": "นำน้ำแตงโมคั้นสดจากเครื่องคั้นน้ำไปเสิร์ฟให้เสี่ยกำพลดับร้อน",
-          "reqs": [
-            {
-              "cardId": "watermelon_juice",
-              "qty": 1
-            }
-          ],
-          "hearts": {
-            "kamphon": 2,
-            "somsri": 1
-          },
-          "reward": {
-            "type": "meta",
-            "id": "artisan_seal",
-            "perk": "debt_discount_10",
-            "label": "🏅 Artisan Seal (+1 มูลค่าแปรรูป) + ⚖️ ลดเป้าภารกิจ -10G"
-          },
-          "doneText": "“อ่าห์... หวานเย็นชื่นใจชะมัด! ฝีมือแปรรูปเอ็งไม่ธรรมดาเลยนี่นา ข้าลดเป้าภารกิจให้ 10G พร้อมมอบตราช่างฝีมือของปู่ให้เอ็งเลย!”"
+          "doneText": "“ฟันเฟืองเดินลื่นปรื๊ด! พี่สอนทักษะ ‘โม่แป้ง’ ให้แล้ว จากนี้ใช้โรงสีโม่ข้าวสาลีเป็นแป้งสาลีได้เลย!”"
         }
       ]
     },
     {
-      "id": "autumn_jam_craft",
-      "title": "แยมโทงเทงสูตรลับแห่งหุบเขา",
-      "icon": "🫙",
+      "id": "skill_juicing",
+      "title": "ฝึกคั้นน้ำผลไม้ (ทักษะคั้นน้ำผลไม้)",
+      "icon": "🧃",
       "steps": [
         {
           "npcId": "mint",
-          "reqHearts": 1,
-          "title": "เก็บตัวอย่างโทงเทงฤดูใบไม้ร่วง",
-          "desc": "มิ้นท์กำลังศึกษาผลโทงเทงที่โตดีช่วงความชื้นสูง ขอผลโทงเทง 2 ผลมาทดลองทำแยมหน่อยค่ะ",
+          "reqHearts": 0,
+          "title": "ทดลองสูตรคั้นน้ำผลไม้กับมิ้นท์",
+          "desc": "มิ้นท์กำลังทำคู่มือคั้นน้ำผลไม้ ขอแตงโม 1 ลูกมาช่วยทดสอบแรงคั้นของเครื่องคั้นน้ำหน่อยค่ะ",
           "reqs": [
             {
-              "cardId": "gooseberry",
-              "qty": 2
-            }
-          ],
-          "hearts": {
-            "mint": 1
-          },
-          "reward": {
-            "type": "card",
-            "id": "gold_coin",
-            "qty": 12,
-            "label": "🪙 เหรียญทอง ×12 (12G)"
-          },
-          "doneText": "“โทงเทงสีสวยหอมมากเลยค่ะ! ลองเอาไปแปรรูปเป็นแยมเบอร์รี่แล้วเอามาให้มิ้นท์ชิมหน่อยนะคะ!”"
-        },
-        {
-          "npcId": "mint",
-          "reqHearts": 2,
-          "title": "ชิมแยมเบอร์รี่สีทอง",
-          "desc": "นำแยมเบอร์รี่ที่เคี่ยวจากผลโทงเทงมาให้มิ้นท์ตรวจสอบรสชาติ",
-          "reqs": [
-            {
-              "cardId": "berry_jam",
+              "cardId": "watermelon",
               "qty": 1
             }
           ],
-          "hearts": {
-            "mint": 2,
-            "somsri": 1
-          },
+          "hearts": {},
           "reward": {
-            "type": "card",
-            "id": "gold_coin",
-            "qty": 16,
-            "perk": "mint_processed_bonus",
-            "label": "🪙 เหรียญทอง ×16 (16G) + ✨ สินค้าแปรรูปมูลค่าขาย +1G"
+            "type": "tool",
+            "id": "juicing",
+            "label": "🧃 ทักษะคั้นน้ำผลไม้"
           },
-          "doneText": "“อร่อยมากเลยค่ะ! สูตรแยมเบอร์รี่ของคุณโด่งดังไปทั้งหมู่บ้านแล้ว ทำให้สินค้าแปรรูปทุกชนิดขายได้ราคาเพิ่ม +1G ด้วยนะคะ!”"
+          "doneText": "“หอมสดชื่นมากเลยค่ะ! มิ้นท์สอนทักษะ ‘คั้นน้ำผลไม้’ ให้แล้ว ใช้เครื่องคั้นน้ำทำน้ำแตงโมเข้มข้น แยมเบอร์รี่ และชาดอกไม้ได้เลยค่ะ!”"
         }
       ]
     },
     {
-      "id": "soup_festival",
-      "title": "เทศกาลพายฟักทองพรีเมียม",
-      "icon": "🥧",
+      "id": "skill_spinning",
+      "title": "ฝึกปั่นด้าย (ทักษะปั่นด้าย)",
+      "icon": "🪡",
       "steps": [
         {
           "npcId": "somsri",
           "reqHearts": 0,
-          "title": "เตรียมแป้งอบพายหน้าร้านป้าสมศรี",
-          "desc": "ป้าสมศรีอยากอบพายฟักทองหอมๆ ไว้รับแขก ขอแป้งสาลีชั้นดีจากโรงสีหน่อยจ้ะ",
-          "reqs": [
-            {
-              "cardId": "flour",
-              "qty": 1
-            }
-          ],
-          "hearts": {
-            "somsri": 1
-          },
-          "reward": {
-            "type": "tool",
-            "id": "soil_lore",
-            "perk": "somsri_seed_discount",
-            "label": "📘 ทักษะบำรุงดิน (เก็บเกี่ยว +1) + 🏷️ ลดราคาเมล็ดพันธุ์ -1G"
-          },
-          "doneText": "“แป้งเนื้อเนียนมาก! ป้ามอบตำราบำรุงดินของคุณปู่และลดราคาเมล็ดพันธุ์ให้พิเศษ -1G เลยจ้ะ! ฝากทำพายฟักทองพรีเมียมไปให้เสี่ยกำพลด้วยนะ”"
-        },
-        {
-          "npcId": "kamphon",
-          "reqHearts": 1,
-          "title": "พายฟักทองพรีเมียมอุ่นใจทั้งหมู่บ้าน",
-          "desc": "เสี่ยกำพลรับเป็นเจ้าภาพงานเลี้ยง ขอพายฟักทองพรีเมียมร้อนๆ จากฟาร์มเรา",
-          "reqs": [
-            {
-              "cardId": "pumpkin_pie",
-              "qty": 1
-            }
-          ],
-          "hearts": {
-            "kamphon": 2,
-            "tom": 1
-          },
-          "reward": {
-            "type": "meta",
-            "id": "quick_hoe",
-            "label": "✨ ทักษะติดตัวถาวร: Golden Hoe (ปลูกพืชเร็วขึ้น -1 สัปดาห์)"
-          },
-          "doneText": "“ฮ่าๆ ชาวบ้านชมพายฟักทองพรีเมียมเอ็งกันไม่ขาดปากเลย! ข้าขอคืน ‘จอบทองคำ’ ของปู่เอ็งให้เอาไว้ใช้ติดตัวไปทุกปีเลยละกัน!”"
-        }
-      ]
-    },
-    {
-      "id": "spring_weaving",
-      "title": "เครื่องปั่นด้ายและผ้าทอฤดูใบไม้ผลิ",
-      "icon": "🧶",
-      "steps": [
-        {
-          "npcId": "tom",
-          "reqHearts": 1,
-          "title": "ทดสอบเครื่องปั่นด้ายลินิน",
-          "desc": "ช่างต้อมกำลังตั้งสายพานเครื่องปั่นด้ายและกี่ทอผ้า ขอต้นลินิน 2 ชิ้นมาลองปั่นเส้นใยหน่อย",
+          "title": "ปั่นเส้นใยลินินกับป้าสมศรี",
+          "desc": "ป้าสมศรีเชี่ยวชาญการปั่นด้ายแบบโบราณ ขอต้นลินิน 2 ชิ้นมาลองปั่นบนเครื่องปั่นด้ายด้วยกันจ้ะ",
           "reqs": [
             {
               "cardId": "flax",
               "qty": 2
             }
           ],
-          "hearts": {
-            "tom": 1
-          },
+          "hearts": {},
           "reward": {
             "type": "tool",
-            "id": "weaving",
-            "label": "🪡 ทักษะเย็บทอ (ปลดล็อกเครื่องปั่นด้ายและกี่ทอผ้า)"
+            "id": "spinning",
+            "label": "🪡 ทักษะปั่นด้าย"
           },
-          "doneText": "“เส้นใยเหนียวนุ่มดีมาก! พี่สอนทักษะ ‘เย็บทอ’ ให้เลย จะได้ใช้เครื่องปั่นด้ายทำลินิน และทอผสมกับดอกฮิบิสคัสเป็นผ้า Fabric ได้!”"
-        },
+          "doneText": "“มือเบาสม่ำเสมอดีมากจ้ะหลาน! ป้าสอนทักษะ ‘ปั่นด้าย’ ให้เลย จากนี้ใช้เครื่องปั่นด้ายปั่นต้นลินินเป็นลินินได้แล้วนะ!”"
+        }
+      ]
+    },
+    {
+      "id": "skill_baking",
+      "title": "ฝึกอบขนม (ทักษะอบขนม)",
+      "icon": "🔥",
+      "steps": [
         {
-          "npcId": "tom",
-          "reqHearts": 2,
-          "title": "ผ้า Fabric สีแดงกุหลาบ",
-          "desc": "นำผ้า Fabric ที่ทอจากลินินและดอกฮิบิสคัสไปให้ช่างต้อมช่วยตรวจสอบคุณภาพ",
+          "npcId": "somsri",
+          "reqHearts": 0,
+          "title": "ควบคุมไฟหน้าเตาอบกับป้าสมศรี",
+          "desc": "ป้าสมศรีอยากสอนเคล็ดลับการอบขนมให้หอมกรุ่น ขอแป้งสาลี 1 ถุง และฟักทอง 1 ลูกมาลองอบด้วยกันจ้ะ",
           "reqs": [
             {
-              "cardId": "fabric",
+              "cardId": "flour",
+              "qty": 1
+            },
+            {
+              "cardId": "pumpkin",
               "qty": 1
             }
           ],
-          "hearts": {
-            "tom": 2,
-            "mint": 1
-          },
+          "hearts": {},
           "reward": {
-            "type": "card",
-            "id": "gold_coin",
-            "qty": 40,
-            "label": "🪙 เหรียญทอง ×40 (40G)"
+            "type": "tool",
+            "id": "baking",
+            "label": "🔥 ทักษะอบขนม"
           },
-          "doneText": "“สีสวยฝีเข็มเนี้ยบระดับตำนาน! พี่จัดรางวัลใหญ่ให้เอาไปขยายกิจการต่อเลย!”"
+          "doneText": "“กลิ่นหอมฟุ้งไปทั้งร้านเลยจ้ะ! ป้าสอนทักษะ ‘อบขนม’ ให้เลย จากนี้หลานใช้เตาอบทำพายฟักทองพรีเมียมและเค้กผลไม้ได้แล้ว!”"
+        }
+      ]
+    },
+    {
+      "id": "skill_weaving",
+      "title": "ฝึกทอผ้า (ทักษะทอผ้า)",
+      "icon": "🧵",
+      "steps": [
+        {
+          "npcId": "kamphon",
+          "reqHearts": 0,
+          "title": "พิสูจน์ฝีมือทอผ้าต่อหน้าเสี่ยกำพล",
+          "desc": "เสี่ยกำพลเคยค้าผ้าทอมาก่อน ขอลินินปั่นแล้ว 1 ม้วนมาลองขึ้นกี่ทอผ้าให้ดูหน่อยซิ",
+          "reqs": [
+            {
+              "cardId": "linen",
+              "qty": 1
+            }
+          ],
+          "hearts": {},
+          "reward": {
+            "type": "tool",
+            "id": "weaving",
+            "label": "🧵 ทักษะทอผ้า"
+          },
+          "doneText": "“ฮ่าๆ เส้นด้ายตึงเป๊ะไม่ขาดเลยนี่นา! ข้าถ่ายทอดทักษะ ‘ทอผ้า’ ให้เอ็งเลย เอาไปใช้กับกี่ทอผ้าทอผ้า Fabric ขายให้รวยไปเลย!”"
         }
       ]
     }
   ],
   "shortQuestPool": {
-    "somsri": [
+    "grandpa": [
       {
-        "id": "sq_somsri_1",
-        "npcId": "somsri",
-        "title": "ไชเท้าสดหน้าร้านป้าสมศรี",
+        "id": "bq_grandpa_summer_h0",
+        "npcId": "grandpa",
+        "season": "summer",
+        "reqHearts": 0,
+        "title": "ต้มจืดหัวไชเท้าคลายร้อน",
+        "desc": "อากาศร้อนแบบนี้ปู่อยากซดแกงจืดหัวไชเท้าสดๆ สักชาม ขอหัวไชเท้า 2 หัวหน่อยนะหลาน",
         "reqs": [
           {
             "cardId": "turnip",
@@ -298,15 +201,18 @@
         ],
         "reward": {
           "type": "card",
-          "id": "wheat_seed",
-          "qty": 2,
-          "label": "🌾 เมล็ดข้าวสาลี ×2"
+          "id": "wheat",
+          "qty": 1,
+          "label": "🌾 ข้าวสาลี ×1"
         }
       },
       {
-        "id": "sq_somsri_2",
-        "npcId": "somsri",
-        "title": "ข้าวสาลีสดหน้าร้านป้าสมศรี",
+        "id": "bq_grandpa_summer_h2",
+        "npcId": "grandpa",
+        "season": "summer",
+        "reqHearts": 2,
+        "title": "ตรวจรวงข้าวสาลีรุ่นแรก",
+        "desc": "ปู่อยากดูเมล็ดข้าวสาลีที่หลานปลูกเองในฤดูร้อน ขอข้าวสาลี 2 รวงมาให้ปู่ตรวจหน่อย",
         "reqs": [
           {
             "cardId": "wheat",
@@ -315,106 +221,18 @@
         ],
         "reward": {
           "type": "card",
-          "id": "gold_coin",
-          "qty": 10,
-          "label": "🪙 เหรียญทอง ×10 (10G)"
-        }
-      }
-    ],
-    "tom": [
-      {
-        "id": "sq_tom_1",
-        "npcId": "tom",
-        "title": "มื้อเที่ยงช่างตีเหล็ก",
-        "reqs": [
-          {
-            "cardId": "wheat",
-            "qty": 2
-          }
-        ],
-        "reward": {
-          "type": "card",
-          "id": "gold_coin",
-          "qty": 10,
-          "label": "🪙 เหรียญทอง ×10 (10G)"
+          "id": "flour",
+          "qty": 1,
+          "label": "🥖 แป้งสาลี ×1"
         }
       },
       {
-        "id": "sq_tom_2",
-        "npcId": "tom",
-        "title": "แป้งทำขนมปังช่างต้อม",
-        "reqs": [
-          {
-            "cardId": "flour",
-            "qty": 1
-          }
-        ],
-        "reward": {
-          "type": "card",
-          "id": "gold_coin",
-          "qty": 12,
-          "label": "🪙 เหรียญทอง ×12 (12G)"
-        }
-      }
-    ],
-    "mint": [
-      {
-        "id": "sq_mint_1",
-        "npcId": "mint",
-        "title": "ตัวอย่างข้าวสาลีวิจัย",
-        "reqs": [
-          {
-            "cardId": "wheat",
-            "qty": 2
-          }
-        ],
-        "reward": {
-          "type": "card",
-          "id": "gold_coin",
-          "qty": 10,
-          "label": "🪙 เหรียญทอง ×10 (10G)"
-        }
-      },
-      {
-        "id": "sq_mint_2",
-        "npcId": "mint",
-        "title": "ตัวอย่างแตงโมวิจัย",
-        "reqs": [
-          {
-            "cardId": "watermelon",
-            "qty": 1
-          }
-        ],
-        "reward": {
-          "type": "card",
-          "id": "gold_coin",
-          "qty": 26,
-          "label": "🪙 เหรียญทอง ×26 (26G)"
-        }
-      }
-    ],
-    "kamphon": [
-      {
-        "id": "sq_kamphon_1",
-        "npcId": "kamphon",
-        "title": "ตรวจคุณภาพแป้งสาลีฤดูร้อน",
-        "reqs": [
-          {
-            "cardId": "flour",
-            "qty": 1
-          }
-        ],
-        "reward": {
-          "type": "card",
-          "id": "gold_coin",
-          "qty": 12,
-          "label": "🪙 เหรียญทอง ×12 (12G)"
-        }
-      },
-      {
-        "id": "sq_kamphon_2",
-        "npcId": "kamphon",
-        "title": "น้ำแตงโมคลายร้อนเสี่ยกำพล",
+        "id": "bq_grandpa_summer_h5",
+        "npcId": "grandpa",
+        "season": "summer",
+        "reqHearts": 5,
+        "title": "น้ำแตงโมฉลองความสำเร็จฤดูร้อน",
+        "desc": "หลานดูแลที่นาได้ดีเยี่ยมเลย ขอแตงโมหวานๆ หรือน้ำแตงโมเข้มข้นมาดื่มฉลองกับปู่หน่อยนะ",
         "reqs": [
           {
             "cardId": "watermelon_juice",
@@ -423,9 +241,1181 @@
         ],
         "reward": {
           "type": "card",
-          "id": "gold_coin",
-          "qty": 28,
-          "label": "🪙 เหรียญทอง ×28 (28G)"
+          "id": "watermelon",
+          "qty": 1,
+          "perk": "grandpa_harvest_plus",
+          "label": "🍉 แตงโม ×1 + 🌾 พรแห่งผืนดินคุณปู่ (ผลผลิตจากแปลงปลูกและเรือนกระจก +1)"
+        }
+      },
+      {
+        "id": "bq_grandpa_autumn_h0",
+        "npcId": "grandpa",
+        "season": "autumn",
+        "reqHearts": 0,
+        "title": "ชิมหัวไชเท้าลมเย็น",
+        "desc": "ลมฤดูใบไม้ร่วงเริ่มพัดแล้ว ปู่ขอหัวไชเท้าสด 3 หัวไปดองเก็บไว้กินหน้าหนาวหน่อย",
+        "reqs": [
+          {
+            "cardId": "turnip",
+            "qty": 3
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "gooseberry",
+          "qty": 1,
+          "label": "🟠 โทงเทง ×1"
+        }
+      },
+      {
+        "id": "bq_grandpa_autumn_h2",
+        "npcId": "grandpa",
+        "season": "autumn",
+        "reqHearts": 2,
+        "title": "คัดฟักทองลูกงาม",
+        "desc": "ฟักทองฤดูใบไม้ร่วงปีนี้ท่าทางจะลูกโต ขอฟักทอง 2 ลูกมาให้ปู่ช่วยคัดหน่อยนะหลาน",
+        "reqs": [
+          {
+            "cardId": "pumpkin",
+            "qty": 2
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "berry_jam",
+          "qty": 1,
+          "label": "🫙 แยมเบอร์รี่ ×1"
+        }
+      },
+      {
+        "id": "bq_grandpa_autumn_h5",
+        "npcId": "grandpa",
+        "season": "autumn",
+        "reqHearts": 5,
+        "title": "พายฟักทองสูตรครอบครัว",
+        "desc": "ปู่คิดถึงกลิ่นพายฟักทองฝีมือหลานจัง นำพายฟักทองพรีเมียม 1 ชิ้นมาแบ่งปู่ชิมหน่อยนะ",
+        "reqs": [
+          {
+            "cardId": "pumpkin_pie",
+            "qty": 1
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "pumpkin",
+          "qty": 2,
+          "perk": "grandpa_harvest_plus",
+          "label": "🎃 ฟักทอง ×2 + 🌾 พรแห่งผืนดินคุณปู่ (ผลผลิตจากแปลงปลูกและเรือนกระจก +1)"
+        }
+      },
+      {
+        "id": "bq_grandpa_winter_h0",
+        "npcId": "grandpa",
+        "season": "winter",
+        "reqHearts": 0,
+        "title": "ซุปหัวไชเท้าอุ่นท้อง",
+        "desc": "หิมะตกหนักแบบนี้มีแค่หัวไชเท้าที่ทนหนาวได้ ขอหัวไชเท้า 2 หัวมาต้มซุปร้อนๆ กันเถอะ",
+        "reqs": [
+          {
+            "cardId": "turnip",
+            "qty": 2
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "flour",
+          "qty": 1,
+          "label": "🥖 แป้งสาลี ×1"
+        }
+      },
+      {
+        "id": "bq_grandpa_winter_h2",
+        "npcId": "grandpa",
+        "season": "winter",
+        "reqHearts": 2,
+        "title": "เสบียงแป้งสาลีหน้าหนาว",
+        "desc": "ช่วงหน้าหนาวต้องตุนแป้งทำขนมปังไว้ ปู่ขอแป้งสาลี 1 ถุงไว้ติดครัวหน่อยนะหลาน",
+        "reqs": [
+          {
+            "cardId": "flour",
+            "qty": 1
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "berry_jam",
+          "qty": 1,
+          "label": "🫙 แยมเบอร์รี่ ×1"
+        }
+      },
+      {
+        "id": "bq_grandpa_winter_h5",
+        "npcId": "grandpa",
+        "season": "winter",
+        "reqHearts": 5,
+        "title": "จิบแยมเบอร์รี่และพายข้างเตาผิง",
+        "desc": "หน้าหนาวไม่เหงาเลยที่มีหลานอยู่ข้างๆ ขอพายฟักทองพรีเมียม 1 ชิ้นมานั่งกินข้างเตาผิงกันนะ",
+        "reqs": [
+          {
+            "cardId": "pumpkin_pie",
+            "qty": 1
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "watermelon_juice",
+          "qty": 1,
+          "perk": "grandpa_harvest_plus",
+          "label": "🧃 น้ำแตงโมเข้มข้น ×1 + 🌾 พรแห่งผืนดินคุณปู่ (ผลผลิตจากแปลงปลูกและเรือนกระจก +1)"
+        }
+      },
+      {
+        "id": "bq_grandpa_spring_h0",
+        "npcId": "grandpa",
+        "season": "spring",
+        "reqHearts": 0,
+        "title": "เก็บต้นลินินรับลมใบไม้ผลิ",
+        "desc": "ต้นลินินงอกงามเต็มทุ่งแล้ว ขอต้นลินิน 2 ชิ้นมาให้ปู่ดูเส้นใยหน่อยนะหลาน",
+        "reqs": [
+          {
+            "cardId": "flax",
+            "qty": 2
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "hibiscus",
+          "qty": 1,
+          "label": "🌺 ดอกฮิบิสคัส ×1"
+        }
+      },
+      {
+        "id": "bq_grandpa_spring_h2",
+        "npcId": "grandpa",
+        "season": "spring",
+        "reqHearts": 2,
+        "title": "จิบชาดอกไม้ชมสวน",
+        "desc": "แดดฤดูใบไม้ผลิอุ่นกำลังดี ขอชาดอกไม้ 1 ถ้วยมาจิบชมสวนกับปู่หน่อยนะ",
+        "reqs": [
+          {
+            "cardId": "hibiscus_tea",
+            "qty": 1
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "linen",
+          "qty": 1,
+          "label": "🧵 ลินิน ×1"
+        }
+      },
+      {
+        "id": "bq_grandpa_spring_h5",
+        "npcId": "grandpa",
+        "season": "spring",
+        "reqHearts": 5,
+        "title": "เค้กผลไม้ฉลองครบรอบปี",
+        "desc": "ฟาร์มของเรากลับมารุ่งเรืองแล้ว ขอเค้กผลไม้ 1 ก้อนมาฉลองร่วมกับปู่หน่อยนะหลาน!",
+        "reqs": [
+          {
+            "cardId": "fruit_cake",
+            "qty": 1
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "fabric",
+          "qty": 1,
+          "perk": "grandpa_harvest_plus",
+          "label": "🧶 ผ้า Fabric ×1 + 🌾 พรแห่งผืนดินคุณปู่ (ผลผลิตจากแปลงปลูกและเรือนกระจก +1)"
+        }
+      }
+    ],
+    "somsri": [
+      {
+        "id": "bq_somsri_summer_h0",
+        "npcId": "somsri",
+        "season": "summer",
+        "reqHearts": 0,
+        "title": "หัวไชเท้าสดหน้าร้านป้าสมศรี",
+        "desc": "ลูกค้าหน้าร้านถามหาหัวไชเท้าสดๆ กันใหญ่เลยจ้ะ ขอหัวไชเท้า 2 หัวมาวางแผงหน่อยนะ",
+        "reqs": [
+          {
+            "cardId": "turnip",
+            "qty": 2
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "wheat",
+          "qty": 1,
+          "label": "🌾 ข้าวสาลี ×1"
+        }
+      },
+      {
+        "id": "bq_somsri_summer_h2",
+        "npcId": "somsri",
+        "season": "summer",
+        "reqHearts": 2,
+        "title": "แป้งสาลีสำหรับขนมหน้าร้าน",
+        "desc": "ป้ากำลังจะทำขนมขายช่วงฤดูร้อน ขอแป้งสาลี 1 ถุงมาเติมสต็อกร้านหน่อยจ้ะ",
+        "reqs": [
+          {
+            "cardId": "flour",
+            "qty": 1
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "watermelon",
+          "qty": 1,
+          "label": "🍉 แตงโม ×1"
+        }
+      },
+      {
+        "id": "bq_somsri_summer_h5",
+        "npcId": "somsri",
+        "season": "summer",
+        "reqHearts": 5,
+        "title": "น้ำแตงโมเข้มข้นเมนูเด็ด",
+        "desc": "ลูกค้าติดใจน้ำแตงโมร้านป้ามาก ขอน้ำแตงโมเข้มข้น 1 ขวดมาโชว์หน้าร้านหน่อยนะหลาน",
+        "reqs": [
+          {
+            "cardId": "watermelon_juice",
+            "qty": 1
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "flour",
+          "qty": 2,
+          "perk": "somsri_sell_bonus_10",
+          "label": "🥖 แป้งสาลี ×2 + 🏷️ เคล็ดลับค้าขายป้าสมศรี (มูลค่าไอเทมที่เลือกขาย +10% ปัดเศษขึ้น)"
+        }
+      },
+      {
+        "id": "bq_somsri_autumn_h0",
+        "npcId": "somsri",
+        "season": "autumn",
+        "reqHearts": 0,
+        "title": "โทงเทงสีทองจัดกระเช้า",
+        "desc": "ป้าจะจัดกระเช้าผลไม้ฤดูใบไม้ร่วง ขอผลโทงเทง 2 ผลมาแต่งกระเช้าหน่อยจ้ะ",
+        "reqs": [
+          {
+            "cardId": "gooseberry",
+            "qty": 2
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "pumpkin",
+          "qty": 1,
+          "label": "🎃 ฟักทอง ×1"
+        }
+      },
+      {
+        "id": "bq_somsri_autumn_h2",
+        "npcId": "somsri",
+        "season": "autumn",
+        "reqHearts": 2,
+        "title": "แยมเบอร์รี่โฮมเมดขายดี",
+        "desc": "ลูกค้าอยากชิมแยมเบอร์รี่จากฟาร์มหลาน ขอแยมเบอร์รี่ 1 กระปุกมาวางขายหน่อยนะ",
+        "reqs": [
+          {
+            "cardId": "berry_jam",
+            "qty": 1
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "flour",
+          "qty": 1,
+          "label": "🥖 แป้งสาลี ×1"
+        }
+      },
+      {
+        "id": "bq_somsri_autumn_h5",
+        "npcId": "somsri",
+        "season": "autumn",
+        "reqHearts": 5,
+        "title": "พายฟักทองพรีเมียมงานเทศกาล",
+        "desc": "งานเทศกาลฤดูใบไม้ร่วงขาดพายฟักทองไม่ได้เลย ขอพายฟักทองพรีเมียม 1 ชิ้นให้ป้าหน่อยจ้ะ",
+        "reqs": [
+          {
+            "cardId": "pumpkin_pie",
+            "qty": 1
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "berry_jam",
+          "qty": 2,
+          "perk": "somsri_sell_bonus_10",
+          "label": "🫙 แยมเบอร์รี่ ×2 + 🏷️ เคล็ดลับค้าขายป้าสมศรี (มูลค่าไอเทมที่เลือกขาย +10% ปัดเศษขึ้น)"
+        }
+      },
+      {
+        "id": "bq_somsri_winter_h0",
+        "npcId": "somsri",
+        "season": "winter",
+        "reqHearts": 0,
+        "title": "ผักสดฤดูหนาวหน้าร้าน",
+        "desc": "ฤดูหนาวหาผักสดยากมากเลยจ้ะ ป้าขอหัวไชเท้า 3 หัวไว้แบ่งขายชาวบ้านหน่อยนะ",
+        "reqs": [
+          {
+            "cardId": "turnip",
+            "qty": 3
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "wheat",
+          "qty": 1,
+          "label": "🌾 ข้าวสาลี ×1"
+        }
+      },
+      {
+        "id": "bq_somsri_winter_h2",
+        "npcId": "somsri",
+        "season": "winter",
+        "reqHearts": 2,
+        "title": "แยมเบอร์รี่ทาขนมปังหน้าหนาว",
+        "desc": "อากาศหนาวแบบนี้ชาวบ้านชอบกินขนมปังทาแยม ขอแยมเบอร์รี่ 1 กระปุกหน่อยจ้ะ",
+        "reqs": [
+          {
+            "cardId": "berry_jam",
+            "qty": 1
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "flour",
+          "qty": 1,
+          "label": "🥖 แป้งสาลี ×1"
+        }
+      },
+      {
+        "id": "bq_somsri_winter_h5",
+        "npcId": "somsri",
+        "season": "winter",
+        "reqHearts": 5,
+        "title": "พายอุ่นๆ รับลูกค้ากลางหิมะ",
+        "desc": "ถ้ามีพายฟักทองพรีเมียมอุ่นๆ 1 ชิ้น ร้านป้าต้องคึกคักทั้งวันแน่ๆ จ้ะหลาน!",
+        "reqs": [
+          {
+            "cardId": "pumpkin_pie",
+            "qty": 1
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "watermelon_juice",
+          "qty": 1,
+          "perk": "somsri_sell_bonus_10",
+          "label": "🧃 น้ำแตงโมเข้มข้น ×1 + 🏷️ เคล็ดลับค้าขายป้าสมศรี (มูลค่าไอเทมที่เลือกขาย +10% ปัดเศษขึ้น)"
+        }
+      },
+      {
+        "id": "bq_somsri_spring_h0",
+        "npcId": "somsri",
+        "season": "spring",
+        "reqHearts": 0,
+        "title": "ดอกฮิบิสคัสตกแต่งร้าน",
+        "desc": "ฤดูใบไม้ผลิแล้ว ป้าอยากได้ดอกฮิบิสคัส 2 ดอกมาประดับหน้าร้านให้สดใสจ้ะ",
+        "reqs": [
+          {
+            "cardId": "hibiscus",
+            "qty": 2
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "flax",
+          "qty": 2,
+          "label": "🌿 ต้นลินิน ×2"
+        }
+      },
+      {
+        "id": "bq_somsri_spring_h2",
+        "npcId": "somsri",
+        "season": "spring",
+        "reqHearts": 2,
+        "title": "เส้นใยลินินสำหรับงานฝีมือ",
+        "desc": "ป้าจะเย็บผ้ากันเปื้อนใหม่ ขอลินินปั่นแล้ว 1 ม้วนมาให้ป้าหน่อยนะหลาน",
+        "reqs": [
+          {
+            "cardId": "linen",
+            "qty": 1
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "hibiscus_tea",
+          "qty": 1,
+          "label": "🍵 ชาดอกไม้ ×1"
+        }
+      },
+      {
+        "id": "bq_somsri_spring_h5",
+        "npcId": "somsri",
+        "season": "spring",
+        "reqHearts": 5,
+        "title": "เค้กผลไม้ซิกเนเจอร์ร้านป้า",
+        "desc": "เค้กผลไม้ฝีมือหลานหอมอร่อยที่สุดในหมู่บ้านเลย ขอเค้กผลไม้ 1 ก้อนให้ป้าหน่อยนะจ๊ะ!",
+        "reqs": [
+          {
+            "cardId": "fruit_cake",
+            "qty": 1
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "fabric",
+          "qty": 1,
+          "perk": "somsri_sell_bonus_10",
+          "label": "🧶 ผ้า Fabric ×1 + 🏷️ เคล็ดลับค้าขายป้าสมศรี (มูลค่าไอเทมที่เลือกขาย +10% ปัดเศษขึ้น)"
+        }
+      }
+    ],
+    "kamphon": [
+      {
+        "id": "bq_kamphon_summer_h0",
+        "npcId": "kamphon",
+        "season": "summer",
+        "reqHearts": 0,
+        "title": "ตรวจคุณภาพข้าวสาลีฤดูร้อน",
+        "desc": "ไหนเอาข้าวสาลี 1 รวงมาให้ข้าเช็กคุณภาพหน่อยซิ ว่าที่นาปู่เอ็งยังปลูกได้เรื่องอยู่ไหม",
+        "reqs": [
+          {
+            "cardId": "wheat",
+            "qty": 1
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "turnip",
+          "qty": 2,
+          "label": "🥬 หัวไชเท้า ×2"
+        }
+      },
+      {
+        "id": "bq_kamphon_summer_h2",
+        "npcId": "kamphon",
+        "season": "summer",
+        "reqHearts": 2,
+        "title": "แตงโมลูกโตดับร้อนเสี่ย",
+        "desc": "แดดร้อนเป็นบ้าเลย! เอาแตงโมสด 1 ลูกมาให้ข้าผ่ากินดับร้อนหน่อยซิ",
+        "reqs": [
+          {
+            "cardId": "watermelon",
+            "qty": 1
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "flour",
+          "qty": 1,
+          "label": "🥖 แป้งสาลี ×1"
+        }
+      },
+      {
+        "id": "bq_kamphon_summer_h5",
+        "npcId": "kamphon",
+        "season": "summer",
+        "reqHearts": 5,
+        "title": "น้ำแตงโมเข้มข้นระดับวีไอพี",
+        "desc": "เอ็งทำน้ำแตงโมเข้มข้นได้เด็ดมาก เอามาให้ข้า 1 ขวด เดี๋ยวข้าดูแลเอ็งอย่างดี!",
+        "reqs": [
+          {
+            "cardId": "watermelon_juice",
+            "qty": 1
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "watermelon",
+          "qty": 1,
+          "perk": "kamphon_winter_angpao",
+          "label": "🍉 แตงโม ×1 + 🪙 อั่งเปาสิ้นฤดูหนาวเสี่ยกำพล (สุ่มแจก 0–100 G ทุกสิ้นฤดูหนาว)"
+        }
+      },
+      {
+        "id": "bq_kamphon_autumn_h0",
+        "npcId": "kamphon",
+        "season": "autumn",
+        "reqHearts": 0,
+        "title": "ฟักทองลูกใหญ่ประดับคฤหาสน์",
+        "desc": "ฤดูใบไม้ร่วงนี้ข้าอยากได้ฟักทอง 2 ลูกไปวางประดับหน้าบ้านสักหน่อย",
+        "reqs": [
+          {
+            "cardId": "pumpkin",
+            "qty": 2
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "gooseberry",
+          "qty": 2,
+          "label": "🟠 โทงเทง ×2"
+        }
+      },
+      {
+        "id": "bq_kamphon_autumn_h2",
+        "npcId": "kamphon",
+        "season": "autumn",
+        "reqHearts": 2,
+        "title": "แยมเบอร์รี่ของฝากคู่ค้า",
+        "desc": "ข้ามีนัดเจรจาธุรกิจกับพ่อค้าต่างเมือง ขอแยมเบอร์รี่ 1 กระปุกไปเป็นของฝากหน่อย",
+        "reqs": [
+          {
+            "cardId": "berry_jam",
+            "qty": 1
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "pumpkin",
+          "qty": 2,
+          "label": "🎃 ฟักทอง ×2"
+        }
+      },
+      {
+        "id": "bq_kamphon_autumn_h5",
+        "npcId": "kamphon",
+        "season": "autumn",
+        "reqHearts": 5,
+        "title": "พายฟักทองพรีเมียมโต๊ะเสี่ย",
+        "desc": "พายฟักทองพรีเมียมฝีมือเอ็งนี่แหละของโปรดข้า เอามาให้ 1 ชิ้นเลยหลาน!",
+        "reqs": [
+          {
+            "cardId": "pumpkin_pie",
+            "qty": 1
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "flour",
+          "qty": 2,
+          "perk": "kamphon_winter_angpao",
+          "label": "🥖 แป้งสาลี ×2 + 🪙 อั่งเปาสิ้นฤดูหนาวเสี่ยกำพล (สุ่มแจก 0–100 G ทุกสิ้นฤดูหนาว)"
+        }
+      },
+      {
+        "id": "bq_kamphon_winter_h0",
+        "npcId": "kamphon",
+        "season": "winter",
+        "reqHearts": 0,
+        "title": "เสบียงหัวไชเท้าบ้านเสี่ย",
+        "desc": "หิมะตกถนนลื่นออกไปไหนไม่ได้ เอาหัวไชเท้า 3 หัวมาส่งที่บ้านข้าหน่อย",
+        "reqs": [
+          {
+            "cardId": "turnip",
+            "qty": 3
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "wheat",
+          "qty": 1,
+          "label": "🌾 ข้าวสาลี ×1"
+        }
+      },
+      {
+        "id": "bq_kamphon_winter_h2",
+        "npcId": "kamphon",
+        "season": "winter",
+        "reqHearts": 2,
+        "title": "แป้งสาลีเกรดดีเก็บคลัง",
+        "desc": "หน้าหนาวของกินหายาก ข้าขอซื้อแป้งสาลี 1 ถุงเก็บไว้ในคลังเสบียงหน่อย",
+        "reqs": [
+          {
+            "cardId": "flour",
+            "qty": 1
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "berry_jam",
+          "qty": 1,
+          "label": "🫙 แยมเบอร์รี่ ×1"
+        }
+      },
+      {
+        "id": "bq_kamphon_winter_h5",
+        "npcId": "kamphon",
+        "season": "winter",
+        "reqHearts": 5,
+        "title": "น้ำแตงโมเข้มข้นของหายากหน้าหนาว",
+        "desc": "ใครจะไปคิดว่ากลางหิมะจะมีน้ำแตงโมเข้มข้นกิน! เอามาให้ข้า 1 ขวดเลย!",
+        "reqs": [
+          {
+            "cardId": "watermelon_juice",
+            "qty": 1
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "pumpkin_pie",
+          "qty": 1,
+          "perk": "kamphon_winter_angpao",
+          "label": "🥧 พายฟักทองพรีเมียม ×1 + 🪙 อั่งเปาสิ้นฤดูหนาวเสี่ยกำพล (สุ่มแจก 0–100 G ทุกสิ้นฤดูหนาว)"
+        }
+      },
+      {
+        "id": "bq_kamphon_spring_h0",
+        "npcId": "kamphon",
+        "season": "spring",
+        "reqHearts": 0,
+        "title": "ชาดอกไม้รับแขกบ้านเสี่ย",
+        "desc": "ฤดูใบไม้ผลิมีแขกแวะมาเยอะ ขอชาดอกไม้ 1 ถ้วยไว้รับรองแขกหน่อยซิ",
+        "reqs": [
+          {
+            "cardId": "hibiscus_tea",
+            "qty": 1
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "flax",
+          "qty": 2,
+          "label": "🌿 ต้นลินิน ×2"
+        }
+      },
+      {
+        "id": "bq_kamphon_spring_h2",
+        "npcId": "kamphon",
+        "season": "spring",
+        "reqHearts": 2,
+        "title": "ผ้า Fabric ลายพิเศษ",
+        "desc": "ข้าอยากเห็นผ้า Fabric ทอมือจากฟาร์มเอ็ง เอามาให้ข้าตรวจดู 1 ผืนซิ",
+        "reqs": [
+          {
+            "cardId": "fabric",
+            "qty": 1
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "hibiscus_tea",
+          "qty": 1,
+          "label": "🍵 ชาดอกไม้ ×1"
+        }
+      },
+      {
+        "id": "bq_kamphon_spring_h5",
+        "npcId": "kamphon",
+        "season": "spring",
+        "reqHearts": 5,
+        "title": "เค้กผลไม้งานเลี้ยงใหญ่",
+        "desc": "จัดงานเลี้ยงฉลองฤดูใบไม้ผลิทั้งที ต้องมีเค้กผลไม้ 1 ก้อนจากฟาร์มเอ็งเท่านั้น!",
+        "reqs": [
+          {
+            "cardId": "fruit_cake",
+            "qty": 1
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "fabric",
+          "qty": 1,
+          "perk": "kamphon_winter_angpao",
+          "label": "🧶 ผ้า Fabric ×1 + 🪙 อั่งเปาสิ้นฤดูหนาวเสี่ยกำพล (สุ่มแจก 0–100 G ทุกสิ้นฤดูหนาว)"
+        }
+      }
+    ],
+    "tom": [
+      {
+        "id": "bq_tom_summer_h0",
+        "npcId": "tom",
+        "season": "summer",
+        "reqHearts": 0,
+        "title": "มื้อเที่ยงช่างตีเหล็ก",
+        "desc": "ทำงานหน้าเตาหลอมหิวจนตาลายแล้ว ขอหัวไชเท้า 2 หัวไปต้มกินมื้อเที่ยงหน่อย!",
+        "reqs": [
+          {
+            "cardId": "turnip",
+            "qty": 2
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "wheat",
+          "qty": 1,
+          "label": "🌾 ข้าวสาลี ×1"
+        }
+      },
+      {
+        "id": "bq_tom_summer_h2",
+        "npcId": "tom",
+        "season": "summer",
+        "reqHearts": 2,
+        "title": "ทดสอบแป้งสาลีจากโรงสี",
+        "desc": "ไหนเอาแป้งสาลี 1 ถุงที่โม่จากโรงสีมาให้พี่เช็กความละเอียดหน่อยซิ",
+        "reqs": [
+          {
+            "cardId": "flour",
+            "qty": 1
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "wheat",
+          "qty": 2,
+          "label": "🌾 ข้าวสาลี ×2"
+        }
+      },
+      {
+        "id": "bq_tom_summer_h5",
+        "npcId": "tom",
+        "season": "summer",
+        "reqHearts": 5,
+        "title": "น้ำแตงโมเข้มข้นเติมพลังช่าง",
+        "desc": "ตีเหล็กกลางฤดูร้อนเหงื่อท่วมเลย ขอน้ำแตงโมเข้มข้น 1 ขวดมาเติมพลังหน่อย!",
+        "reqs": [
+          {
+            "cardId": "watermelon_juice",
+            "qty": 1
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "flour",
+          "qty": 2,
+          "perk": "tom_craft_plus",
+          "label": "🥖 แป้งสาลี ×2 + ⚙️ มือทองเครื่องจักรช่างต้อม (ผลผลิตจากเครื่องจักร +1)"
+        }
+      },
+      {
+        "id": "bq_tom_autumn_h0",
+        "npcId": "tom",
+        "season": "autumn",
+        "reqHearts": 0,
+        "title": "ฟักทองย่างหลังเลิกงาน",
+        "desc": "อากาศเริ่มเย็นแล้ว ขอฟักทอง 2 ลูกไปย่างกินข้างโรงตีเหล็กหน่อยนะ",
+        "reqs": [
+          {
+            "cardId": "pumpkin",
+            "qty": 2
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "wheat",
+          "qty": 2,
+          "label": "🌾 ข้าวสาลี ×2"
+        }
+      },
+      {
+        "id": "bq_tom_autumn_h2",
+        "npcId": "tom",
+        "season": "autumn",
+        "reqHearts": 2,
+        "title": "พายฟักทองพรีเมียมมื้อค่ำ",
+        "desc": "ได้กลิ่นพายฟักทองหอมมาถึงโรงตีเหล็กเลย ขอพายฟักทองพรีเมียม 1 ชิ้นหน่อยสิ!",
+        "reqs": [
+          {
+            "cardId": "pumpkin_pie",
+            "qty": 1
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "berry_jam",
+          "qty": 1,
+          "label": "🫙 แยมเบอร์รี่ ×1"
+        }
+      },
+      {
+        "id": "bq_tom_autumn_h5",
+        "npcId": "tom",
+        "season": "autumn",
+        "reqHearts": 5,
+        "title": "เสบียงพายและแยมให้ทีมช่าง",
+        "desc": "ช่วงนี้งานซ่อมเครื่องจักรล้นมือ ขอแยมเบอร์รี่ 1 กระปุก กับแป้งสาลี 1 ถุงให้ทีมช่างหน่อย!",
+        "reqs": [
+          {
+            "cardId": "berry_jam",
+            "qty": 1
+          },
+          {
+            "cardId": "flour",
+            "qty": 1
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "pumpkin_pie",
+          "qty": 1,
+          "perk": "tom_craft_plus",
+          "label": "🥧 พายฟักทองพรีเมียม ×1 + ⚙️ มือทองเครื่องจักรช่างต้อม (ผลผลิตจากเครื่องจักร +1)"
+        }
+      },
+      {
+        "id": "bq_tom_winter_h0",
+        "npcId": "tom",
+        "season": "winter",
+        "reqHearts": 0,
+        "title": "หัวไชเท้าต้มอุ่นร่างกาย",
+        "desc": "หน้าหนาวมือแข็งตีเหล็กแทบไม่ไหว ขอหัวไชเท้า 3 หัวมาทำซุปร้อนๆ หน่อยนะ",
+        "reqs": [
+          {
+            "cardId": "turnip",
+            "qty": 3
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "flour",
+          "qty": 1,
+          "label": "🥖 แป้งสาลี ×1"
+        }
+      },
+      {
+        "id": "bq_tom_winter_h2",
+        "npcId": "tom",
+        "season": "winter",
+        "reqHearts": 2,
+        "title": "แป้งสาลีอบขนมปังหน้าเตาหลอม",
+        "desc": "พี่จะลองอบขนมปังกินเองข้างเตาหลอม ขอแป้งสาลี 1 ถุงหน่อยสิ",
+        "reqs": [
+          {
+            "cardId": "flour",
+            "qty": 1
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "pumpkin",
+          "qty": 2,
+          "label": "🎃 ฟักทอง ×2"
+        }
+      },
+      {
+        "id": "bq_tom_winter_h5",
+        "npcId": "tom",
+        "season": "winter",
+        "reqHearts": 5,
+        "title": "พายฟักทองพรีเมียมสู้หิมะ",
+        "desc": "ถ้าได้พายฟักทองพรีเมียมร้อนๆ 1 ชิ้น พี่ซ่อมเครื่องจักรให้ทั้งหมู่บ้านได้ทั้งคืนเลย!",
+        "reqs": [
+          {
+            "cardId": "pumpkin_pie",
+            "qty": 1
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "berry_jam",
+          "qty": 2,
+          "perk": "tom_craft_plus",
+          "label": "🫙 แยมเบอร์รี่ ×2 + ⚙️ มือทองเครื่องจักรช่างต้อม (ผลผลิตจากเครื่องจักร +1)"
+        }
+      },
+      {
+        "id": "bq_tom_spring_h0",
+        "npcId": "tom",
+        "season": "spring",
+        "reqHearts": 0,
+        "title": "เส้นใยลินินเช็ดเครื่องจักร",
+        "desc": "พี่ต้องใช้เส้นใยเหนียวๆ มัดอะไหล่ ขอต้นลินิน 2 ชิ้นหน่อยนะ",
+        "reqs": [
+          {
+            "cardId": "flax",
+            "qty": 2
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "hibiscus",
+          "qty": 1,
+          "label": "🌺 ดอกฮิบิสคัส ×1"
+        }
+      },
+      {
+        "id": "bq_tom_spring_h2",
+        "npcId": "tom",
+        "season": "spring",
+        "reqHearts": 2,
+        "title": "ลินินปั่นคุณภาพสูง",
+        "desc": "ขอลินินปั่นแล้ว 1 ม้วนมาทำเชือกดึงรอกในโรงตีเหล็กหน่อยสิ",
+        "reqs": [
+          {
+            "cardId": "linen",
+            "qty": 1
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "hibiscus_tea",
+          "qty": 1,
+          "label": "🍵 ชาดอกไม้ ×1"
+        }
+      },
+      {
+        "id": "bq_tom_spring_h5",
+        "npcId": "tom",
+        "season": "spring",
+        "reqHearts": 5,
+        "title": "ผ้า Fabric ตัดชุดช่างใหม่",
+        "desc": "ชุดช่างพี่ขาดหมดแล้ว ขอผ้า Fabric 1 ผืนไปตัดชุดใหม่หน่อยนะ เดี๋ยวพี่ดูแลเครื่องจักรให้เต็มที่!",
+        "reqs": [
+          {
+            "cardId": "fabric",
+            "qty": 1
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "fruit_cake",
+          "qty": 1,
+          "perk": "tom_craft_plus",
+          "label": "🍰 เค้กผลไม้ ×1 + ⚙️ มือทองเครื่องจักรช่างต้อม (ผลผลิตจากเครื่องจักร +1)"
+        }
+      }
+    ],
+    "mint": [
+      {
+        "id": "bq_mint_summer_h0",
+        "npcId": "mint",
+        "season": "summer",
+        "reqHearts": 0,
+        "title": "ตัวอย่างหัวไชเท้าวิจัยดิน",
+        "desc": "มิ้นท์กำลังจดบันทึกพืชโตไว ขอหัวไชเท้า 2 หัวมาวัดค่าความชื้นหน่อยนะคะ",
+        "reqs": [
+          {
+            "cardId": "turnip",
+            "qty": 2
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "wheat",
+          "qty": 1,
+          "label": "🌾 ข้าวสาลี ×1"
+        }
+      },
+      {
+        "id": "bq_mint_summer_h2",
+        "npcId": "mint",
+        "season": "summer",
+        "reqHearts": 2,
+        "title": "วิจัยเมล็ดข้าวสาลีฤดูร้อน",
+        "desc": "ข้าวสาลีฤดูร้อนปีนี้รวงสวยมากเลยค่ะ ขอข้าวสาลี 2 รวงมาเก็บตัวอย่างวิจัยหน่อยนะ",
+        "reqs": [
+          {
+            "cardId": "wheat",
+            "qty": 2
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "flour",
+          "qty": 1,
+          "label": "🥖 แป้งสาลี ×1"
+        }
+      },
+      {
+        "id": "bq_mint_summer_h5",
+        "npcId": "mint",
+        "season": "summer",
+        "reqHearts": 5,
+        "title": "วิเคราะห์ความหวานแตงโม",
+        "desc": "มิ้นท์อยากวัดระดับความหวานของแตงโมจากฟาร์มคุณ ขอแตงโม 1 ลูกมาวิจัยหน่อยนะคะ!",
+        "reqs": [
+          {
+            "cardId": "watermelon",
+            "qty": 1
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "watermelon_juice",
+          "qty": 1,
+          "perk": "mint_extra_manday",
+          "label": "🧃 น้ำแตงโมเข้มข้น ×1 + 👒 แรงช่วยฟาร์มจากมิ้นท์ (เพิ่ม Max Man Day +1 ต่อสัปดาห์)"
+        }
+      },
+      {
+        "id": "bq_mint_autumn_h0",
+        "npcId": "mint",
+        "season": "autumn",
+        "reqHearts": 0,
+        "title": "ศึกษาผลโทงเทงช่วงความชื้นสูง",
+        "desc": "โทงเทงโตดีมากช่วงฤดูใบไม้ร่วง ขอผลโทงเทง 2 ผลมามิ้นท์จดบันทึกหน่อยค่ะ",
+        "reqs": [
+          {
+            "cardId": "gooseberry",
+            "qty": 2
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "pumpkin",
+          "qty": 1,
+          "label": "🎃 ฟักทอง ×1"
+        }
+      },
+      {
+        "id": "bq_mint_autumn_h2",
+        "npcId": "mint",
+        "season": "autumn",
+        "reqHearts": 2,
+        "title": "ทดสอบความเข้มข้นแยมเบอร์รี่",
+        "desc": "แยมเบอร์รี่สีทองสวยมากเลยค่ะ ขอแยมเบอร์รี่ 1 กระปุกมามิ้นท์ตรวจสูตรหน่อยนะ",
+        "reqs": [
+          {
+            "cardId": "berry_jam",
+            "qty": 1
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "gooseberry",
+          "qty": 2,
+          "label": "🟠 โทงเทง ×2"
+        }
+      },
+      {
+        "id": "bq_mint_autumn_h5",
+        "npcId": "mint",
+        "season": "autumn",
+        "reqHearts": 5,
+        "title": "ชิมพายฟักทองพรีเมียมงานวิจัย",
+        "desc": "มิ้นท์อยากจดบันทึกคุณค่าทางอาหารของพายฟักทองพรีเมียม ขอ 1 ชิ้นหน่อยนะคะ!",
+        "reqs": [
+          {
+            "cardId": "pumpkin_pie",
+            "qty": 1
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "berry_jam",
+          "qty": 2,
+          "perk": "mint_extra_manday",
+          "label": "🫙 แยมเบอร์รี่ ×2 + 👒 แรงช่วยฟาร์มจากมิ้นท์ (เพิ่ม Max Man Day +1 ต่อสัปดาห์)"
+        }
+      },
+      {
+        "id": "bq_mint_winter_h0",
+        "npcId": "mint",
+        "season": "winter",
+        "reqHearts": 0,
+        "title": "วิจัยความทนหนาวของหัวไชเท้า",
+        "desc": "หัวไชเท้าโตท่ามกลางหิมะได้น่าทึ่งมากเลยค่ะ ขอหัวไชเท้า 2 หัวมาศึกษาหน่อยนะ",
+        "reqs": [
+          {
+            "cardId": "turnip",
+            "qty": 2
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "gooseberry",
+          "qty": 1,
+          "label": "🟠 โทงเทง ×1"
+        }
+      },
+      {
+        "id": "bq_mint_winter_h2",
+        "npcId": "mint",
+        "season": "winter",
+        "reqHearts": 2,
+        "title": "แยมเบอร์รี่เก็บรักษาข้ามฤดู",
+        "desc": "มิ้นท์กำลังศึกษาการถนอมอาหารในฤดูหนาว ขอแยมเบอร์รี่ 1 กระปุกมาวิเคราะห์หน่อยค่ะ",
+        "reqs": [
+          {
+            "cardId": "berry_jam",
+            "qty": 1
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "flour",
+          "qty": 1,
+          "label": "🥖 แป้งสาลี ×1"
+        }
+      },
+      {
+        "id": "bq_mint_winter_h5",
+        "npcId": "mint",
+        "season": "winter",
+        "reqHearts": 5,
+        "title": "น้ำแตงโมเข้มข้นและแป้งสาลี",
+        "desc": "การแปรรูปช่วยให้เรารอดฤดูหนาวได้จริงๆ ขอน้ำแตงโมเข้มข้น 1 ขวดมาบันทึกผลการเก็บรักษาหน่อยนะคะ!",
+        "reqs": [
+          {
+            "cardId": "watermelon_juice",
+            "qty": 1
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "pumpkin_pie",
+          "qty": 1,
+          "perk": "mint_extra_manday",
+          "label": "🥧 พายฟักทองพรีเมียม ×1 + 👒 แรงช่วยฟาร์มจากมิ้นท์ (เพิ่ม Max Man Day +1 ต่อสัปดาห์)"
+        }
+      },
+      {
+        "id": "bq_mint_spring_h0",
+        "npcId": "mint",
+        "season": "spring",
+        "reqHearts": 0,
+        "title": "เก็บตัวอย่างดอกฮิบิสคัส",
+        "desc": "สีแดงของดอกฮิบิสคัสสวยสดใสมากเลยค่ะ ขอดอกฮิบิสคัส 2 ดอกมาศึกษาเม็ดสีหน่อยนะ",
+        "reqs": [
+          {
+            "cardId": "hibiscus",
+            "qty": 2
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "flax",
+          "qty": 2,
+          "label": "🌿 ต้นลินิน ×2"
+        }
+      },
+      {
+        "id": "bq_mint_spring_h2",
+        "npcId": "mint",
+        "season": "spring",
+        "reqHearts": 2,
+        "title": "ชิมชาดอกไม้สกัดสด",
+        "desc": "ชาดอกฮิบิสคัสมีกลิ่นหอมเฉพาะตัวมาก ขอชาดอกไม้ 1 ถ้วยมามิ้นท์จดบันทึกหน่อยค่ะ",
+        "reqs": [
+          {
+            "cardId": "hibiscus_tea",
+            "qty": 1
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "linen",
+          "qty": 1,
+          "label": "🧵 ลินิน ×1"
+        }
+      },
+      {
+        "id": "bq_mint_spring_h5",
+        "npcId": "mint",
+        "season": "spring",
+        "reqHearts": 5,
+        "title": "เค้กผลไม้รวมพลังสามฤดู",
+        "desc": "เค้กผลไม้รวมวัตถุดิบทั้งแป้ง โทงเทง และฮิบิสคัสไว้ด้วยกันเลย! ขอเค้กผลไม้ 1 ก้อนให้มิ้นท์นะคะ!",
+        "reqs": [
+          {
+            "cardId": "fruit_cake",
+            "qty": 1
+          }
+        ],
+        "reward": {
+          "type": "card",
+          "id": "fabric",
+          "qty": 1,
+          "perk": "mint_extra_manday",
+          "label": "🧶 ผ้า Fabric ×1 + 👒 แรงช่วยฟาร์มจากมิ้นท์ (เพิ่ม Max Man Day +1 ต่อสัปดาห์)"
         }
       }
     ]

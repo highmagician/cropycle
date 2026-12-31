@@ -19,7 +19,7 @@
           [activeFestival]="store.activeFestival()"
           [activeScene]="store.activeScene()"
           [usedManDays]="store.usedManDays()"
-          [maxManDays]="store.maxManDays"
+          [maxManDays]="store.maxManDays()"
           (settingsClick)="onOpenDrawer('settings')"
           (missionClick)="openMissionInfo()"
           (sceneToggle)="onSwitchScene($event)"
@@ -136,7 +136,7 @@
                 <div class="rounded-2xl p-3 bg-rose-50 border-2 border-rose-300 text-rose-900 text-xs font-bold space-y-1">
                   <div class="inline-flex items-center gap-1.5">
                     <app-game-icon icon="hoe" fallback="⛏️" [size]="15" />
-                    <span>Man Day สัปดาห์นี้เต็มแล้ว ({{ store.usedManDays() }}/{{ store.maxManDays }} MD)</span>
+                    <span>Man Day สัปดาห์นี้เต็มแล้ว ({{ store.usedManDays() }}/{{ store.maxManDays() }} MD)</span>
                   </div>
                   <div class="text-[11px] font-medium text-rose-800">
                     พืชที่กำลังโต งานผลิต และการขุดแปลงใช้ 1 MD ต่อช่อง — กดจบสัปดาห์ หรือแตะยกเลิกงานที่กำลังทำเพื่อคืน Man Day
@@ -511,10 +511,23 @@
                             {{
                               q.chain.id === 'grandpa_farming'
                                 ? '🌱 “แปลงปลูกเสร็จแล้วครับ/ค่ะ! (ส่งเควสต์เตรียมดิน)”'
-                                : '💬 “เรื่อง ' + q.step.title + ' ครับ/ค่ะ”'
+                                : q.chain.icon + ' “' + q.step.title + '”'
                             }}
                           </span>
                           <span class="text-xs opacity-85 shrink-0">▶</span>
+                        </button>
+                      }
+                      @for (sq of grandpaQuests.shortQuests; track sq.id) {
+                        <button
+                          type="button"
+                          [attr.data-dialog-choice]="'short-' + sq.id"
+                          class="npc-choice-btn w-full rounded-2xl px-3 py-2.5 text-left flex items-center justify-between gap-2 cursor-pointer"
+                          (click)="setNpcDialogView({ mode: 'short-quest', questId: sq.id })"
+                        >
+                          <span class="font-bold text-xs sm:text-sm truncate">
+                            💬 “{{ sq.title }}”
+                          </span>
+                          <span class="text-[11px] opacity-80 shrink-0">❤️{{ sq.reqHearts ?? 0 }} ▶</span>
                         </button>
                       }
                       <button
@@ -562,37 +575,31 @@
                         </button>
                       }
 
-                      <!-- Story Chain Quest choices -->
-                      @for (q of npcQuests.chainSteps; track q.chain.id; let idx = $index) {
+                      <!-- Skill-Unlock Quest choices -->
+                      @for (q of npcQuests.chainSteps; track q.chain.id) {
                         <button
                           type="button"
                           [attr.data-dialog-choice]="'chain-' + q.chain.id"
-                          class="npc-choice-btn w-full rounded-2xl px-3 py-2.5 text-left flex items-center justify-between gap-2 cursor-pointer"
+                          class="npc-choice-btn npc-choice-btn--amber w-full rounded-2xl px-3 py-2.5 text-left flex items-center justify-between gap-2 cursor-pointer"
                           (click)="setNpcDialogView({ mode: 'chain-quest', chainId: q.chain.id })"
                         >
                           <span class="font-bold text-xs sm:text-sm truncate">
-                            {{
-                              q.chain.id === 'grandpa_farming'
-                                ? '🌱 “แปลงปลูกเสร็จแล้วครับ/ค่ะ! (เควสต์เตรียมดิน)”'
-                                : idx === 0
-                                  ? '💬 “ช่วงนี้มีเรื่องสำคัญให้ช่วยไหมครับ/ค่ะ?”'
-                                  : '💬 “มีเรื่องอื่นให้ช่วยอีกไหมครับ/ค่ะ?”'
-                            }}
+                            {{ q.chain.icon }} “ขอเรียน {{ q.step.reward.label }}”
                           </span>
                           <span class="text-xs opacity-70 shrink-0">▶</span>
                         </button>
                       }
 
-                      <!-- Seasonal Short Quest choice -->
-                      @if (npcQuests.shortQuest) {
+                      <!-- Seasonal Basic Quest choices (unlocked at hearts 0, 2, 5; reset yearly) -->
+                      @for (sq of npcQuests.shortQuests; track sq.id) {
                         <button
                           type="button"
-                          data-dialog-choice="short-quest"
+                          [attr.data-dialog-choice]="'short-' + sq.id"
                           class="npc-choice-btn w-full rounded-2xl px-3 py-2.5 text-left flex items-center justify-between gap-2 cursor-pointer"
-                          (click)="setNpcDialogView({ mode: 'short-quest' })"
+                          (click)="setNpcDialogView({ mode: 'short-quest', questId: sq.id })"
                         >
-                          <span class="font-bold text-xs sm:text-sm truncate">💬 “มีของอะไรที่กำลังต้องการอยู่ไหมครับ/ค่ะ?”</span>
-                          <span class="text-xs opacity-70 shrink-0">▶</span>
+                          <span class="font-bold text-xs sm:text-sm truncate">💬 “{{ sq.title }}”</span>
+                          <span class="text-[11px] opacity-80 shrink-0">❤️{{ sq.reqHearts ?? 0 }} ▶</span>
                         </button>
                       }
 
@@ -755,7 +762,7 @@
                   }
                 }
                 @case ('short-quest') {
-                  @if (activeNpcQuests().shortQuest; as sq) {
+                  @if (selectedShortQuest(); as sq) {
                     <ng-container *ngTemplateOutlet="questTurnInTpl; context: { reqs: sq.reqs, npcName: dialog.npcName, npcId: dialog.npcId }" />
                   }
                 }

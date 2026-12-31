@@ -30,7 +30,8 @@ export interface GameEngineApi {
   completeQuestChainStep(state: GameSaveState, chainId: string): Promise<GameSaveState>;
   completeShortQuest(
     state: GameSaveState,
-    npcId: Exclude<NpcId, 'grandpa'>,
+    npcId: NpcId,
+    questId?: string,
   ): Promise<GameSaveState>;
   claimSeasonalMission(
     state: GameSaveState,
