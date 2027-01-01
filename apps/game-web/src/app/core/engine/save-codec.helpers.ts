@@ -333,8 +333,30 @@ export function hydrateGameSave(
 }
 
 /**
+ * Recursively removes object keys whose value is `undefined` so payloads
+ * are always valid for Firestore `setDoc()` (which rejects `undefined` anywhere).
+ */
+export function stripUndefinedDeep<T>(value: T): T {
+  if (Array.isArray(value)) {
+    return value
+      .filter((item) => item !== undefined)
+      .map((item) => stripUndefinedDeep(item)) as unknown as T;
+  }
+  if (value !== null && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [key, val] of Object.entries(value as Record<string, unknown>)) {
+      if (val !== undefined) {
+        out[key] = stripUndefinedDeep(val);
+      }
+    }
+    return out as T;
+  }
+  return value;
+}
+
+/**
  * Builds the Firestore v1 document payload conforming to firestore.rules
- * without static content bloat.
+ * without static content bloat or `undefined` field values.
  */
 export function buildCompactFirestoreSaveDoc(
   state: GameSaveState,
@@ -346,17 +368,17 @@ export function buildCompactFirestoreSaveDoc(
     ...state,
     updatedAt: new Date(safeSavedAt).toISOString(),
   });
-  return {
+  return stripUndefinedDeep({
     meta: {
-      cycle: state.year,
-      victories: state.flags.oneTimeQuests.victories,
-      bestAssetValue: state.flags.oneTimeQuests.bestAssetValue,
+      cycle: state.year ?? 1,
+      victories: state.flags?.oneTimeQuests?.victories ?? 0,
+      bestAssetValue: state.flags?.oneTimeQuests?.bestAssetValue ?? 0,
     },
     run: persistedRun,
     savedAt: safeSavedAt,
     deviceId: deviceId.slice(0, 64),
     schemaVersion: 1,
-  };
+  });
 }
 
 function findMissionDefinition(
