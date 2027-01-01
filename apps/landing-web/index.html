@@ -231,9 +231,21 @@
       color: #2f1d0e;
       font-family: inherit;
     }
-    .btn-google:disabled {
+    .btn-google:disabled,
+    .btn-outline:disabled {
       opacity: 0.7;
       cursor: wait;
+    }
+    .btn-outline {
+      background: rgba(255, 246, 229, 0.12);
+      border: 1.5px solid rgba(245, 213, 156, 0.5);
+      color: #fff6e5;
+      font-size: 13.5px;
+      padding: 10px 14px;
+      font-family: inherit;
+    }
+    .btn-outline.hidden {
+      display: none;
     }
     .btn-green {
       background: linear-gradient(180deg, #4f9e5a 0%, #2f6e3b 100%);
@@ -406,6 +418,11 @@
                 <span id="btn-google-label">เข้าสู่ระบบด้วย Google</span>
               </button>
 
+              <button id="btn-switch-google" type="button" class="btn btn-outline hidden">
+                <span>🔄</span>
+                <span id="btn-switch-label">เข้าสู่ระบบด้วยบัญชีอื่น</span>
+              </button>
+
               <button id="btn-guest" type="button" class="btn btn-green">
                 <span>🌱</span>
                 <span>เล่นแบบ Guest</span>
@@ -449,6 +466,8 @@
 
     const btnGoogle = document.getElementById('btn-google');
     const btnGoogleLabel = document.getElementById('btn-google-label');
+    const btnSwitchGoogle = document.getElementById('btn-switch-google');
+    const btnSwitchLabel = document.getElementById('btn-switch-label');
     const btnGuest = document.getElementById('btn-guest');
     const btnSignout = document.getElementById('btn-signout');
     const authStatus = document.getElementById('auth-status');
@@ -469,30 +488,36 @@
       authError.classList.add('visible');
     }
 
-    onAuthStateChanged(auth, (user) => {
+    function syncAuthUi(user) {
       currentUser = user;
       if (user) {
         const label = user.displayName || user.email || 'Google Account';
         authUser.textContent = `☁️ ${label}`;
         authStatus.classList.add('visible');
         btnGoogleLabel.textContent = 'เข้าเล่นต่อด้วยบัญชี Google';
+        btnSwitchGoogle.classList.remove('hidden');
       } else {
         authUser.textContent = '';
         authStatus.classList.remove('visible');
         btnGoogleLabel.textContent = 'เข้าสู่ระบบด้วย Google';
+        btnSwitchGoogle.classList.add('hidden');
       }
-    });
+    }
 
-    btnGoogle.addEventListener('click', async () => {
+    async function runGoogleSignIn(forceSelectAccount) {
       showError('');
-      if (currentUser) {
-        window.location.assign('/play/farm');
-        return;
-      }
       btnGoogle.disabled = true;
-      btnGoogleLabel.textContent = 'กำลังเข้าสู่ระบบ...';
+      btnSwitchGoogle.disabled = true;
+      if (forceSelectAccount) {
+        btnSwitchLabel.textContent = 'กำลังเลือกบัญชี...';
+      } else {
+        btnGoogleLabel.textContent = 'กำลังเข้าสู่ระบบ...';
+      }
       try {
         const provider = new GoogleAuthProvider();
+        if (forceSelectAccount) {
+          provider.setCustomParameters({ prompt: 'select_account' });
+        }
         await signInWithPopup(auth, provider);
         window.location.assign('/play/farm');
       } catch (err) {
@@ -505,8 +530,26 @@
           showError('ไม่สามารถเข้าสู่ระบบด้วย Google ได้ในขณะนี้ กรุณาลองใหม่หรือเล่นแบบ Guest');
         }
         btnGoogle.disabled = false;
-        btnGoogleLabel.textContent = currentUser ? 'เข้าเล่นต่อด้วยบัญชี Google' : 'เข้าสู่ระบบด้วย Google';
+        btnSwitchGoogle.disabled = false;
+        btnSwitchLabel.textContent = 'เข้าสู่ระบบด้วยบัญชีอื่น';
+        syncAuthUi(currentUser);
       }
+    }
+
+    onAuthStateChanged(auth, (user) => {
+      syncAuthUi(user);
+    });
+
+    btnGoogle.addEventListener('click', async () => {
+      if (currentUser) {
+        window.location.assign('/play/farm');
+        return;
+      }
+      await runGoogleSignIn(false);
+    });
+
+    btnSwitchGoogle.addEventListener('click', async () => {
+      await runGoogleSignIn(true);
     });
 
     btnGuest.addEventListener('click', async () => {
