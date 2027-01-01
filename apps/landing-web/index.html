@@ -221,6 +221,20 @@
     }
     .btn:hover { filter: brightness(1.05); }
     .btn:active { transform: translateY(1px) scale(0.98); }
+    .btn-google {
+      background: linear-gradient(180deg, #ffffff 0%, #f5efe6 100%);
+      border: 2px solid #e6d5bc;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.9),
+        inset 0 -2px 0 rgba(120, 88, 52, 0.22),
+        0 3px 8px rgba(15, 10, 5, 0.4);
+      color: #2f1d0e;
+      font-family: inherit;
+    }
+    .btn-google:disabled {
+      opacity: 0.7;
+      cursor: wait;
+    }
     .btn-green {
       background: linear-gradient(180deg, #4f9e5a 0%, #2f6e3b 100%);
       border: 2px solid #8fd496;
@@ -230,6 +244,61 @@
         0 3px 8px rgba(15, 10, 5, 0.45);
       color: #ffffff;
       text-shadow: 0 1px 2px rgba(10, 30, 14, 0.75);
+      font-family: inherit;
+    }
+    .btn-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .auth-status {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: rgba(255, 246, 229, 0.12);
+      border: 1px solid rgba(245, 213, 156, 0.32);
+      color: #fff6e5;
+      font-size: 12px;
+    }
+    .auth-status.visible {
+      display: flex;
+    }
+    .auth-user {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 700;
+    }
+    .auth-signout {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(245, 213, 156, 0.4);
+      color: #ffebb8;
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      flex: none;
+    }
+    .auth-error {
+      display: none;
+      margin: 0;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(185, 28, 28, 0.25);
+      border: 1px solid rgba(252, 165, 165, 0.5);
+      color: #fee2e2;
+      font-size: 11.5px;
+      line-height: 1.45;
+      text-align: center;
+    }
+    .auth-error.visible {
+      display: block;
     }
     .note {
       margin: 0;
@@ -321,22 +390,145 @@
               <div class="hl"><b>☁️ ซิงก์</b>Google Cloud Save</div>
             </div>
 
-            <a class="btn btn-green" href="/play/farm">
-              <span>🌱</span>
-              <span>เข้าสู่ฟาร์ม (เริ่มเล่นเกม)</span>
-            </a>
+            <div id="auth-status" class="auth-status" aria-live="polite">
+              <span id="auth-user" class="auth-user"></span>
+              <button id="btn-signout" type="button" class="auth-signout">ออกจากระบบ</button>
+            </div>
+
+            <div class="btn-stack">
+              <button id="btn-google" type="button" class="btn btn-google">
+                <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                  <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+                  <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
+                  <path fill="#FBBC05" d="M5.27 14.29A7.2 7.2 0 0 1 4.89 12c0-.79.14-1.56.38-2.29V6.62H1.29A11.99 11.99 0 0 0 0 12c0 1.94.46 3.77 1.29 5.38l3.98-3.09z"/>
+                  <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+                </svg>
+                <span id="btn-google-label">เข้าสู่ระบบด้วย Google</span>
+              </button>
+
+              <button id="btn-guest" type="button" class="btn btn-green">
+                <span>🌱</span>
+                <span>เล่นแบบ Guest</span>
+              </button>
+            </div>
+
+            <p id="auth-error" class="auth-error" role="alert"></p>
 
             <p class="note">
-              บันทึกความคืบหน้าลงเครื่องอัตโนมัติ และสามารถเข้าสู่ระบบ Google เพื่อซิงก์ข้ามอุปกรณ์ได้ในเมนูหลักของเกม
+              เข้าสู่ระบบด้วย Google เพื่อซิงก์เซฟข้ามอุปกรณ์ หรือเล่นแบบ Guest เพื่อบันทึกความคืบหน้าลงเครื่องทันที
             </p>
           </section>
         </div>
 
         <footer>
-          Cropycle · 4 Seasons · 48 Weeks · Miniature Diorama Farm
+          Cropycle · 4 Seasons · 48 Weeks · Seamless Crafted Farm
         </footer>
       </main>
     </div>
   </div>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js';
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      onAuthStateChanged,
+      signInWithPopup,
+      signOut,
+    } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js';
+
+    const FIREBASE_CONFIG = {
+      apiKey: 'AIzaSyAmddiFRe6avcl6Y0EpUlykzrDUXWK7WPI',
+      authDomain: 'cropycle.firebaseapp.com',
+      projectId: 'cropycle',
+      storageBucket: 'cropycle.firebasestorage.app',
+      messagingSenderId: '253571679606',
+      appId: '1:253571679606:web:96be4927a823c6c5342657',
+      measurementId: 'G-R0QH6D7267',
+    };
+
+    const btnGoogle = document.getElementById('btn-google');
+    const btnGoogleLabel = document.getElementById('btn-google-label');
+    const btnGuest = document.getElementById('btn-guest');
+    const btnSignout = document.getElementById('btn-signout');
+    const authStatus = document.getElementById('auth-status');
+    const authUser = document.getElementById('auth-user');
+    const authError = document.getElementById('auth-error');
+
+    const app = initializeApp(FIREBASE_CONFIG);
+    const auth = getAuth(app);
+    let currentUser = null;
+
+    function showError(msg) {
+      if (!msg) {
+        authError.textContent = '';
+        authError.classList.remove('visible');
+        return;
+      }
+      authError.textContent = msg;
+      authError.classList.add('visible');
+    }
+
+    onAuthStateChanged(auth, (user) => {
+      currentUser = user;
+      if (user) {
+        const label = user.displayName || user.email || 'Google Account';
+        authUser.textContent = `☁️ ${label}`;
+        authStatus.classList.add('visible');
+        btnGoogleLabel.textContent = 'เข้าเล่นต่อด้วยบัญชี Google';
+      } else {
+        authUser.textContent = '';
+        authStatus.classList.remove('visible');
+        btnGoogleLabel.textContent = 'เข้าสู่ระบบด้วย Google';
+      }
+    });
+
+    btnGoogle.addEventListener('click', async () => {
+      showError('');
+      if (currentUser) {
+        window.location.assign('/play/farm');
+        return;
+      }
+      btnGoogle.disabled = true;
+      btnGoogleLabel.textContent = 'กำลังเข้าสู่ระบบ...';
+      try {
+        const provider = new GoogleAuthProvider();
+        await signInWithPopup(auth, provider);
+        window.location.assign('/play/farm');
+      } catch (err) {
+        const code = err && typeof err === 'object' ? String(err.code || '') : '';
+        if (code === 'auth/unauthorized-domain') {
+          showError('โดเมนนี้ยังไม่ได้อนุญาตใน Firebase Auth (สามารถกดเล่นแบบ Guest ได้ทันที)');
+        } else if (code === 'auth/popup-blocked') {
+          showError('เบราว์เซอร์บล็อกหน้าต่างเข้าสู่ระบบ กรุณาอนุญาตป๊อปอัปแล้วลองอีกครั้ง');
+        } else if (code !== 'auth/popup-closed-by-user') {
+          showError('ไม่สามารถเข้าสู่ระบบด้วย Google ได้ในขณะนี้ กรุณาลองใหม่หรือเล่นแบบ Guest');
+        }
+        btnGoogle.disabled = false;
+        btnGoogleLabel.textContent = currentUser ? 'เข้าเล่นต่อด้วยบัญชี Google' : 'เข้าสู่ระบบด้วย Google';
+      }
+    });
+
+    btnGuest.addEventListener('click', async () => {
+      showError('');
+      if (currentUser) {
+        try {
+          await signOut(auth);
+        } catch {
+          // Proceed into guest mode even if signOut fails offline
+        }
+      }
+      window.location.assign('/play/farm');
+    });
+
+    btnSignout.addEventListener('click', async () => {
+      showError('');
+      try {
+        await signOut(auth);
+      } catch {
+        showError('ออกจากระบบไม่สำเร็จ กรุณาลองใหม่อีกครั้ง');
+      }
+    });
+  </script>
 </body>
 </html>
