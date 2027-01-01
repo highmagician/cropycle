@@ -1,0 +1,38 @@
+name: Cleanup PR Preview Channel & Auth Domains
+
+on:
+  pull_request:
+    types: [closed]
+  delete:
+  workflow_dispatch:
+
+concurrency:
+  group: cleanup-pr-preview
+  cancel-in-progress: false
+
+jobs:
+  cleanup_preview:
+    name: Cleanup Preview Channel & Firebase Auth Domains
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event_name == 'pull_request' ||
+      (github.event_name == 'delete' && github.event.ref_type == 'branch')
+    runs-on: ubuntu-latest
+    environment: STG
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Delete preview channel & prune stale Firebase Auth domains
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID || 'cropycle' }}
+          FIREBASE_HOSTING_SITES: ${{ vars.FIREBASE_HOSTING_SITES || 'cropycle,cropycle-stg' }}
+          PR_NUMBER: ${{ github.event_name == 'pull_request' && github.event.pull_request.number || '' }}
+          DELETED_BRANCH: ${{ github.event_name == 'delete' && github.event.ref || '' }}
+        run: node scripts/cleanup-pr-preview-domains.mjs
