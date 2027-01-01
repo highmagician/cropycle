@@ -993,7 +993,9 @@ export class GameShellComponent implements OnInit {
             this.closeDrawer();
             this.hasVillageHistoryEntry = false;
           }
-          void this.store.switchScene(sceneParam);
+          if (this.store.activeScene() !== sceneParam) {
+            void this.store.switchScene(sceneParam);
+          }
         } else {
           void this.router.navigate(['/play/farm'], { replaceUrl: true });
         }
@@ -1005,6 +1007,9 @@ export class GameShellComponent implements OnInit {
     this.closeItemInfo();
     this.closeMissionInfo();
     this.closeCancelPlotModal();
+    if (this.store.activeScene() !== scene) {
+      void this.store.switchScene(scene);
+    }
     if (scene === 'village' && !this.hasVillageHistoryEntry) {
       // Push /play/village on top of /play/farm inside this real user gesture so
       // Chrome/Android Back naturally steps back from village -> farm.

@@ -1,10 +1,10 @@
-<header class="hud-header font-ui px-2.5 sm:px-4 pt-2 sm:pt-2.5 pb-1 flex items-start justify-between gap-2 relative z-30 pointer-events-none">
-  <!-- Left Cluster: Avatar Main Menu + Slim Status Pills -->
-  <div class="flex items-start gap-2 min-w-0 flex-1 max-w-[560px]">
+<header class="hud-header font-ui px-2.5 sm:px-4 pt-2 sm:pt-3 pb-1 flex items-start justify-between gap-2 sm:gap-3 relative z-30 pointer-events-none">
+  <!-- Left Cluster: Avatar Main Menu + Compact Status Pills -->
+  <div class="flex items-start gap-2 min-w-0 flex-1 max-w-[540px]">
     <!-- Player Avatar Main Menu Button -->
     <button
       type="button"
-      class="player-menu-btn wood-panel wood-panel-gold relative w-[46px] h-[46px] sm:w-[50px] sm:h-[50px] rounded-2xl overflow-hidden shrink-0 cursor-pointer pointer-events-auto"
+      class="player-menu-btn wood-panel wood-panel-gold relative w-[46px] h-[46px] sm:w-[52px] sm:h-[52px] rounded-2xl overflow-hidden shrink-0 cursor-pointer pointer-events-auto"
       title="เมนูหลัก (Main Menu)"
       aria-label="เมนูหลัก"
       (click)="settingsClick.emit()"
@@ -54,7 +54,7 @@
       <!-- Row 2: Seasonal Mission Title Pill (tap to open description) -->
       <button
         type="button"
-        class="wood-pill rounded-full px-2.5 py-0.5 max-w-full sm:max-w-[380px] flex items-center justify-between gap-2 text-[11px] sm:text-xs font-bold text-left cursor-pointer transition active:scale-[0.98]"
+        class="wood-pill rounded-full px-2.5 py-0.5 max-w-full sm:max-w-[360px] flex items-center justify-between gap-2 text-[11px] sm:text-xs font-bold text-left cursor-pointer transition active:scale-[0.98]"
         [ngClass]="isMissionReady() ? 'ring-1 ring-emerald-400/90' : ''"
         [title]="seasonalMission()?.title || 'เป้าหมายประจำฤดู'"
         (click)="missionClick.emit()"
@@ -86,39 +86,16 @@
     </div>
   </div>
 
-  <!-- Center/Right: Unified Scene Switcher Pills (Farm / Village) -->
-  <div class="flex items-center gap-1.5 shrink-0 pointer-events-auto">
-    <button
-      type="button"
-      data-tab="farm"
-      class="scene-pill px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs font-extrabold cursor-pointer inline-flex items-center gap-1 transition"
-      [ngClass]="activeScene() === 'farm' ? 'scene-pill--active' : 'scene-pill--idle'"
-      (click)="onSelectScene('farm')"
-    >
-      <app-game-icon icon="farm_plot" fallback="🏡" [size]="15" />
-      <span>ที่นา</span>
-    </button>
-    <button
-      type="button"
-      data-tab="village"
-      class="scene-pill px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs font-extrabold cursor-pointer inline-flex items-center gap-1 transition"
-      [ngClass]="activeScene() === 'village' ? 'scene-pill--active' : 'scene-pill--idle'"
-      (click)="onSelectScene('village')"
-    >
-      @if (activeFestival(); as fest) {
-        <app-game-icon icon="festival" [fallback]="fest.icon" [size]="15" />
-        <span class="max-w-[90px] truncate">{{ fest.name }}</span>
-      } @else {
-        <app-game-icon icon="village" fallback="🏘️" [size]="15" />
-        <span>หมู่บ้าน</span>
-      }
-    </button>
-  </div>
-
-  <!-- Far Right (Desktop XL only): Subtle Edge Guidance Pill -->
-  <div class="hidden xl:flex items-center shrink-0 pointer-events-none">
-    <span class="hud-hint-pill rounded-full px-3 py-1 text-[11px] font-bold">
-      {{ sceneHint() }}
-    </span>
-  </div>
+  <!-- Top-Right: Single Scene Toggle Button (Farm <-> Village) -->
+  <button
+    type="button"
+    [attr.data-tab]="nextScene()"
+    class="scene-toggle-btn shrink-0 px-3 sm:px-4 py-1.5 sm:py-2 rounded-2xl text-xs sm:text-sm font-extrabold cursor-pointer pointer-events-auto inline-flex items-center gap-1.5 transition"
+    [title]="activeScene() === 'farm' ? 'ไปยังฉากหมู่บ้าน' : 'กลับไปยังฉากที่นา'"
+    (click)="onToggleScene()"
+  >
+    <app-game-icon [icon]="nextSceneIconKey()" [fallback]="nextSceneFallback()" [size]="18" />
+    <span class="max-w-[110px] truncate">{{ nextSceneLabel() }}</span>
+    <span class="text-[11px] opacity-90" aria-hidden="true">{{ activeScene() === 'farm' ? '▶' : '◀' }}</span>
+  </button>
 </header>
